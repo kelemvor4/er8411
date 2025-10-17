@@ -1,0 +1,84 @@
+--- a/include/uapi/linux/ipv6.h	2020-06-03 22:45:20.000000000 -0400
++++ b/include/uapi/linux/ipv6.h	2021-06-03 21:18:01.847705302 -0400
+@@ -185,6 +185,8 @@
+ 	DEVCONF_ADDR_GEN_MODE,
+ 	DEVCONF_DISABLE_POLICY,
+ 	DEVCONF_ACCEPT_RA_RT_INFO_MIN_PLEN,
++	DEVCONF_NDISC_MBIT,
++	DEVCONF_NDISC_OBIT,
+ 	DEVCONF_MAX
+ };
+ 
+--- a/net/ipv6/addrconf.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/ipv6/addrconf.c	2021-06-03 21:20:35.702067752 -0400
+@@ -240,6 +240,8 @@
+ 	},
+ 	.use_oif_addrs_only	= 0,
+ 	.ignore_routes_with_linkdown = 0,
++	.ndisc_mbit = -1,
++	.ndisc_obit = -1,
+ 	.keep_addr_on_down	= 0,
+ 	.seg6_enabled		= 0,
+ #ifdef CONFIG_IPV6_SEG6_HMAC
+@@ -287,6 +289,8 @@
+ 	},
+ 	.use_oif_addrs_only	= 0,
+ 	.ignore_routes_with_linkdown = 0,
++	.ndisc_mbit = -1,
++	.ndisc_obit = -1,
+ 	.keep_addr_on_down	= 0,
+ 	.seg6_enabled		= 0,
+ #ifdef CONFIG_IPV6_SEG6_HMAC
+@@ -4755,6 +4759,8 @@
+ 	array[DEVCONF_IGNORE_ROUTES_WITH_LINKDOWN] = cnf->ignore_routes_with_linkdown;
+ 	/* we omit DEVCONF_STABLE_SECRET for now */
+ 	array[DEVCONF_USE_OIF_ADDRS_ONLY] = cnf->use_oif_addrs_only;
++	array[DEVCONF_NDISC_MBIT] = cnf->ndisc_mbit;
++	array[DEVCONF_NDISC_OBIT] = cnf->ndisc_obit;
+ 	array[DEVCONF_DROP_UNICAST_IN_L2_MULTICAST] = cnf->drop_unicast_in_l2_multicast;
+ 	array[DEVCONF_DROP_UNSOLICITED_NA] = cnf->drop_unsolicited_na;
+ 	array[DEVCONF_KEEP_ADDR_ON_DOWN] = cnf->keep_addr_on_down;
+@@ -5834,6 +5840,20 @@
+ 		.mode		= 0644,
+ 		.proc_handler	= addrconf_sysctl_ignore_routes_with_linkdown,
+ 	},
++ 		{
++			.procname       = "ndisc_mbit",
++			.data           = &ipv6_devconf.ndisc_mbit,
++			.maxlen         = sizeof(int),
++			.mode           = 0644,
++			.proc_handler   = proc_dointvec
++		},
++		{
++			.procname       = "ndisc_obit",
++			.data           = &ipv6_devconf.ndisc_obit,
++			.maxlen         = sizeof(int),
++			.mode           = 0644,
++			.proc_handler   = proc_dointvec
++		},
+ 	{
+ 		.procname	= "drop_unicast_in_l2_multicast",
+ 		.data		= &ipv6_devconf.drop_unicast_in_l2_multicast,
+--- a/net/ipv6/ndisc.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/ipv6/ndisc.c	2021-06-03 21:21:36.739563733 -0400
+@@ -1172,6 +1172,9 @@
+ 	if (old_if_flags != in6_dev->if_flags)
+ 		send_ifinfo_notify = true;
+ 
++	in6_dev->cnf.ndisc_mbit = ra_msg->icmph.icmp6_addrconf_managed ? 1 : 0;
++	in6_dev->cnf.ndisc_obit = ra_msg->icmph.icmp6_addrconf_other ? 1 : 0;
++
+ 	if (!in6_dev->cnf.accept_ra_defrtr) {
+ 		ND_PRINTK(2, info,
+ 			  "RA: %s, defrtr is false for dev: %s\n",
+--- a/include/linux/ipv6.h	2020-06-03 22:45:20.000000000 -0400
++++ b/include/linux/ipv6.h	2021-06-03 21:24:57.365360470 -0400
+@@ -64,6 +64,8 @@
+ 	__s32		disable_policy;
+ 
+ 	struct ctl_table_header *sysctl_header;
++	__s32		ndisc_mbit;
++	__s32		ndisc_obit;
+ };
+ 
+ struct ipv6_params {

@@ -1,0 +1,9 @@
+Package: dynnoipddns
+Version: 1.0
+Depends: libc, libuci, libpthread, libcomm, librt, dnslookup
+Source: package/tplink/dynnoipddns
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 12870
+Description:  A Dynamic DNS scripts of NO-IP and DynDNS

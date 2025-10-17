@@ -1,0 +1,26 @@
+--- a/drivers/mtd/mtdcore.c	2021-06-22 02:37:00.646740144 -0400
++++ b/drivers/mtd/mtdcore.c	2021-06-24 22:50:46.973820416 -0400
+@@ -904,6 +904,7 @@
+ 		mtd_erase_callback(instr);
+ 		return 0;
+ 	}
++	if(mtd->type == MTD_NORFLASH || mtd->type == MTD_NANDFLASH) printk(KERN_ALERT"[[MTD(%s)]] doing erase at addr(0x%08lx), len(0x%08lx)\n", mtd->name, instr->addr, instr->len);
+ 	return mtd->_erase(mtd, instr);
+ }
+ EXPORT_SYMBOL_GPL(mtd_erase);
+@@ -1018,6 +1019,7 @@
+ 		return -EROFS;
+ 	if (!len)
+ 		return 0;
++	if(mtd->type == MTD_NORFLASH || mtd->type == MTD_NANDFLASH) printk(KERN_ALERT"[[MTD(%s)]] doing write at addr(0x%08lx), len(0x%08lx)\n", mtd->name, to, len);
+ 	return mtd->_write(mtd, to, len, retlen, buf);
+ }
+ EXPORT_SYMBOL_GPL(mtd_write);
+@@ -1041,6 +1043,7 @@
+ 		return -EROFS;
+ 	if (!len)
+ 		return 0;
++	if(mtd->type == MTD_NORFLASH || mtd->type == MTD_NANDFLASH) printk(KERN_ALERT"[[MTD(%s)]] doing panic write at addr(0x%08lx), len(0x%08lx)\n", mtd->name, to, len);
+ 	return mtd->_panic_write(mtd, to, len, retlen, buf);
+ }
+ EXPORT_SYMBOL_GPL(mtd_panic_write);

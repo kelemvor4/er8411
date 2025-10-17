@@ -1,0 +1,6 @@
+/lib/usergroup/update_lock_client.lua
+/lib/usergroup/core.sh
+/etc/init.d/usergroup
+/lib/usergroup/usergroup_api.lua
+/lib/usergroup/core_usergroup.sh
+/etc/config/usergroup

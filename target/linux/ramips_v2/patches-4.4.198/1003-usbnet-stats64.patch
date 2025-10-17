@@ -1,0 +1,146 @@
+--- a/drivers/net/usb/usbnet.c
++++ b/drivers/net/usb/usbnet.c
+@@ -333,6 +333,8 @@
+ 	skb->protocol = eth_type_trans (skb, dev->net);
+ 	dev->net->stats.rx_packets++;
+ 	dev->net->stats.rx_bytes += skb->len;
++	dev->stats64.rx_packets++;
++	dev->stats64.rx_bytes += skb->len;
+ 
+ 	netif_dbg(dev, rx_status, dev->net, "< rx, len %zu, type 0x%x\n",
+ 		  skb->len + sizeof (struct ethhdr), skb->protocol);
+@@ -554,7 +556,10 @@
+ 	    !dev->driver_info->rx_fixup (dev, skb)) {
+ 		/* With RX_ASSEMBLE, rx_fixup() must update counters */
+ 		if (!(dev->driver_info->flags & FLAG_RX_ASSEMBLE))
++		{
+ 			dev->net->stats.rx_errors++;
++			dev->stats64.rx_errors++;
++		}
+ 		goto done;
+ 	}
+ 	// else network stack removes extra byte if we forced a short packet
+@@ -566,6 +571,8 @@
+ 	if (skb->len < ETH_HLEN) {
+ 		dev->net->stats.rx_errors++;
+ 		dev->net->stats.rx_length_errors++;
++		dev->stats64.rx_errors++;
++		dev->stats64.rx_length_errors++;
+ 		netif_dbg(dev, rx_err, dev->net, "rx length %d\n", skb->len);
+ 	} else {
+ 		usbnet_skb_return(dev, skb);
+@@ -602,6 +609,7 @@
+ 	 */
+ 	case -EPIPE:
+ 		dev->net->stats.rx_errors++;
++		dev->stats64.rx_errors++;
+ 		usbnet_defer_kevent (dev, EVENT_RX_HALT);
+ 		// FALLTHROUGH
+ 
+@@ -620,6 +628,7 @@
+ 	case -ETIME:
+ 	case -EILSEQ:
+ 		dev->net->stats.rx_errors++;
++		dev->stats64.rx_errors++;
+ 		if (!timer_pending (&dev->delay)) {
+ 			mod_timer (&dev->delay, jiffies + THROTTLE_JIFFIES);
+ 			netif_dbg(dev, link, dev->net,
+@@ -634,11 +643,13 @@
+ 	/* data overrun ... flush fifo? */
+ 	case -EOVERFLOW:
+ 		dev->net->stats.rx_over_errors++;
++		dev->stats64.rx_over_errors++;
+ 		// FALLTHROUGH
+ 
+ 	default:
+ 		state = rx_cleanup;
+ 		dev->net->stats.rx_errors++;
++		dev->stats64.rx_errors++;
+ 		netif_dbg(dev, rx_err, dev->net, "rx status %d\n", urb_status);
+ 		break;
+ 	}
+@@ -1220,8 +1231,11 @@
+ 	if (urb->status == 0) {
+ 		dev->net->stats.tx_packets += entry->packets;
+ 		dev->net->stats.tx_bytes += entry->length;
++		dev->stats64.tx_packets += entry->packets;
++		dev->stats64.tx_bytes += entry->length;
+ 	} else {
+ 		dev->net->stats.tx_errors++;
++		dev->stats64.tx_errors++;
+ 
+ 		switch (urb->status) {
+ 		case -EPIPE:
+@@ -1439,6 +1453,7 @@
+ 		netif_dbg(dev, tx_err, dev->net, "drop, code %d\n", retval);
+ drop:
+ 		dev->net->stats.tx_dropped++;
++		dev->stats64.rx_dropped++;
+ not_drop:
+ 		if (skb)
+ 			dev_kfree_skb_any (skb);
+@@ -1584,9 +1599,46 @@
+ }
+ EXPORT_SYMBOL_GPL(usbnet_disconnect);
+ 
++static struct rtnl_link_stats64 * usbnet_get_stats64(struct net_device *dev, struct rtnl_link_stats64 *stats)
++{
++	struct usbnet *udev = netdev_priv(dev);
++	if (udev)
++	{
++		memcpy(stats, &(udev->stats64), sizeof(udev->stats64));
++	}
++	else
++	{
++		stats->rx_packets = dev->stats.rx_packets;
++		stats->tx_packets = dev->stats.tx_packets;
++		stats->rx_bytes = dev->stats.rx_bytes;
++		stats->tx_bytes = dev->stats.tx_bytes;
++		stats->rx_errors = dev->stats.rx_errors;
++		stats->tx_errors = dev->stats.tx_errors;
++		stats->rx_dropped = dev->stats.rx_dropped;
++		stats->tx_dropped = dev->stats.tx_dropped;
++		stats->multicast = dev->stats.multicast;
++		stats->collisions = dev->stats.collisions;
++		stats->rx_length_errors = dev->stats.rx_length_errors;
++		stats->rx_over_errors = dev->stats.rx_over_errors;
++		stats->rx_crc_errors = dev->stats.rx_crc_errors;
++		stats->rx_frame_errors = dev->stats.rx_frame_errors;
++		stats->rx_fifo_errors = dev->stats.rx_fifo_errors;
++		stats->rx_missed_errors = dev->stats.rx_missed_errors;
++		stats->tx_aborted_errors = dev->stats.tx_aborted_errors;
++		stats->tx_carrier_errors = dev->stats.tx_carrier_errors;
++		stats->tx_fifo_errors = dev->stats.tx_fifo_errors;
++		stats->tx_heartbeat_errors = dev->stats.tx_heartbeat_errors;
++		stats->tx_window_errors = dev->stats.tx_window_errors;
++		stats->rx_compressed = dev->stats.rx_compressed;
++		stats->tx_compressed = dev->stats.tx_compressed;
++	}
++	return stats;
++}
++
+ static const struct net_device_ops usbnet_netdev_ops = {
+ 	.ndo_open		= usbnet_open,
+ 	.ndo_stop		= usbnet_stop,
++	.ndo_get_stats64	= usbnet_get_stats64,
+ 	.ndo_start_xmit		= usbnet_start_xmit,
+ 	.ndo_tx_timeout		= usbnet_tx_timeout,
+ 	.ndo_set_rx_mode	= usbnet_set_rx_mode,
+--- a/include/linux/usb/usbnet.h
++++ b/include/linux/usb/usbnet.h
+@@ -21,6 +21,7 @@
+ 
+ #ifndef	__LINUX_USB_USBNET_H
+ #define	__LINUX_USB_USBNET_H
++#include <linux/if_link.h>
+ 
+ /* interface from usbnet core to each USB networking link we handle */
+ struct usbnet {
+@@ -66,6 +67,7 @@
+ 
+ 	struct work_struct	kevent;
+ 	unsigned long		flags;
++	struct rtnl_link_stats64 stats64;
+ #		define EVENT_TX_HALT	0
+ #		define EVENT_RX_HALT	1
+ #		define EVENT_RX_MEMORY	2

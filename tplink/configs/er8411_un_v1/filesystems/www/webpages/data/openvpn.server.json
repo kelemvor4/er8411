@@ -1,0 +1,1 @@
+{ "id":1, "result":[ { "name":"openvpn_o1", "proto":"udp", "port":"1194", "local_network":"192.168.0.0/24", "ippool":"172.16.1.0/24", "wan":"WAN1", "status":"off" } ], "error_code":"0" }

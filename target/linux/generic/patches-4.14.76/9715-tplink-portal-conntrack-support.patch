@@ -1,0 +1,37 @@
+diff -urN a/include/net/netfilter/nf_conntrack.h b/include/net/netfilter/nf_conntrack.h
+--- a/include/net/netfilter/nf_conntrack.h	2019-12-20 17:36:15.852044300 +0800
++++ b/include/net/netfilter/nf_conntrack.h	2019-12-20 17:48:35.890440631 +0800
+@@ -91,6 +91,11 @@
+ 	/* If we were expected by an expectation, this will be it */
+ 	struct nf_conn *master;
+ 
++	/*
++	Timer function; drops refcnt when it goes off. by portal.
++	*/
++	unsigned long portaltime;
++
+ #if defined(CONFIG_NF_CONNTRACK_MARK)
+ 	u_int32_t mark;
+ #endif
+ 
+--- a/net/netfilternf_conntrack_core.c	2021-07-28 04:54:37.228929287 -0400
++++ b/net/netfilter/nf_conntrack_core.c	2021-07-28 05:05:17.690708811 -0400
+@@ -1527,9 +1527,16 @@
+ 		goto acct;
+ 
+ 	/* If not in hash table, timer will not be active yet */
+-	if (nf_ct_is_confirmed(ct))
++	if (nf_ct_is_confirmed(ct)) {
+ 		extra_jiffies += nfct_time_stamp;
+-
++		/*
++		check portaltime 
++		*/
++		if(ct->portaltime && (ct->portaltime <= extra_jiffies))
++		{
++			extra_jiffies = ct->portaltime;
++		}
++	}
+ 	ct->timeout = extra_jiffies;
+ acct:
+ 	if (do_acct)

@@ -1,0 +1,68 @@
+--- a/include/internal/object.h	2012-06-26 23:26:30.228305200 +0800
++++ b/include/internal/object.h	2022-04-18 09:10:18.445939835 +0800
+@@ -155,6 +155,7 @@
+ 
+ struct nf_conntrack {
+ 	struct nfct_tuple_head 	head;
++	struct nfct_tuple_head 	mask;
+ 	struct __nfct_tuple	repl;
+ 	struct __nfct_tuple	master;
+ 
+--- a/include/libnetfilter_conntrack/libnetfilter_conntrack.h	2022-04-12 17:23:36.452747900 +0800
++++ b/include/libnetfilter_conntrack/libnetfilter_conntrack.h	2022-04-18 08:59:36.975504437 +0800
+@@ -134,6 +134,7 @@
+ 	ATTR_TIMESTAMP_START,			/* u64 bits, linux >= 2.6.38 */
+ 	ATTR_TIMESTAMP_STOP = 64,		/* u64 bits, linux >= 2.6.38 */
+ 	ATTR_HELPER_INFO,			/* variable length */
++	ATTR_ORIG_IPV4_MASK,        /* variable length */
+ 	ATTR_MAX
+ };
+
+ --- a/src/conntrack/setter.c	2012-06-26 23:26:30.232305200 +0800
++++ b/src/conntrack/setter.c	2022-04-18 09:02:25.353063681 +0800
+@@ -421,6 +421,13 @@
+ }
+ 
+ static void
++set_attr_orig_ipv4_mask(struct nf_conntrack *ct, const void *value, size_t len)
++{
++	memcpy(&ct->mask, (struct nfct_tuple_head *)value, sizeof(struct nfct_tuple_head));
++}
++
++
++static void
+ set_attr_do_nothing(struct nf_conntrack *ct, const void *value, size_t len) {}
+ 
+ const set_attr set_attr_array[ATTR_MAX] = {
+@@ -490,4 +497,5 @@
+ 	[ATTR_TIMESTAMP_START]	= set_attr_do_nothing,
+ 	[ATTR_TIMESTAMP_STOP]	= set_attr_do_nothing,
+ 	[ATTR_HELPER_INFO]	= set_attr_helper_info,
++	[ATTR_ORIG_IPV4_MASK] = set_attr_orig_ipv4_mask,
+ };
+
+--- a/src/conntrack/compare.c	2022-04-12 17:23:36.452747900 +0800
++++ b/src/conntrack/compare.c	2022-04-18 14:54:27.976293123 +0800
+@@ -117,14 +117,20 @@
+ 		  const struct nf_conntrack *ct2,
+ 		  unsigned int flags)
+ {
+-	return (ct1->head.orig.src.v4 == ct2->head.orig.src.v4);}
++	if(ct1->mask.orig.src.v4)
++		return !((ct1->head.orig.src.v4 ^ ct2->head.orig.src.v4) & ct1->mask.orig.src.v4);
++	return ct1->head.orig.src.v4 == ct2->head.orig.src.v4;
++}
+ 
+ static int 
+ cmp_orig_ipv4_dst(const struct nf_conntrack *ct1,
+ 		  const struct nf_conntrack *ct2,
+ 		  unsigned int flags)
+ {
+-	return (ct1->head.orig.dst.v4 == ct2->head.orig.dst.v4);}
++	if(ct1->mask.orig.dst.v4)
++		return !((ct1->head.orig.dst.v4 ^ ct2->head.orig.dst.v4) & ct1->mask.orig.dst.v4);
++	return ct1->head.orig.dst.v4 == ct2->head.orig.dst.v4;
++}
+ 
+ static int 
+ cmp_orig_ipv6_src(const struct nf_conntrack *ct1,

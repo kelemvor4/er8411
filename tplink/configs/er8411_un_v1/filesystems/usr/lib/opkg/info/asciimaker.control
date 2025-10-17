@@ -1,0 +1,8 @@
+Package: asciimaker
+Version: 1.0.0-1
+Depends: libc
+Source: package/tplink/asciimaker
+Section: utils
+Architecture: cn913x
+Installed-Size: 1913
+Description:  asciimaker

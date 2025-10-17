@@ -1,0 +1,8 @@
+Package: ipv6-lan
+Version: 1.0-1
+Depends: libc, radvd, wide-dhcpv6-server
+Source: package/tplink/ipv6-lan
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 5461
+Description:  TP-LINK  LAN management Tool for ipv6

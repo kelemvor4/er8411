@@ -1,0 +1,233 @@
+--- a/net/core/dev.c	2022-01-07 07:19:50.151749092 -0500
++++ b/net/core/dev.c	2022-01-24 01:22:35.840905556 -0500
+@@ -160,9 +160,11 @@
+ EXPORT_SYMBOL(fastpath_update_chan);
+ EXPORT_SYMBOL(fastpath_add_pptp_header);
+ int (* fastpath_lookup_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
++int (* fastpath_lookup_rsession)(struct net *net, int peer, int xfrm_ok, u32 *p_tunnel_id, u32 *p_session_id, u16 *p_hdrflags);
+ int (* fastpath_update_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
+ int (* fastpath_add_l2tp_header)(struct net *net, u32 tunnel_id, u32 session_id, struct sk_buff *skb);
+ EXPORT_SYMBOL(fastpath_lookup_session);
++EXPORT_SYMBOL(fastpath_lookup_rsession);
+ EXPORT_SYMBOL(fastpath_update_session);
+ EXPORT_SYMBOL(fastpath_add_l2tp_header);  
+ int (* fastpath_lookup_item)(struct net_device *dev, u16 sid, unsigned char source[]);
+--- a/net/l2tp/l2tp_ppp.c	2022-01-07 07:14:03.536464645 -0500
++++ b/net/l2tp/l2tp_ppp.c	2022-01-24 01:22:30.437411720 -0500
+@@ -137,6 +137,7 @@
+ #define L2TP_HDR_VER_2	   0x0002
+  
+ extern int (* fastpath_lookup_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
++extern int (* fastpath_lookup_rsession)(struct net *net, int peer, int xfrm_ok, u32 *p_tunnel_id, u32 *p_session_id, u16 *p_hdrflags);
+ extern int (* fastpath_update_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
+ extern int (* fastpath_add_l2tp_header)(struct net *net, u32 tunnel_id, u32 session_id, struct sk_buff *skb);
+ 
+@@ -2020,6 +2021,110 @@
+ 	return 1;
+ }
+ 
++/* export to dpdk modules */
++static int l2tp_tunnel_rsession_find(struct net *net, int peer, int xfrm_ok, u32 *p_tunnel_id, u32 *p_session_id, u16 *p_hdrflags)
++{
++	struct l2tp_session *session = NULL;
++	struct l2tp_tunnel *xtunnel = NULL;
++	struct pppol2tp_session *ps = NULL;
++	struct pppox_sock *po = NULL;
++	int ppp_chanindex = 0;
++	u16 hdrflags = *p_hdrflags;
++	int count_idx = 0;
++
++	if (!p_tunnel_id || !p_session_id) {
++		return 0;
++	}
++
++	rcu_read_lock_bh();
++	if (!peer) {
++		xtunnel = l2tp_tunnel_find(net, *p_tunnel_id);
++		if (xtunnel) {
++			*p_tunnel_id = xtunnel->peer_tunnel_id;
++		}
++	} else {
++		/* Look up by peer tunnel id */
++		count_idx = 0;
++		for (;;) {
++			xtunnel = l2tp_tunnel_find_nth(net, count_idx);
++			count_idx++;
++		
++			if (xtunnel == NULL)
++				break;
++			if (xtunnel->peer_tunnel_id == *p_tunnel_id) {
++				*p_tunnel_id = xtunnel->tunnel_id;
++				break;
++			}
++		}
++	}
++	if (!xtunnel) {
++		rcu_read_unlock_bh();
++		return 0;
++	}
++
++#ifdef CONFIG_XFRM
++	/* ipsec */
++	if (!xfrm_ok && xtunnel->sock)  {
++		struct dst_entry *dst = __sk_dst_get(xtunnel->sock);
++		if (!dst || dst->xfrm) {
++			rcu_read_unlock_bh();
++			return 0;
++		}
++	}
++#endif
++
++	/* get session */
++	if (!peer) {
++		/* Lookup by my session id */
++		session = l2tp_session_get(net, xtunnel, *p_session_id, false);
++		if (session && session->recv_skb) {
++			*p_session_id = session->peer_session_id;
++		}
++	} else {
++		/* Lookup by peer session id */
++		count_idx = 0;
++		for (;;) {
++			session = l2tp_session_get_nth(xtunnel, count_idx, false);
++			count_idx++;
++		
++			if (session == NULL)
++				break;
++			if (session->peer_session_id == *p_session_id) {
++				*p_session_id = session->session_id;
++				break;
++			}
++			l2tp_session_dec_refcount(session);
++		}
++	}
++	if (!session || !session->recv_skb) {
++		goto out;
++	}
++	*p_hdrflags = (session->send_seq ? L2TP_HDRFLAG_S : 0);
++
++	/* more check */
++	if (!(hdrflags & L2TP_HDRFLAG_S)) {
++		if (session->recv_seq) {
++			goto out;
++		}
++	
++		if (session->lns_mode && session->send_seq) {
++			goto out;
++		}
++	}
++	ps = l2tp_session_priv(session);
++	if (ps && ps->sk) {
++		po = pppox_sk(ps->sk);
++		ppp_chanindex = ppp_channel_index(&po->chan);
++	}
++out:
++	if (session) {
++		l2tp_session_dec_refcount(session);
++	}
++	rcu_read_unlock_bh();
++	return ppp_chanindex;
++}
++
++
+ static int __init pppol2tp_init(void)
+ {
+ 	int err;
+@@ -2044,6 +2149,8 @@
+ 
+ 	BUG_ON(fastpath_lookup_session != NULL);
+ 	RCU_INIT_POINTER(fastpath_lookup_session, l2tp_tunnel_session_find);
++	BUG_ON(fastpath_lookup_rsession != NULL);
++	RCU_INIT_POINTER(fastpath_lookup_rsession, l2tp_tunnel_rsession_find);
+ 	BUG_ON(fastpath_update_session != NULL);
+ 	RCU_INIT_POINTER(fastpath_update_session, l2tp_tunnel_session_update);
+ 	BUG_ON(fastpath_add_l2tp_header != NULL);
+@@ -2068,6 +2175,7 @@
+ static void __exit pppol2tp_exit(void)
+ {
+ 	RCU_INIT_POINTER(fastpath_lookup_session, NULL);
++	RCU_INIT_POINTER(fastpath_lookup_rsession, NULL);
+ 	RCU_INIT_POINTER(fastpath_update_session, NULL);
+ 	RCU_INIT_POINTER(fastpath_add_l2tp_header, NULL);
+ 
+--- a/drivers/net/ppp/ppp_generic.c	2022-01-19 22:05:34.920705636 -0500
++++ b/drivers/net/ppp/ppp_generic.c	2022-01-23 00:01:53.559420470 -0500
+@@ -1229,6 +1229,7 @@
+ /*
+  * Network interface unit routines.
+  */
++
+ static netdev_tx_t
+ ppp_start_xmit(struct sk_buff *skb, struct net_device *dev)
+ {
+@@ -2697,6 +2698,60 @@
+ 	return ifindex;
+ }
+ 
++int ppp_dev_to_chanindex(const struct net_device *pppdev)
++{
++	struct ppp *ppp = netdev_priv(pppdev);
++	struct list_head *list;
++	struct channel *pch;
++	int chan_index = -1;
++
++	ppp_xmit_lock(ppp);
++	list = &ppp->channels;
++	if (list_empty(list)) {
++		ppp_xmit_unlock(ppp);
++		return -1;
++	}
++	if ((ppp->flags & SC_MULTILINK) == 0) {
++		/* not doing multilink: send it down the first channel */
++		list = list->next;
++		pch = list_entry(list, struct channel, clist);
++		chan_index = pch->file.index;
++	}
++	ppp_xmit_unlock(ppp);
++	return chan_index;
++}
++struct net_device *ppp_chanindex_to_dev(struct net *net, int chan_index)
++{
++	struct ppp_net *pn = NULL;
++	struct channel *pch = NULL;
++	struct net_device *pppdev = NULL;
++
++	pn = ppp_pernet(net);
++	spin_lock_bh(&pn->all_channels_lock);
++	pch = ppp_find_channel(pn, chan_index);
++	if (pch && pch->ppp && pch->ppp->dev) {
++		pppdev = pch->ppp->dev;
++	}
++	spin_unlock_bh(&pn->all_channels_lock);
++	return pppdev;
++}
++
++struct ppp_channel *ppp_chanindex_to_chan(struct net *net, int chan_index)
++{
++	struct ppp_net *pn = NULL;
++	struct channel *pch = NULL;
++	struct ppp_channel *chan = NULL;
++
++	pn = ppp_pernet(net);
++	spin_lock_bh(&pn->all_channels_lock);
++	pch = ppp_find_channel(pn, chan_index);
++	if (pch && pch->chan) {
++		chan = pch->chan;
++	}
++	spin_unlock_bh(&pn->all_channels_lock);
++	return chan;
++}
++
+ /*
+  * Disconnect a channel from the generic layer.
+  * This must be called in process context.
+@@ -3350,6 +3405,9 @@
+ EXPORT_SYMBOL(ppp_output_wakeup);
+ EXPORT_SYMBOL(ppp_register_compressor);
+ EXPORT_SYMBOL(ppp_unregister_compressor);
++EXPORT_SYMBOL(ppp_dev_to_chanindex);
++EXPORT_SYMBOL(ppp_chanindex_to_dev);
++EXPORT_SYMBOL(ppp_chanindex_to_chan);
+ MODULE_LICENSE("GPL");
+ MODULE_ALIAS_CHARDEV(PPP_MAJOR, 0);
+ MODULE_ALIAS_RTNL_LINK("ppp");

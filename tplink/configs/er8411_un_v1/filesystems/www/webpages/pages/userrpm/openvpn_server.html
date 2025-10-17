@@ -1,0 +1,503 @@
+<!DOCTYPE html
+    PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>OPENVPN_SERVER</title>
+    <style type="text/css">
+    </style>
+</head>
+
+<body>
+    <div class="func-container">
+
+        <form id="ovpn-cert-gettings" enctype="multipart/form-data">
+        </form>
+
+        <div id="own-editor">
+            <input type="text" name="name" id="name" value="" />
+            <!--<input name="vpn_type" id="vpn_type" value="" />-->
+            <input name="enabled" id="enabled" value="" />
+            <input name="proto" id="proto" value="" />
+            <input name="port" id="port" />
+            <input name="local_network" id="local_network" value="" />
+            <input name="wan" id="wan" value="" />
+            <input name="ippool" id="ippool" class="" />
+            <input name="cid" id="cid" class="" />
+        </div>
+
+        <div id="delete_alert_cnt">
+            <div id="delete_pro_cnt" class="reboot-loading-msg">
+                <input type="text" id="delete_pro_bar">
+            </div>
+        </div>
+
+        <div id="openvpn_server_lists">
+            <div id="openvpn_server_lists_grid">
+            </div>
+        </div>
+
+        <div id="openvpn_server_help"></div>
+    </div>
+
+
+    <script type="text/javascript">
+        try {
+            $
+        } catch (e) {
+            location.href = "/";
+        }
+
+
+        function maskIntToMaskAddr(int_mask) {
+            var mask_addr = "";
+
+            if (parseInt(int_mask, 10) < 0 || parseInt(int_mask, 10) > 32) {
+                return mask_addr;
+            }
+
+            var mask_num = parseInt(int_mask, 10) / 8;
+            var i = 0;
+            for (; i <= (mask_num - 1); i++) {
+                if (i != 0) mask_addr += ".";
+                mask_addr += "255";
+            }
+
+            if (mask_num < 4) {
+                var maskTmp = parseInt(int_mask, 10) % 8;
+                maskTmp = (255 << (8 - maskTmp)) & 255;
+                if (mask_num >= 1) mask_addr += ".";
+                mask_addr += maskTmp.toString();
+
+                for (i = mask_num + 1; i < 4; i++) {
+                    if (i != 0) mask_addr += ".";
+                    mask_addr += "0";
+                }
+            }
+
+            return mask_addr;
+        }
+
+        function logicAnd(int_a, int_b) {
+            var binary_a = parseInt(int_a, 10).toString(2);
+            var binary_b = parseInt(int_b, 10).toString(2);
+            var len = (binary_a.length < binary_b.length) ? binary_a.length : binary_b.length;
+
+            if (len != 32) {
+                return int_a & int_b;
+            }
+
+            var cut = Math.abs(binary_a.length - binary_b.length);
+            var temp = '';
+
+            for (var i = 0; i < cut; i++) {
+                temp = temp + '0';
+            }
+
+            if (binary_a.length > binary_b.length) {
+                binary_b = temp + binary_b;
+            }
+            else {
+                binary_a = temp + binary_a;
+            }
+            var res = 0;
+            for (var i = len - 1; i >= 0; i--) {
+                if (binary_a.charAt(i) & binary_b.charAt(i) == 1) {
+                    if ((len - 1 - i) > 24) {
+                        res = Number(res) + 256 * Number((1 << (len - 9 - i)));
+                    }
+                    else {
+                        res = Number(res) + Number((1 << (len - 1 - i)));
+                    }
+                }
+            }
+            return res;
+        }
+
+        $(document).ready(function (e) {
+
+            var interfaceProxy = new $.su.Proxy({
+                url: $.su.url('/admin/interface?form=status2'),
+                async: false
+            });
+            var IP_ARR = [];
+
+            $("#delete_alert_cnt").msg({
+                cls: 'warning reboot-confirm-size',
+                type: "confirm",
+                closeBtn: false,
+                okHandler: function () { },
+                cancelHandler: function () { }
+            });
+
+            $("#delete_alert_cnt").msg("hideButtons");
+
+            $("#delete_pro_bar").waitingbar({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.WAIT_TIP,
+                labelCls: "xxxl"
+            });
+
+            $("#name").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.OPENVPN_SERVER_LISTS_NAME,
+                tips: $.su.CHAR.OPENVPN_SETTING.NAME_TIPS,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: "name",
+                maxLength: 32,
+                minLength: 1,
+                autoTrim: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#enabled").checkbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.ENABLED,
+                inputCls: "xl",
+                columns: 2,
+                cls: 'inline',
+                allowBlank: false,
+                items: [
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.ENABLE_THIS_ENTRY, name: 'enabled', inputValue: 'on', uncheckedValue: 'off', checked: true }
+                ],
+                validator: function (val) {
+                    return true;
+                }
+            }).on('ev_change', function (e, oldValue, newValue) {
+            });
+
+            $("#proto").radio({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.SERVICE_TYPE,
+                cls: "xl",
+                columns: 2,
+                allowBlank: false,
+                vtype: "string_visible_allow_blank",
+                items: [
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.TCP_MODE, name: 'proto', inputValue: 'tcp' },
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.UDP_MODE, name: 'proto', inputValue: 'udp', checked: true }
+                ],
+                validator: function (val) {
+                    return true;
+                }
+            }).on('ev_change', function (e, oldValue, newValue) {
+            });
+
+            $("#port").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT,
+                tips: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT_TIPS,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: {
+                    vtype: "number",
+                    max: 65535,
+                    min: 1
+                },
+                value: "1194",
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#local_network").subnet({
+                inputCls: "xl",
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.LOCAL_NETWORK,
+                allowBlank: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#wan").combobox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.LOCAL_BINDING,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: "string_visible_allow_blank",
+                items: [
+                    { name: "---", value: '---' }
+                ]
+            });
+
+            $("#ippool").subnet({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.IPPOOL,
+                inputCls: "xl",
+                allowBlank: false,
+                validator: function (v) {
+                    var vals = v.split(/\//);
+                    var ip = vals[0];
+                    var mask = vals[1];
+                    var result = new $.su.vtype({ vtype: 'ip' }).validate(ip);
+                    if (result !== true) {
+                        return result;
+                    }
+                    return true;
+                }
+            });
+
+            $("#cid").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.CID,
+                inputCls: "xl",
+                vtype: "number",
+                allowBlank: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+            $("#cid").textbox('hide');
+
+            $("#openvpn_server_lists").panel({
+                title: $.su.CHAR.OPENVPN_SETTING.OPENVPN_SERVER_LISTS_TITLE,
+                collapsible: false
+            });
+
+            var GET_CERT_URL_NEW = $.su.url("/admin/openvpn?form=cert_standalone");
+            $("#ovpn-cert-gettings").form({
+                proxy: { url: GET_CERT_URL_NEW },
+                formEnctype: "multipart/form-data",
+                traditional: true,
+                hiddenFrame: true,
+                autoLoad: false
+            });
+
+
+
+
+            var URL_OPENVPN_SERVER_LISTS = $.su.url("/admin/openvpn?form=server_standalone");
+            var openvpnServerListProxy = new $.su.Proxy({
+                url: URL_OPENVPN_SERVER_LISTS
+            });
+
+            var URL_OPENVPN_SERVER_CERT = $.su.url("/admin/openvpn?form=cert_standalone");
+            var certProxy = new $.su.Proxy({
+                url: URL_OPENVPN_SERVER_CERT
+            })
+
+            var openvpnServerGrid = $("#openvpn_server_lists_grid").grid({
+                maxRulesProperty: "server_list_max",
+                editor: {
+                    content: "#own-editor",
+                    fields: [
+                        { name: "name" },
+                        { name: "enabled" },
+                        { name: "proto" },
+                        { name: "port" },
+                        { name: "local_network" },
+                        { name: "wan" },
+                        { name: "ippool" },
+                        { name: "cid" }
+                    ],
+                    validator: function () {
+
+                        var editor = $(openvpnServerGrid.grid("getEditor"));
+
+                        var subnet = editor.find("[name=ippool]").subnet("getValue");
+                        var ipArray = subnet.split('/');
+                        var ipAddr = ipArray[0];
+                        var mask = ipArray[1];
+
+                        var store = openvpnServerGrid.grid("getStore");
+                        var keyProperty = store.keyProperty;
+                        var grid_array = store.data;
+
+                        var editingId = editor.editor("getEditingId");
+
+                        if ($.isArray(grid_array) && grid_array.length > 0) {
+                            for (var k = 0; k < grid_array.length; k++) {
+                                var data = grid_array[k];
+
+                                if (data[keyProperty] == editingId) {
+                                    continue;
+                                }
+                                else {
+                                    var iSubnet = data['ippool'].split('/');
+                                    var iIpAddr = iSubnet[0];
+                                    var iMask = iSubnet[1];
+                                    var tempMask = (iMask > mask) ? mask : iMask;
+                                    var minMask = $.su.func.ipToInt(maskIntToMaskAddr(tempMask));
+                                    var ip_sample = logicAnd($.su.func.ipToInt(ipAddr), minMask);
+                                    var ip_net = logicAnd($.su.func.ipToInt(iIpAddr), minMask);
+
+                                    if (ip_sample == ip_net) {
+                                        $($("#openvpn_server_lists_grid").grid("getEditor")).form('setError', $.su.CHAR.ERROR_CODE['43004']);
+                                        return false;
+                                    }
+                                }
+                            }
+                        }
+
+                        return true;
+
+                    },
+                    beforeSubmit: function () {
+                        return true;
+                    }
+                },
+                store: {
+                    proxy: openvpnServerListProxy,
+                    fields: [
+                        { name: "name" },
+                        { name: "enabled" },
+                        { name: "proto" },
+                        { name: "port" },
+                        { name: "local_network" },
+                        { name: "wan" },
+                        { name: "ippool" },
+                        { name: "cid" }
+                    ],
+                    autoLoad: true
+                },
+                paging: [],
+                columns: [
+                    {
+                        xtype: "checkcolumn"
+                    },
+                    {
+                        xtype: "rownumberer"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.OPENVPN_SERVER_LISTS_NAME,
+                        width: 100,
+                        dataIndex: "name"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.SERVICE_TYPE,
+                        width: 100,
+                        dataIndex: "proto"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT,
+                        width: 100,
+                        dataIndex: "port"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.LOCAL_NETWORK,
+                        width: 100,
+                        dataIndex: "local_network",
+                    },
+                    {
+                        width: 80,
+                        name: "settings",
+                        dataIndex: "cert",
+                        text: $.su.CHAR.GRID.OPERATION,
+                        renderer: function (dd, index, data) {
+                            var key = this.get(0).store.keyProperty
+                            var inHTML = "<div class=\"button-container interface-operation\" style=\"text-align:center\">";
+                            inHTML += "<a href=\"javascript:void(0);\" data-index=\"" + index + "\" data-key=\"" + data[key] + "\" title=\"" + $.su.CHAR.OPERATION.EDIT + "\" class=\"grid-content-btn grid-content-btn-edit btn-edit\">";
+                            inHTML += "<span class=\"icon\"></span>";
+                            inHTML += "<span class=\"text\">" + $.su.CHAR.OPERATION.EDIT + "</span>";
+                            inHTML += "</a>";
+
+                            inHTML += "<a href=\"javascript:void(0);\" data-index=\"" + index + "\" data-key=\"" + data[key] + "\" title=\"" + $.su.CHAR.OPENVPN_SETTING.TIPS2 + "\" class=\"grid-content-btn btn-export\">";
+                            inHTML += "<span class=\"icon\"></span>";
+                            inHTML += "<span class=\"text\">" + $.su.CHAR.OPENVPN_SETTING.TIPS2 + "</span>";
+                            inHTML += "</a>";
+
+                            inHTML += "<a href=\"javascript:void(0);\" data-index=\"" + index + "\" data-key=\"" + data[key] + "\" title=\"" + $.su.CHAR.OPERATION.DELETE + "\" class=\"grid-content-btn grid-content-btn-delete btn-delete\">";
+                            inHTML += "<span class=\"icon\"></span>";
+                            inHTML += "<span class=\"text\">" + $.su.CHAR.OPERATION.DELETE + "</span>";
+                            inHTML += "</a>";
+                            return inHTML;
+                        }
+                    }
+                ],
+                operation: 'prompt|add|delete'
+            }).on("ev_load", function (e, data, others) {
+                if (others)/* 通过json里的others参数传递动态阀值 */ {
+                    /*保留不用*/
+                }
+                /*发送form请求,获取interface列表.用于显示于local_binding下拉框*/
+                interfaceProxy.read({}, function (data) {
+                    var interfaceItem = [];
+                    IP_ARR = [];
+
+                    for (var i = 0; i < data.normal.length; i++) {
+                        var interface_obj = {};
+                        interface_obj.ipaddr = data.normal[i].ipaddr;
+                        interface_obj.netmask = data.normal[i].netmask;
+                        interface_obj.iface = data.normal[i].t_name;
+                        if (interface_obj.ipaddr) {
+                            IP_ARR.push(interface_obj);
+                        }
+                        if (!$.su.func.isLan(data.normal[i].t_name) && data.normal[i].t_label.indexOf("USB") == -1) {
+                            interfaceItem.push({ name: data.normal[i].t_label, value: data.normal[i].t_name });
+                        }
+                    }
+                    var editor = openvpnServerGrid.grid('getEditor');
+                    var combobox = $(editor).find('.combobox-value[name=wan]');
+                    combobox.combobox('loadData', interfaceItem);
+                });
+            }).on("ev_startEdit", function (e, index, data) {
+                console.log(data);
+                if (data == "add") {
+                    $("#cid").textbox('setValue', parseInt(Math.random() * 1000000000, 10))
+                }
+
+            }).on("ev_update", function (e, index, data) {
+                openvpnServerGrid.grid("getStore").load();
+            }).on("ev_insert", function (e, index, data) {
+                openvpnServerGrid.grid("getStore").load();
+            }).on("ev_remove", function () {
+                $("#delete_alert_cnt").msg("close");
+                $("#delete_pro_bar").waitingbar("stop");
+                $("#delete_pro_bar").waitingbar("reset");
+                openvpnServerGrid.grid("getStore").load();
+            }).on("ev_startDelete", function () {
+                var trList = openvpnServerGrid.find("tr.selected");
+                if (trList.length > 5) {
+                    $("#delete_alert_cnt").msg("show");
+                    $("#delete_pro_bar").waitingbar("run");
+                }
+            }).on("ev_deleteError", function () {
+                $("#delete_alert_cnt").msg("close");
+                $("#delete_pro_bar").waitingbar("stop");
+                $("#delete_pro_bar").waitingbar("reset");
+
+            }).delegate("a.grid-content-btn.btn-export", "click", function (e) {
+                /*e.preventDefault();
+                e.stopPropagation();*/
+
+                var btn = $(this),
+                    tr = btn.closest("tr.grid-content-tr");
+                if (tr.hasClass("disabled")) {
+                    return;
+                };
+
+                var index = $(this).attr("data-index")
+                //var dNew = $("#openvpn_server_lists_grid").get(0).store.getDataByIndex(index)
+
+                /*$("#openvpn_server_lists_grid").grid("runProgress")
+                certProxy.write({
+                    method: "generate",
+                    params:$.extend(
+                        {"index": index},
+                        {"key": "generate"}
+                    )
+                }, function(){
+                    $("#openvpn_server_lists_grid").grid("prompt", true);
+                    $("#openvpn_server_lists_grid").grid("getStore").load();
+                }, function(){
+                    $("#openvpn_server_lists_grid").grid("prompt", false);
+                }, function(){
+                    $("#openvpn_server_lists_grid").grid("prompt", false);
+                });*/
+
+                $("#ovpn-cert-gettings").form('submit', { operation: 'generate', index: index }, function (data) {
+                    $("#ovpn-cert-gettings").form('prompt', false, $.su.CHAR.OPENVPN_SETTING.EXPORT_SUCCESS);//"导出成功");
+                }/*,function(error){
+			$("#ovpn-cert-gettings").form('prompt', false, $.su.CHAR.OPENVPN_SETTING.EXPORT_FAIL);//"导出失败");
+		},function(fail){
+			$("#ovpn-cert-gettings").form('prompt', false, $.su.CHAR.OPENVPN_SETTING.EXPORT_FAIL);//"导出失败");
+		}*/);
+
+            });
+
+            var helpOpenvpnServer = new $.su.Help({
+                container: "div#openvpn_server_help",
+                content: ["OPENVPN_INTRODUCT", "OPENVPN_CONFIG", "OPENVPN_SERVER_PARA"]
+            });
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,9 @@
+Package: kmod-ipv6-pass-through
+Version: 4.14.76+1.0-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipv6
+Source: package/tplink/ipv6-pass-through
+Section: TP-LINK
+Maintainer: Yang Taoliu <yangtaoliu@tp-link.net>
+Architecture: cn913x
+Installed-Size: 3848
+Description:  Ipv6 Dial Mode of Pass Through.

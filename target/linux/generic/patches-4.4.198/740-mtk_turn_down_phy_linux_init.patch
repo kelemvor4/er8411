@@ -1,0 +1,23 @@
+--- a/drivers/net/phy/mtk/mt753x/mt753x_mdio.c	2020-06-03 22:45:19.000000000 -0400
++++ b/drivers/net/phy/mtk/mt753x/mt753x_mdio.c	2021-09-23 04:56:46.159484082 -0400
+@@ -707,6 +707,7 @@
+ 	int ret = -EINVAL;
+ 	struct chip_rev rev;
+ 	int i;
++	u32 val;
+ 
+ 	mdio = of_parse_phandle(np, "mediatek,mdio", 0);
+ 	if (!mdio)
+@@ -790,6 +791,13 @@
+ 
+ 	if (gsw->irq >= 0)
+ 		mt753x_irq_enable(gsw);
++	
++		/* PHY link status turn down */
++	for (i = 0; i < MT753X_NUM_PHYS; i++) {
++		val = gsw->mii_read(gsw, i, MII_BMCR);
++		val |= BMCR_PDOWN;
++		gsw->mii_write(gsw, i, MII_BMCR,val);
++	}
+ 
+ 	return 0;

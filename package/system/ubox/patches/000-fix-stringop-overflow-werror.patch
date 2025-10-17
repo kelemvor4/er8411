@@ -1,0 +1,22 @@
+--- a/log/logread.c	2016-09-02 02:40:59.000000000 -0400
++++ b/log/logread.c	2021-07-23 07:09:57.653702038 -0400
+@@ -138,16 +138,16 @@
+ 		snprintf(buf, sizeof(buf), "<%u>", p);
+ 		strncat(buf, c + 4, 16);
+ 		if (hostname) {
+-			strncat(buf, hostname, sizeof(buf));
++			strncat(buf, hostname, sizeof(buf) - 1);
+ 			strncat(buf, " ", sizeof(buf));
+ 		}
+ 		if (log_prefix) {
+-			strncat(buf, log_prefix, sizeof(buf));
++			strncat(buf, log_prefix, sizeof(buf) - 1);
+ 			strncat(buf, ": ", sizeof(buf));
+ 		}
+ 		if (blobmsg_get_u32(tb[LOG_SOURCE]) == SOURCE_KLOG)
+ 			strncat(buf, "kernel: ", sizeof(buf));
+-		strncat(buf, m, sizeof(buf));
++		strncat(buf, m, sizeof(buf) - 1);
+ 		if (log_udp)
+ 			err = write(sender.fd, buf, strlen(buf));
+ 		else

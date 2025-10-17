@@ -1,0 +1,8 @@
+/etc/init.d/ippool
+/etc/config/ippool
+/usr/lib/pppd/2.4.7/libippool.so
+/usr/sbin/ippoold
+/usr/sbin/ippool-control
+/etc/config/reference
+/usr/sbin/fifo_write
+/usr/lib/libippoolx.so

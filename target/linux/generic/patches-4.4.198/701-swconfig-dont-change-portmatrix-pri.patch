@@ -1,0 +1,33 @@
+--- a/drivers/net/phy/mtk/mt753x/mt753x_swconfig.c	2021-07-20 22:43:35.123720258 -0400
++++ b/drivers/net/phy/mtk/mt753x/mt753x_swconfig.c	2021-07-23 04:47:11.575714992 -0400
+@@ -480,13 +480,14 @@
+ 	/* write to vlan table */
+ 	mt753x_vlan_ctrl(gsw, VTCR_WRITE_VLAN_ENTRY, vid);
+ }
+-
++#define ISOLAITON_PRI_MASK (0x07ff0800)
+ static int mt753x_apply_config(struct switch_dev *dev)
+ {
+ 	struct gsw_mt753x *gsw = container_of(dev, struct gsw_mt753x, swdev);
+ 	int i, j;
+ 	u8 tag_ports;
+ 	u8 untag_ports;
++	u32 val = 0;
+ 
+ 	if (!gsw->global_vlan_enable) {
+ 		mt753x_port_isolation(gsw);
+@@ -494,9 +495,11 @@
+ 	}
+ 
+ 	/* set all ports as security mode */
+-	for (i = 0; i < MT753X_NUM_PORTS; i++)
+-		mt753x_reg_write(gsw, PCR(i),
+-				 PORT_MATRIX_M | SECURITY_MODE);
++
++	for (i = 0; i < MT753X_NUM_PORTS; i++){
++		val = mt753x_reg_read(gsw, PCR(i));
++		mt753x_reg_write(gsw, PCR(i),(val&ISOLAITON_PRI_MASK)|SECURITY_MODE);
++		}
+ 
+ 	/* check if a port is used in tag/untag vlan egress mode */
+ 	tag_ports = 0;

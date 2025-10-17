@@ -1,0 +1,11 @@
+--- a/net/netfilter/nf_conntrack_core.c	2022-01-28 01:33:48.626930116 -0500
++++ b/net/netfilter/nf_conntrack_core.c	2022-01-28 01:33:59.625222275 -0500
+@@ -204,6 +204,8 @@
+ EXPORT_SYMBOL_GPL(nf_conntrack_htable_size);
+ 
+ unsigned int nf_conntrack_max __read_mostly;
++EXPORT_SYMBOL_GPL(nf_conntrack_max);
++
+ seqcount_t nf_conntrack_generation __read_mostly;
+ static unsigned int nf_conntrack_hash_rnd __read_mostly;
+ 

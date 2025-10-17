@@ -1,0 +1,8 @@
+Package: strongswan-mod-pem
+Version: 5.3.5-1
+Depends: libc, strongswan
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 5965
+Description:  StrongSwan PEM decoding plugin

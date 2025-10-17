@@ -1,0 +1,203 @@
+--- a/src/dhcp.c	2021-11-30 09:13:58.739225100 +0800
++++ b/src/dhcp.c	2021-11-30 15:15:40.570882982 +0800
+@@ -679,10 +679,10 @@ int address_allocate(struct dhcp_context
+ 			for(trytime=0;trytime<2;trytime++)
+ 			{
+ 				start.s_addr = ip_hook.get_hook(c->ippool_name,0,"dhcp",2);
+-				if(start.s_addr)
++				if(start.s_addr && ((unsigned int)-1 != start.s_addr))
+ 					break;
+ 			}
+-			if(!start.s_addr)
++			if(!start.s_addr || ((unsigned int)-1 == start.s_addr))
+ 			{
+ 				my_syslog(MS_DHCP | LOG_ERR,"could not get startup address\n");
+ 				return 0;
+@@ -787,10 +787,10 @@ int address_allocate(struct dhcp_context
+ 			for(trytime=0;trytime<2;trytime++)
+ 			{
+ 				addr.s_addr = ip_hook.get_hook(poolname,0,"dhcp",2);
+-				if(addr.s_addr)
++				if(addr.s_addr && ((unsigned int)-1 != start.s_addr))
+ 					break;
+ 			}
+-			if(!addr.s_addr)
++			if(!addr.s_addr || ((unsigned int)-1 == start.s_addr))
+ 			{
+ 				my_syslog(MS_DHCP | LOG_ERR,"could not get addr address in another\n");
+ 				return 0;
+@@ -801,6 +801,47 @@ int address_allocate(struct dhcp_context
+   return 0;
+ }
+ 
++/* check if the config addr is confilict in ippool or not */
++int check_config_addr_in_ippool(struct dhcp_context *context, struct in_addr addr, struct dhcp_netid *netids)
++{
++	struct dhcp_context *c = NULL;
++	unsigned int ret = 0;
++
++	if(NULL == context || NULL == netids)
++	{
++		return 0;
++	}
++	
++	for (c = context; c; c = c->current)
++	{
++		if (c->flags & (CONTEXT_STATIC | CONTEXT_PROXY))
++		{
++			continue;
++		}
++		else if (!match_netid(c->filter, netids, 1))
++		{
++			continue;
++		}
++		else
++		{
++			if(c->ippool_name[0])
++			{
++				ret = ip_hook.get_hook(c->ippool_name,addr.s_addr,"dhcp",2);
++				if(!ret)
++				{
++					return 1;
++				}
++				else if((unsigned int)-1 != ret)
++				{
++					ip_hook.free_hook(c->ippool_name,addr.s_addr,"dhcp");
++				}
++			}
++		}
++	}
++
++	return 0;
++}
++
+ void dhcp_read_ethers(void)
+ {
+   FILE *f = fopen(ETHERSFILE, "r");
+--- a/src/dnsmasq.c	2021-11-30 09:13:58.736225100 +0800
++++ b/src/dnsmasq.c	2021-11-30 09:47:26.320231760 +0800
+@@ -68,10 +68,10 @@ static void loadfunc()
+ 			exit(0);
+ 		}
+ 				
+-		ip_hook.get_hook = dlsym(dp,"getipHook");
++		ip_hook.get_hook = dlsym(dp,"getipHookV2");
+ 		if(!ip_hook.get_hook)
+ 		{
+-			my_syslog(MS_DHCP | LOG_ERR,"could not load function 'getipHook'\n");
++			my_syslog(MS_DHCP | LOG_ERR,"could not load function 'getipHookV2'\n");
+ 			dlclose(dp);
+ 			exit(0);
+ 		}
+--- a/src/dnsmasq.h	2021-11-28 17:22:49.849344000 +0800
++++ b/src/dnsmasq.h	2021-11-30 09:46:36.402886786 +0800
+@@ -1259,6 +1259,7 @@ struct dhcp_context *narrow_context(stru
+ int address_allocate(struct dhcp_context *context,
+ 		     struct in_addr *addrp, unsigned char *hwaddr, int hw_len,
+ 		     struct dhcp_netid *netids, time_t now);
++int check_config_addr_in_ippool(struct dhcp_context *context, struct in_addr addr, struct dhcp_netid *netids);
+ void dhcp_read_ethers(void);
+ struct dhcp_config *config_find_by_address(struct dhcp_config *configs, struct in_addr addr);
+ char *host_from_dns(struct in_addr addr);
+@@ -1269,7 +1270,7 @@ char *host_from_dns(struct in_addr addr)
+ void lease_update_file(time_t now);
+ void lease_update_dns(int force);
+ void lease_init(time_t now);
+-struct dhcp_lease *lease4_allocate(struct in_addr addr,char* s);
++struct dhcp_lease *lease4_allocate(struct in_addr addr,char* s,struct dhcp_config *config);
+ #ifdef HAVE_DHCP6
+ struct dhcp_lease *lease6_allocate(struct in6_addr *addrp, int lease_type);
+ struct dhcp_lease *lease6_find(unsigned char *clid, int clid_len, 
+--- a/src/lease.c	2021-11-28 17:22:49.850344000 +0800
++++ b/src/lease.c	2021-12-20 18:10:04.299393388 +0800
+@@ -93,7 +93,7 @@ void lease_init(time_t now)
+ 	  clid_len = parse_hex(daemon->packet, (unsigned char *)daemon->packet, 255, NULL, NULL);
+ 	
+ 	if (inet_pton(AF_INET, daemon->namebuff, &addr.addr.addr4) &&
+-	    (lease = lease4_allocate(addr.addr.addr4,NULL)))
++	    (lease = lease4_allocate(addr.addr.addr4,NULL,NULL)))
+ 	  {
+ 	    hw_len = parse_hex(daemon->dhcp_buff2, (unsigned char *)daemon->dhcp_buff2, DHCP_CHADDR_MAX, NULL, &hw_type);
+ 	    /* For backwards compatibility, no explict MAC address type means ether. */
+@@ -498,6 +498,7 @@ void lease_update_dns(int force)
+ void lease_prune(struct dhcp_lease *target, time_t now)
+ {
+   struct dhcp_lease *lease, *tmp, **up;
++  struct dhcp_context *context;
+   for (lease = leases, up = &leases; lease; lease = tmp)
+     {
+       tmp = lease->next;
+@@ -517,6 +518,13 @@ void lease_prune(struct dhcp_lease *targ
+ 		  {
+ 			   ip_hook.free_hook(lease->poolname,lease->addr.s_addr,"dhcp");
+ 		  }
++		  else
++		  {
++			   for (context = daemon->dhcp; context; context = context->next)
++			   {
++			       ip_hook.free_hook(context->ippool_name,lease->addr.s_addr,"dhcp");
++			   }
++		  }
+ 		  leases_left++;
+ 		}
+       else
+@@ -725,7 +733,7 @@ static struct dhcp_lease *lease_allocate
+   return lease;
+ }
+ 
+-struct dhcp_lease *lease4_allocate(struct in_addr addr,char* s)
++struct dhcp_lease *lease4_allocate(struct in_addr addr,char* s,struct dhcp_config *config)
+ {
+   struct dhcp_lease *lease = lease_allocate();
+   unsigned int ret = 0;
+@@ -737,14 +745,17 @@ struct dhcp_lease *lease4_allocate(struc
+   	strncpy(lease->poolname,s,MAX_NAME_LEN);
+ 	lease->poolname[MAX_NAME_LEN-1] = 0;
+ 	ret = ip_hook.get_hook(s,addr.s_addr,"dhcp",2);
+-	if(!ret)
++	if(!ret || (((unsigned int)-1 == ret) && !(config && have_config(config, CONFIG_ADDR))))
+ 	{
+ 		my_syslog(LOG_ERR | MS_DHCP,"could not get the wanted ip in lease_alloc\n");
+ 		leases = lease->next; /* delete from list */
+ 		free(lease);
+ 		return NULL;
+ 	}
+-	my_syslog(LOG_DEBUG | MS_DHCP,"get wantip=%x\n",ret);
++	else
++	{
++		my_syslog(LOG_DEBUG | MS_DHCP,"get wantip=%x\n",ret);
++	}
+   }
+   return lease;
+ }
+--- a/src/rfc2131.c	2021-11-28 17:22:49.850344000 +0800
++++ b/src/rfc2131.c	2021-12-20 18:11:25.402806528 +0800
+@@ -592,7 +592,7 @@ size_t dhcp_reply(struct dhcp_context *c
+ 
+ 	  if (!message && 
+ 	      !lease && 
+-	      (!(lease = lease4_allocate(mess->yiaddr,poolname))))
++	      (!(lease = lease4_allocate(mess->yiaddr,poolname,config))))
+ 	    message = _("no leases left");
+ 	  
+ 	  if (!message)
+@@ -992,6 +992,10 @@ size_t dhcp_reply(struct dhcp_context *c
+ 		  my_syslog(MS_DHCP | LOG_WARNING, _("not using configured address %s because it is leased to %s"),
+ 			    addrs, print_mac(daemon->namebuff, mac, len));
+ 		}
++		else if(!ltmp && check_config_addr_in_ippool(context, config->addr, tagif_netid))
++		{
++			my_syslog(MS_DHCP | LOG_WARNING, _("not using configured address %s because it is in use in ippool"),addrs);
++		}
+ 	      else
+ 		{
+ 		  struct dhcp_context *tmp;
+@@ -1214,7 +1218,7 @@ size_t dhcp_reply(struct dhcp_context *c
+ 	      
+ 	      else if (!lease)
+ 		{	     
+-		  if ((lease = lease4_allocate(mess->yiaddr,context==NULL?NULL:context->ippool_name)))
++		  if ((lease = lease4_allocate(mess->yiaddr,context==NULL?NULL:context->ippool_name,config)))
+ 		    do_classes = 1;
+ 		  else
+ 		    message = _("no leases left");

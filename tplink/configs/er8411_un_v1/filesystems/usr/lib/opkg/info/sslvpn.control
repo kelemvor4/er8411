@@ -1,0 +1,9 @@
+Package: sslvpn
+Version: 1-0.1
+Depends: libc, kmod-tun
+Source: package/tplink/sslvpn
+Section: net
+Maintainer: WangJing
+Architecture: cn913x
+Installed-Size: 35605
+Description:  OpenVPN based SSL VPN for Openwrt

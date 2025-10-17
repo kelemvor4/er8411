@@ -1,0 +1,9 @@
+Package: nat
+Version: 1-0.1
+Depends: libc, iptables, kmod-ipt-conntrack, kmod-ipt-nat, kmod-ipt_TRIGGER, libipt_TRIGGER, kmod-ipt-nathelper, kmod-ipt-nathelper-extra
+Source: package/tplink/nat
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 12890
+Description:  UCI based nat for OpenWrt

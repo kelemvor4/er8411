@@ -1,0 +1,124 @@
+--- a/net/core/dev.c	2022-02-16 12:42:09.868086388 +0800
++++ b/net/core/dev.c	2022-02-16 13:07:32.209410207 +0800
+@@ -154,9 +154,11 @@ struct TPHOOK_AUTHLIMIT tphook_authlimit
+ EXPORT_SYMBOL(tphook_authlimit);
+ 
+ int (* fastpath_lookup_chan)(u16 call_id, u32 s_addr);
++int (* fastpath_lookup_rchan)(int is_pper, u16 *call_id, u16 *r_call_id, u32 s_addr, u32 d_addr);
+ int (* fastpath_update_chan)(u16 call_id, u32 s_addr, u8 *ghdr);
+ int (* fastpath_add_pptp_header)(u16 call_id, u32 s_addr, struct sk_buff *skb);
+ EXPORT_SYMBOL(fastpath_lookup_chan);
++EXPORT_SYMBOL(fastpath_lookup_rchan);
+ EXPORT_SYMBOL(fastpath_update_chan);
+ EXPORT_SYMBOL(fastpath_add_pptp_header);
+ int (* fastpath_lookup_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
+--- a/drivers/net/ppp/pptp.c	2022-02-16 12:42:09.856086381 +0800
++++ a/drivers/net/ppp/pptp.c	2022-02-16 13:02:40.661647664 +0800
+@@ -56,6 +56,7 @@ static const struct ppp_channel_ops pptp
+ static const struct proto_ops pptp_ops;
+ 
+ extern int (*fastpath_lookup_chan)(u16 call_id, u32 s_addr);
++extern int (*fastpath_lookup_rchan)(int is_pper, u16 *call_id, u16 *r_call_id, u32 s_addr, u32 d_addr);
+ extern int (*fastpath_update_chan)(u16 call_id, u32 s_addr, u8 *ghdr);
+ extern int (*fastpath_add_pptp_header)(u16 call_id, u32 s_addr, struct sk_buff *skb);
+ 
+@@ -78,6 +79,30 @@ static struct pppox_sock *lookup_chan(u1
+ 	return sock;
+ }
+ 
++static struct pppox_sock *lookup_rchan(u16 call_id, __be32 s_addr, __be32 d_addr)
++{
++	struct pppox_sock *sock = NULL;
++	struct pptp_opt *opt = NULL;
++	int i;
++	rcu_read_lock();
++	i = 1;
++	for_each_set_bit_from(i, callid_bitmap, MAX_CALLID) {
++		sock = rcu_dereference(callid_sock[i]);
++		if (!sock)
++			continue;
++		opt = &sock->proto.pptp;
++		if (opt->dst_addr.call_id == call_id &&
++			  opt->src_addr.sin_addr.s_addr == s_addr &&
++			  opt->dst_addr.sin_addr.s_addr == d_addr )
++		{
++			break;
++		}
++
++	}
++	rcu_read_unlock();
++	return sock;
++}
++
+ static int lookup_chan_dst(u16 call_id, __be32 d_addr)
+ {
+ 	struct pppox_sock *sock;
+@@ -150,6 +175,50 @@ static int pptp_lookup_chan(u16 call_id,
+ 	}
+ 	return ppp_ifindex;
+ }
++
++static int pptp_lookup_rchan(int is_peer, u16 *call_id, u16 *r_call_id, __be32 s_addr, __be32 d_addr)
++{
++	struct pppox_sock *po = NULL;
++	struct pppox_sock *ps = NULL;
++	int ppp_ifindex = 0;
++
++	if(!is_peer)
++	{
++		po = lookup_chan(*call_id, s_addr);
++		if(po)
++		{
++			sock_put(sk_pppox(po));
++			*r_call_id = po->proto.pptp.dst_addr.call_id;
++			if(*r_call_id == 0)
++				return -1;
++			if(&po->chan)
++			{
++				ppp_ifindex = ppp_channel_index(&po->chan);
++			}
++		}
++	}
++	else
++	{
++		po = lookup_rchan(*call_id, s_addr, d_addr);
++		if(po)
++		{
++			*r_call_id = po->proto.pptp.src_addr.call_id;
++			if(*r_call_id == 0)
++				return -1;
++			if(!(ps = lookup_chan(*r_call_id, d_addr))) /* may find wrong r_call_id, lookup again */
++			{
++				return -1;
++			}
++			sock_put(sk_pppox(ps));
++			if(&po->chan)
++			{
++				ppp_ifindex = ppp_channel_index(&po->chan);
++			}
++		}
++	}
++	return ppp_ifindex;
++}
++
+ static int pptp_update_chan(u16 call_id, __be32 s_addr, u8 *ghdr)
+ {
+ 	struct pppox_sock *po = NULL;
+@@ -773,6 +842,8 @@ static int __init pptp_init_module(void)
+ 
+ 	BUG_ON(fastpath_lookup_chan != NULL);
+ 	RCU_INIT_POINTER(fastpath_lookup_chan, pptp_lookup_chan);
++	BUG_ON(fastpath_lookup_rchan != NULL);
++	RCU_INIT_POINTER(fastpath_lookup_rchan, pptp_lookup_rchan);
+ 	BUG_ON(fastpath_update_chan != NULL);
+ 	RCU_INIT_POINTER(fastpath_update_chan, pptp_update_chan);
+ 	BUG_ON(fastpath_add_pptp_header != NULL);
+@@ -793,6 +864,7 @@ out_mem_free:
+ static void __exit pptp_exit_module(void)
+ {
+ 	RCU_INIT_POINTER(fastpath_lookup_chan, NULL);
++	RCU_INIT_POINTER(fastpath_lookup_rchan, NULL);
+ 	RCU_INIT_POINTER(fastpath_update_chan, NULL);
+ 	RCU_INIT_POINTER(fastpath_add_pptp_header, NULL);
+ 	unregister_pppox_proto(PX_PROTO_PPTP);
+

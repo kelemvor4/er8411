@@ -1,0 +1,9 @@
+Package: webpages
+Version: 1.0-1
+Depends: libc
+Source: package/tplink/webpages
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 1356200
+Description:  Web UI

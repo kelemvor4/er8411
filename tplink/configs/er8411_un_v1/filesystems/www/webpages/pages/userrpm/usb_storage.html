@@ -1,0 +1,515 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>USB Storage</title>
+<style type="text/css">
+.panel-instruction{
+    margin-bottom: 20px;
+}
+.panel-container #device_scan_grid.grid-panel{
+    margin-bottom: 20px;
+}
+.device-cell{
+    padding: 10px 0;
+    text-align: center;
+}
+.device-progressbar-wrap{
+    display: inline-block;
+    margin-top: 5px;
+    width: 400px;
+    height: 8px;
+    border-radius: 5px;
+    background-color: #ccc;
+    text-align: left;
+}
+.device-progressbar{
+    display: inline-block;
+    height: 8px;
+    border-radius: 5px;
+    background-color: #0094BC;
+}
+.device-progressbar-tip{
+    display: inline-block;
+    width: 400px;
+    text-align: left;
+    position: relative;
+}
+.device-progressbar-tip .right{
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+div.button-container button.button-button.device-btn-scanning{
+    padding-left: 35px;
+    background: url(./themes/blue/img/Switch_Loading.gif) no-repeat 10px center;
+}
+#backup_folder_msg .msg-content-wrap,
+#restore_folder_msg .msg-content-wrap{
+    min-width: 600px;
+}
+#backup_select_null, #restore_select_null, #restore_select_type_error{
+    color: #c11c66;
+}
+</style>
+</head>
+
+<body>
+<div class="func-container">
+    <div id="usb_device_panel">
+        <p id="device_instruction" class="panel-instruction"></p>
+        <button id="device_scan" type="button"></button>
+
+        <div id="device_scan_grid" class="hidden"></div>
+    </div>
+
+    <div id="usb_backup_panel">
+        <p id="backup_instruction" class="panel-instruction"></p>
+        <form id="backup_form">
+            <input id="backup_config" name="config" type="text"/>
+            <input id="backup_log" name="log" type="text"/>
+            <input id="backup_choose_usb" name="" type="text"/>
+            <button id="backup_btn" type="button"></button>
+        </form>
+    </div>
+
+    <div id="usb_restore_panel">
+        <p id="restore_instruction" class="panel-instruction"></p>        
+        <form id="restore_form">
+            <input id="restore_choose_usb" type="text"/>
+        </form>
+        <button id="restore_btn" type="button"></button>
+    </div>
+
+    <div id="backup_folder_msg">
+        <div id="backup_folder_tree_wrap"></div>
+        <p id="backup_select_null" class="hidden"></p>
+    </div>
+
+    <div id="restore_folder_msg">
+        <div id="restore_folder_tree_wrap"></div>
+        <p id="restore_select_null" class="hidden"></p>
+        <p id="restore_select_type_error" class="hidden"></p>
+    </div>
+    <!-- <div id="imb_help"></div> -->
+
+</div>
+
+<script type="text/javascript">
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+
+$(document).ready(function(e){
+
+    $('#backup_select_null').text($.su.CHAR.OPERATION.GRID_NONE_SELECT);
+    $('#restore_select_null').text($.su.CHAR.OPERATION.GRID_NONE_SELECT);
+    $('#restore_select_type_error').text($.su.CHAR.OPERATION.GRID_TYLE_ERROR_SELECT);
+
+    var URL_DEVICE_DISK = $.su.url("/admin/disk_setting?form=scan");
+    var URL_FOLDER_TREE = $.su.url("/admin/folder_sharing?form=tree");
+    var URL_BACKUP = $.su.url("/admin/folder_sharing?form=backup");
+    var URL_RESTORE = $.su.url("/admin/folder_sharing?form=restore");
+
+	var usbDeviceProxy = new $.su.Proxy({
+		url: URL_DEVICE_DISK
+    });
+    
+	var folderTreeProxy = new $.su.Proxy({
+		url: URL_FOLDER_TREE
+    });
+
+	var backupProxy = new $.su.Proxy({
+		url: URL_BACKUP
+    });  
+
+	var restoreProxy = new $.su.Proxy({
+		url: URL_RESTORE
+    });
+
+	var usbListStack = [];
+    var usbListObj = {};
+
+    $("#usb_device_panel").panel({
+        title:$.su.CHAR.USB.DEVICE,
+        collapsible:false
+    });
+
+    $('#device_instruction').html($.su.CHAR.USB.SCAN_INSTRUCTION);
+    $('#backup_instruction').html($.su.CHAR.USB.BACKUP_INSTRUCTION);
+    $('#restore_instruction').html($.su.CHAR.USB.RESTORE_INSTRUCTION);
+
+    
+//////////////////////////////////////////////////////// scan
+    var scanBtn = $("button#device_scan").button({
+        text: $.su.CHAR.USB.SCAN,
+        handler: function(){
+            scan_disk();
+        }
+    });
+
+    
+	var deviceGrid = $("#device_scan_grid").grid({
+        editor: {
+            fields: [
+				{name: "deviceName"},
+                {name: "volumn"},
+                {name: "total"},
+				{name: "used"},
+				{name: "available"},
+				{name: "serial"},
+				{name: "uuid"}
+            ]
+        },
+        store:{
+			proxy: usbDeviceProxy,
+            keyProperty: "key",
+			fields: [
+				{name: "deviceName"},
+                {name: "volumn"},
+                {name: "total"},
+				{name: "used"},
+				{name: "available"},
+				{name: "serial"},
+				{name: "uuid"}
+			],
+			autoLoad: false
+		},
+        paging:[],
+		columns: [
+			{
+				text: $.su.CHAR.USB.DISK_DRIVERS,
+				width: 250,
+				dataIndex: "deviceName"
+            },
+            {
+				text: $.su.CHAR.USB.DISK_PARTITION,
+				width: 150,
+				dataIndex: "volumn"
+            },
+			{
+				text: $.su.CHAR.USB.TOTAL,
+                dataIndex: "total",
+                renderer: function(total, index, item){
+                    var total = $.su.func.capacityToNum(total);
+                    var used = $.su.func.capacityToNum(item.used);
+                    var available = $.su.func.capacityToNum(item.available);
+                    
+                    var totalTip = $.su.CHAR.USB.TOTAL_TIP.replace('%left%', $.su.func.changeUnit(available, 1));
+                    totalTip = totalTip.replace('%total%', $.su.func.changeUnit(total, 1));
+                    var proWidth = 400*(used/total) + 'px';
+
+                    var inHTML = '';
+                    inHTML += '<div class="device-cell">';
+                    inHTML +=   '<p class="device-progressbar-tip">';
+                    inHTML +=       '<span class="left">'+ $.su.func.changeUnit(used, 1) + 'B ' + $.su.CHAR.USB.USED_TIP +'</span>';
+                    inHTML +=       '<span class="right">'+ totalTip +'</span>';
+                    inHTML +=   '</p>';
+                    inHTML +=   '<div class="device-progressbar-wrap">';
+                    inHTML +=       '<span class="device-progressbar" style="width:'+proWidth+';"></span>';
+                    inHTML +=   '</div>';
+                    inHTML += '</div>';
+                    return inHTML;
+                }
+            },
+            {
+				width: 100,
+				name: "settings",
+				dataIndex: "bind",
+                text: $.su.CHAR.GRID.OPERATION,
+				renderer: function(dd, index, data) {
+                    var key = this.get(0).store.keyProperty;
+					var inHTML="<div class=\"button-container interface-operation\" style=\"text-align:center\">";
+					
+					inHTML +=	"<a href=\"javascript:void(0);\" data-index=\""+index+"\" data-key=\""+data[key]+"\" title=\""+ $.su.CHAR.OPERATION.DELETE +"\" class=\"grid-content-btn btn-delete\">";
+					inHTML +=		"<span class=\"icon\"></span>";
+					inHTML +=		"<span class=\"text\">"+$.su.CHAR.OPERATION.DELETE+"</span>";
+					inHTML +=	"</a>";
+					return inHTML;
+				}
+            }
+        ]
+    }).delegate("a.grid-content-btn.btn-delete", "click", function(e){
+		e.preventDefault();
+        e.stopPropagation();
+        
+		var index = $(this).attr("data-index")
+        var store = deviceGrid.grid('getStore');
+		var rowdata = store.getDataByIndex(index);
+        var key = rowdata.key;
+        
+        store.remove([key], {
+            serial: rowdata.serial
+        });
+        
+		setTimeout(function() {
+			show_disk();
+			show_folder();
+		}, 1000);
+    });
+
+	function scan_disk() {
+		// 重新扫描磁盘并刷新扫描结果
+		deviceGrid.hide();
+    scanBtn.button('setText', 'scanning');
+    scanBtn.addClass('device-btn-scanning');
+    deviceGrid.grid("getStore").load({"operation":"scan"}, function(data){
+      deviceGrid.show();
+      scanBtn.button('setText', $.su.CHAR.USB.SCAN);
+      scanBtn.removeClass('device-btn-scanning');
+
+      // 将扫描结果同步到文件树
+      show_folder();
+    });
+	}
+
+	function show_disk() {
+		// 刷新磁盘扫描结果
+		deviceGrid.hide();
+        deviceGrid.grid("getStore").load({"operation":"refresh"}, function(){
+            deviceGrid.show();
+        });
+	}
+
+	function show_folder() {
+		// 刷新文件树
+		folderTreeProxy.read({}, function(result){
+			// 重置buffer
+			usbListStack = [];
+    		usbListObj = {};
+
+    		// 从result加载文件树
+        	for( var i=0; i<result.length; i++ ){
+        	    usbListStack.push({name: result[i].name, value:result[i].uuid});
+        	    usbListObj[result[i].uuid] = result[i];
+        	}
+        
+    		// 刷新前端
+        	if(usbListStack.length>0){   
+    			$("#backup_choose_usb").combobox('loadData', usbListStack);
+        	    $("#backup_choose_usb").combobox('setValue', usbListStack[0].value);
+    			$("#restore_choose_usb").combobox('loadData', usbListStack); 
+        	    $("#restore_choose_usb").combobox('setValue', usbListStack[0].value);
+        	    $("button#backup_btn").button('enable');
+        	    $("button#restore_btn").button('enable');
+        	}else{
+    			$("#backup_choose_usb").combobox('loadData', usbListStack);
+        	    $("#backup_choose_usb").combobox('setValue', {});
+    			$("#restore_choose_usb").combobox('loadData', usbListStack); 
+        	    $("#restore_choose_usb").combobox('setValue', {});
+            	$("button#backup_btn").button('disable');
+            	$("button#restore_btn").button('disable');
+        	}
+    	});
+	}
+
+	// 第一次进入页面时自动刷新一次
+	show_disk();
+	show_folder();
+    
+//////////////////////////////////////////////////////// backup panel 
+    $("#usb_backup_panel").panel({
+        title: $.su.CHAR.USB.BACKUP,
+        collapsible:false
+    });
+
+    $('#backup_config').checkbox({
+        fieldLabel: $.su.CHAR.USB.BACKUP,
+        items: [
+			{boxlabel: $.su.CHAR.USB.CONFIG, inputValue:"on", uncheckedValue: "off"}
+        ]
+    });
+
+    $('#backup_log').checkbox({
+        fieldLabel: '',
+        items: [
+			{boxlabel: $.su.CHAR.USB.LOG, inputValue:"on", uncheckedValue: "off"}
+        ]
+    });
+    
+    $("#backup_choose_usb").combobox({
+        fieldLabel: $.su.CHAR.USB.CHOOSE_USB,
+        allowBlank:false
+        // multiSelect: true
+    });
+
+    $("#backup_form").form({
+        proxy: backupProxy,
+        fields: [
+            {name: "config"},
+			{name:"log"}
+        ],
+        promptTextSuccessed: $.su.CHAR.USB.BACKUP_SUCCESS,
+        promptTextFailed: $.su.CHAR.USB.BACKUP_FAILURE,
+        autoLoad: false,
+        submitBtn: null
+    });
+    
+    $("button#backup_btn").button({
+        text: $.su.CHAR.USB.BACKUP,
+        handler: function(){
+        	var config_on = $('#backup_config').checkbox('getValue')=='config'?'on':'off';
+			var log_on = $('#backup_log').checkbox('getValue')=='log'?'on':'off';
+			if (config_on == "off" && log_on == "off")
+			{
+				alert($.su.CHAR.USB.BACKUP_NONE_SELECT);
+				return false;
+			}
+            var a = '<div id="backup_folder_tree_dom"><input id="backup_folder_tree_input"/></div>';
+            $('#backup_folder_tree_wrap').append(a);
+            var folderStore = new $.su.TreeStore({
+                proxy: {
+                    url: URL_FOLDER_TREE,
+                    async: false
+                },
+                autoLoad: false
+            }); 
+            var folderTreeElem = $("input#backup_folder_tree_input").foldertree({
+                routerName: $("#backup_choose_usb").combobox('getSelectedText'),
+                multiple: false,
+				        selectLeaves: false,
+                store: folderStore
+            });
+            /* folderStore.load({"path":"","uuid":'xxxxx'}, function(obj){
+                backupFolderMsg.msg('show');
+            },function(){
+            },function(){
+            
+            }); */
+            folderTreeElem.foldertree('getStore').loadData(usbListObj[$("#backup_choose_usb").combobox('getValue')]);
+            backupFolderMsg.msg('show');
+        }
+    });
+    /** backup folder tree msg**/
+	var backupFolderMsg = $("#backup_folder_msg").msg({
+        _title: $.su.CHAR.USB.SELECT_FOLDERS,
+        cls: 'warning',
+        type: "confirm",
+        closeBtn: false,
+        yesText: $.su.CHAR.USB.BACKUP,
+        okHandler:function(){
+            var folderTreeVal = $('#backup_folder_tree_input').foldertree('getValue');
+            if(folderTreeVal==''){
+                $('#backup_select_null').show();
+                return false;
+            }else{
+                $('#backup_select_null').hide();
+            }
+            var paramsList = {
+                config: $('#backup_config').checkbox('getValue')=='config'?'on':'off',
+                log: $('#backup_log').checkbox('getValue')=='log'?'on':'off',
+                deviceName: folderTreeVal,
+                uuid: $("#backup_choose_usb").combobox('getValue')
+            };
+            $("#backup_form").form('submit', {params:paramsList}, function(){})
+            setTimeout(function(){
+                $('#backup_folder_tree_dom').remove();
+            }, 100);
+        },
+        noHandler:function(){
+            setTimeout(function(){
+                $('#backup_folder_tree_dom').remove();
+            }, 100);
+        }
+    });
+
+//////////////////////////////////////////////////////// restore panel
+    $("#usb_restore_panel").panel({
+        title:$.su.CHAR.USB.RESTORE,
+        collapsible:false
+    });
+
+    $("#restore_choose_usb").combobox({
+        fieldLabel: $.su.CHAR.USB.CHOOSE_USB,
+        allowBlank:false
+        // multiSelect: true
+    });
+    
+    $("#restore_form").form({
+        proxy: restoreProxy,
+        fields: [
+            {name: "path"}
+        ],
+        promptTextSuccessed: $.su.CHAR.USB.RESTORE_SUCCESS,
+        promptTextFailed: $.su.CHAR.USB.RESTORE_FAILURE,
+        autoLoad: false,
+        submitBtn: null
+    });
+
+    $("button#restore_btn").button({
+        text: $.su.CHAR.USB.RESTORE,
+        handler: function(){
+            var a = '<div id="restore_folder_tree_dom"><input id="restore_folder_tree_input"/></div>';
+            $('#restore_folder_tree_wrap').append(a);
+            var folderStore = new $.su.TreeStore({
+                proxy: {
+                    url: URL_FOLDER_TREE,
+                    async: false
+                },
+                autoLoad: false
+            }); 
+            var folderTreeElem = $("input#restore_folder_tree_input").foldertree({
+                routerName: $("#restore_choose_usb").combobox('getSelectedText'),
+                multiple: false,
+				        selectLeaves: true,
+                store: folderStore
+            });
+            
+            folderTreeElem.foldertree('getStore').loadData(usbListObj[$("#restore_choose_usb").combobox('getValue')]);
+            restoreFolderMsg.msg('show');
+
+        }
+    });
+
+    /** restore folder tree msg**/
+	var restoreFolderMsg = $("#restore_folder_msg").msg({
+        _title: $.su.CHAR.USB.SELECT_FILE,
+        cls: 'warning',
+        type: "confirm",
+        closeBtn: false,
+        yesText: $.su.CHAR.USB.RESTORE,
+        okHandler:function(){
+            var folderTreeVal = $('#restore_folder_tree_input').foldertree('getValue');
+            if(folderTreeVal==''){
+                $('#restore_select_null').show();
+                return false;
+            }else{
+                $('#restore_select_null').hide();
+            }
+            if(!/.bin$/g.test(folderTreeVal)){
+                $('#restore_select_type_error').show();
+                return false;
+            }else{
+                $('#restore_select_type_error').hide();
+            }
+
+            var paramsList = {
+                deviceName: folderTreeVal,
+                uuid: $("#restore_choose_usb").combobox('getValue')
+            };
+            
+            $("#restore_form").form('submit', {params: paramsList}, function(){})
+            setTimeout(function(){
+                $('#restore_folder_tree_dom').remove();
+            }, 100);
+        },
+        noHandler:function(){
+            $('#restore_select_type_error').hide();
+            setTimeout(function(){
+                $('#restore_folder_tree_dom').remove();
+            }, 100);
+        }
+    });
+
+    /* var helpImb = new $.su.Help({
+        container: "div#imb_help",
+        content: ["IMB_INTRODUCT", "IMB_CONFIG", "IMB_PARA"]
+    }); */
+
+});
+</script>
+</body>
+
+</html>

@@ -1,0 +1,56 @@
+--- a/include/net/xfrm.h	2021-04-12 14:51:59.000000000 +0800
++++ b/include/net/xfrm.h	2022-03-11 09:29:41.262557659 +0800
+@@ -1536,6 +1536,7 @@
+ 					    const xfrm_address_t *saddr,
+ 					    u8 proto,
+ 					    unsigned short family);
++struct xfrm_state *xfrm_state_lookup_byskb(struct sk_buff *skb, int reverse);
+ #ifdef CONFIG_XFRM_SUB_POLICY
+ int xfrm_tmpl_sort(struct xfrm_tmpl **dst, struct xfrm_tmpl **src, int n,
+ 		   unsigned short family, struct net *net);
+--- a/net/xfrm/xfrm_policy.c	2021-04-12 14:51:59.000000000 +0800
++++ b/net/xfrm/xfrm_policy.c	2022-03-11 09:35:22.478491063 +0800
+@@ -2407,6 +2407,43 @@
+ }
+ EXPORT_SYMBOL(__xfrm_policy_check);
+ 
++struct xfrm_state *xfrm_state_lookup_byskb(struct sk_buff *skb, int reverse)
++{
++    int i = 0;
++       struct flowi fl;
++       struct xfrm_policy *policy = NULL;
++    struct xfrm_state *x = NULL;
++    int error = 0;
++
++       if (__xfrm_decode_session(skb, &fl, AF_INET, reverse) < 0)
++    {
++        return NULL;
++       }
++
++    /* policy must be added in default net space, and only support ipv4 ipsec accelerate */
++    policy = xfrm_policy_lookup(&init_net, &fl, AF_INET, XFRM_POLICY_OUT);
++    if (NULL == policy)
++    {
++        return NULL;
++    }
++    for (i = 0; i < policy->xfrm_nr; i++)
++    {
++        if (policy->xfrm_vec[i].mode == XFRM_MODE_TRANSPORT)
++        {
++            x = xfrm_state_find(&policy->selector.daddr, &policy->selector.saddr, &fl, &policy->xfrm_vec[i], policy, &error, AF_INET);
++        }
++        else
++        {
++            x = xfrm_state_find(&policy->xfrm_vec[i].id.daddr, &policy->xfrm_vec[i].saddr, &fl, &policy->xfrm_vec[i], policy, &error, AF_INET);
++        }
++    }
++
++    xfrm_pol_put(policy);
++    return x;
++}
++
++EXPORT_SYMBOL(xfrm_state_lookup_byskb);
++
+ int __xfrm_route_forward(struct sk_buff *skb, unsigned short family)
+ {
+ 	struct net *net = dev_net(skb->dev);

@@ -1,0 +1,66 @@
+/*
+ * Copyright (C) 2019 Marvell International Ltd.
+ *
+ * SPDX-License-Identifier:    GPL-2.0
+ * https://spdx.org/licenses
+ */
+
+#include "cn9130-db-B.dts"
+#include "cn9131-db.dtsi"
+
+/ {
+	model = "Marvell CN9131 development board (CP NAND) setup(B)";
+	compatible = "marvell,cn9131-db-B", "marvell,armada-ap807-quad",
+		     "marvell,armada-ap807";
+
+	dsa_mvmdio: dsa_mvmdio@0 {
+		compatible = "marvell,dsa-mvmdio";
+		status = "okay";
+		mii-bus = <&cp0_mdio>;
+		reg = <0>;
+		xmii-bus = <&cp0_mdio>;
+	};
+	
+	gpio-leds {
+		compatible = "gpio-leds";
+
+		usb-lte-led {
+			label = "USB_LTE_LED";
+			gpios = <&cp1_gpio1 7 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+		};
+		
+		fan-normal-led {
+			label = "FAN_NORMAL_LED";
+			gpios = <&cp1_gpio1 8 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+		};
+	};
+};
+
+&cp1_ethernet {
+	status = "okay";
+};
+
+&cp1_sfp_eth0 {
+	status = "okay";
+};
+
+/* RJ45 CON55 via 3310 */
+&cp1_eth0 {
+	status = "okay";
+	phy-mode = "10gbase-kr";
+	//phy = <&phy8>;
+	phys = <&cp1_comphy4 0>;
+	managed = "in-band-status";
+	sfp = <&cp1_sfp_eth0>;
+	dev-name = "dpdk1";
+};
+
+&cp1_xmdio {
+	status = "okay";
+	phy8: ethernet-phy@8 {
+		compatible = "ethernet-phy-ieee802.3-c45";
+		reg = <8>;
+	};
+};

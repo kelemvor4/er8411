@@ -1,0 +1,234 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn user</title>
+	<style type="text/css">
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		<div id="vpn_ssl_user">
+			<div id="vpn_ssl_user_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_ssl_user_name" name="username" />
+			<input id="vpn_ssl_user_password" name="password" />
+			 <input id="vpn_ssl_user_group" name="usergroup_id" /> 
+			<input id="vpn_ssl_user_valid_date" name="expire_time" />
+			<input id="vpn_ssl_user_count" name="allow_user" />
+			<input id="vpn_ssl_user_status" name="enable" />
+		</div>
+		<div id="sslvpn-user-help"></div>
+	</div>
+		
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_SSL_VPN_USER = $.su.url("/admin/sslvpn_usermngr?form=userlist");
+	var URL_VPN_USER_GROUP = $.su.url("/admin/usergroup?form=rule_group");
+	
+	var userGroupList = {};
+	var userGroupComboData = [];
+	var sslVpnUserGroupProxy = new $.su.Proxy({
+		url: URL_VPN_USER_GROUP,
+		async: false
+	});
+
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.USER_LIST,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_user').panel({
+		title: $.su.CHAR.SSL_VPN.USER_LIST,
+		collapsible: false
+	});
+	
+	var userNameInput = $("input#vpn_ssl_user_name").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.USER_NAME,
+		vtype: "name",
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+
+	$("input#vpn_ssl_user_password").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.PASSWORD,
+		vtype: "password",
+		minLength: 3,
+		maxLength: 64,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.PASSWORD_TIP
+	});
+	
+	 var userGroupCombo = $("input#vpn_ssl_user_group").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.USER_GROUP,
+		// inputCls: "l",
+		items: [],
+		allowBlank: false
+	}); 
+	
+	$("input#vpn_ssl_user_valid_date").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.VALID_DATE,
+		vtype: "date",
+		allowBlank: false,
+		tips: "MM/DD/YYYY"
+	});
+
+	$("input#vpn_ssl_user_count").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.LOGIN_USER_COUNT,
+		vtype: {
+			vtype: "number",
+			min: 1,
+			max: 100
+		},
+		allowBlank: false,
+		tips: "1-100"
+	});
+
+	$("input#vpn_ssl_user_status").checkbox({
+		fieldLabel:  $.su.CHAR.SSL_VPN.STATUS,
+		items: [
+			{boxlabel: $.su.CHAR.SSL_VPN.ENABLE, inputValue:'on', uncheckedValue:'off', checked:true}
+		]
+    });
+	sslVpnUserGroupProxy.read({}, function(data){
+		for(var i=0; i<data.length; i++){
+			if(userGroupList[data[i].entry_id] == undefined){
+				userGroupList[data[i].entry_id] = data[i].name;
+				userGroupComboData.push({
+					name: data[i].name,
+					value: data[i].entry_id
+				});
+			}			
+		}
+		 userGroupCombo.combobox('loadData', userGroupComboData);
+	});
+	var sslVpnUserProxy = new $.su.Proxy({
+		url: URL_SSL_VPN_USER
+	});
+
+	var userGrid = $("div#vpn_ssl_user_grid").grid({
+		store:{
+			proxy: sslVpnUserProxy,
+			fields: [
+				{name: "username"},
+				{name: "password"},
+				{name: "usergroup_id"},
+				{name: "expire_time"},
+				{name: "allow_user"},
+				{name: "enable"},
+				{name: "entry_id"},	//not used
+				{name: "telephone"}	//not used
+			],
+			autoLoad: true
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = userGrid.grid("getEditor");
+                var store   = userGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_ssl_user_name").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["username"] == name)
+                        {
+							$("input#vpn_ssl_user_name").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // userGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+                }
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "username"},
+				{name: "password"},
+				{name: "usergroup_id"},
+				{name: "expire_time"},
+				{name: "allow_user"},
+				{name: "enable"}
+			]
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.USER_NAME,
+				dataIndex: "username"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.USER_GROUP,
+				dataIndex: "usergroup_id",
+				renderer: function(val){
+					return userGroupList[val];
+				}
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.VALID_DATE,
+				dataIndex: "expire_time",
+			},
+			{
+                text: $.su.CHAR.GRID.STATUS,
+                xtype: "statuscolumn",
+				dataIndex: "enable",
+				width: 100
+			},
+			{
+				xtype: "settings"
+			}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+    var userGridEditor = $(userGrid.grid("getEditor"));
+
+	userGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			userNameInput.textbox('removeReadonly');
+		}else{
+			userNameInput.textbox('setReadonly');
+		}
+	});
+
+
+	var helper = new $.su.Help({
+		container: "div#sslvpn-user-help",
+		content: ["SSLVPN_USERMNGT_INTRO", "SSLVPN_USERMNGT_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

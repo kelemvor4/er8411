@@ -1,0 +1,9 @@
+Package: ppp-mod-pppoe
+Version: 2.4.7-2
+Depends: libc, kmod-pppoe
+Source: package/tplink/ppp-tplink
+Section: net
+Maintainer: Jo-Philipp Wich <xm@subsignal.org>
+Architecture: cn913x
+Installed-Size: 10935
+Description:  This package contains a PPPoE (PPP over Ethernet) plugin for ppp.

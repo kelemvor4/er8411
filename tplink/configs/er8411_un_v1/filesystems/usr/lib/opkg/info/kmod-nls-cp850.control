@@ -1,0 +1,10 @@
+Package: kmod-nls-cp850
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-nls-base
+Source: package/kernel/linux
+License: GPLv2
+Section: kernel
+Status: unknown hold not-installed
+Architecture: cn913x
+Installed-Size: 2184
+Description:  Kernel module for NLS Codepage 850 (Europe)

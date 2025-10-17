@@ -1,0 +1,8 @@
+Package: strongswan-mod-attr
+Version: 5.3.5-1
+Depends: libc, strongswan
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 3831
+Description:  StrongSwan file based config plugin

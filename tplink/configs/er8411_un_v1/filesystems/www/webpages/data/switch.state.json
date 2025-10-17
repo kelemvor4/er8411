@@ -1,0 +1,46 @@
+{
+    "id": 1,
+    "result": {
+        "ports": [
+            1,2,3,5
+        ],
+        "state": [
+            {
+                "state": "connected",
+                "port": 1,
+                "flowcontrol": "off",
+                "speed": "100M",
+                "duplex": "Full"
+            },
+            {
+                "state": "disconnected",
+                "port": 2,
+                "flowcontrol": "---",
+                "speed": "2",
+                "duplex": "---"
+            },
+            {
+                "state": "disconnected",
+                "port": 3,
+                "flowcontrol": "---",
+                "speed": "3",
+                "duplex": "---"
+            },
+            {
+                "state": "disconnected",
+                "port": 4,
+                "flowcontrol": "---",
+                "speed": "4",
+                "duplex": "---"
+            },
+            {
+                "state": "disconnected",
+                "port": 5,
+                "flowcontrol": "---",
+                "speed": "5",
+                "duplex": "---"
+            }
+        ]
+    },
+    "error_code": "0"
+}

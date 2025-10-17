@@ -1,0 +1,18 @@
+--- a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-06-10 05:22:18.429237006 -0400
++++ b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-06-10 05:25:53.856963470 -0400
+@@ -4004,6 +4004,7 @@
+ 		pcpu->idx[bm_pool->id]++; /* Return back to recycle */
+ 		netdev_err(port->dev, "failed to refill BM pool-%d (%d:%p)\n",
+ 			   bm_pool->id, pcpu->idx[bm_pool->id], frag);
++		mvpp2_frag_free(bm_pool, frag);
+ 		return NULL;
+ 	}
+ 
+@@ -4043,6 +4044,7 @@
+ 	if (unlikely(dma_mapping_error(port->dev->dev.parent, dma_addr))) {
+ 		netdev_err(port->dev, "failed to refill BM pool-%d\n",
+ 			   bm_pool->id);
++		mvpp2_frag_free(bm_pool, frag);
+ 		return NULL;
+ 	}
+ 

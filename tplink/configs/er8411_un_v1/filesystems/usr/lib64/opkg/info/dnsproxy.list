@@ -1,0 +1,5 @@
+/etc/init.d/dnsproxy
+/etc/config/dnsproxy
+/etc/hotplug.d/balance/1-dnsproxyd
+/usr/sbin/dnsproxyd
+/etc/hotplug.d/bridgescripts/18-dnsproxy.sh

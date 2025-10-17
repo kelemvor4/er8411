@@ -1,0 +1,10 @@
+--- a/src/lease.c	2021-11-18 07:06:40.697973809 -0500
++++ b/src/lease.c	2021-11-21 19:32:12.381747804 -0500
+@@ -738,6 +738,7 @@
+ 	if(!ret)
+ 	{
+ 		my_syslog(LOG_ERR | MS_DHCP,"could not get the wanted ip in lease_alloc\n");
++		leases = lease->next; /* delete from list */
+ 		free(lease);
+ 		return NULL;
+ 	}

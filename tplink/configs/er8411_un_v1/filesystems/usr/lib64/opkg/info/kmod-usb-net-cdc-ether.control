@@ -1,0 +1,10 @@
+Package: kmod-usb-net-cdc-ether
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-usb-net
+Source: package/kernel/linux
+License: GPLv2
+Section: kernel
+Status: unknown hold not-installed
+Architecture: cn913x
+Installed-Size: 4111
+Description:  Kernel support for USB CDC Ethernet devices

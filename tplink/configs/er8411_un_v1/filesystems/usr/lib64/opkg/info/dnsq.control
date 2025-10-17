@@ -1,0 +1,9 @@
+Package: dnsq
+Version: 1.0
+Depends: libc, libdnsq
+Source: package/tplink/dnsq
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 4944
+Description:  DNS Query

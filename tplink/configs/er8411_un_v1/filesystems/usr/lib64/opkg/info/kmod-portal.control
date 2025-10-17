@@ -1,0 +1,8 @@
+Package: kmod-portal
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391)
+Source: package/tplink/portal
+Section: kernel
+Architecture: cn913x
+Installed-Size: 21679
+Description:  This is a tplink customize kernel module for example.

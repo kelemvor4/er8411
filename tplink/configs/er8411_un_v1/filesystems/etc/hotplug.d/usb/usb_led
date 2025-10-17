@@ -1,0 +1,18 @@
+#!/bin/sh 
+# 8411 USB LED
+
+if [ "$ACTION" = "add" ]; then
+	mkdir -p /tmp/usbLte
+        if [[ "$DEVICENAME" = "7-1" ]] || [[ "$DEVICENAME" = "8-1" ]]; then
+                echo 1 > /tmp/usbStorage/USB_PLUGIN
+        elif [[ "$DEVICENAME" = "5-1" ]] || [[ "$DEVICENAME" = "6-1" ]]; then
+                echo 1 > /tmp/usbLte/USB_PLUGIN
+        fi
+elif [ "$ACTION" = "remove" ]; then
+         if [[ "$DEVICENAME" = "7-1" ]] || [[ "$DEVICENAME" = "8-1" ]]; then
+                echo 0 > /tmp/usbStorage/USB_PLUGIN
+        elif [[ "$DEVICENAME" = "5-1" ]] || [[ "$DEVICENAME" = "6-1" ]]; then
+                echo 0 > /tmp/usbLte/USB_PLUGIN
+        fi
+fi
+

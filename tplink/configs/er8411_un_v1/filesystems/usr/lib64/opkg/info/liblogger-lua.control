@@ -1,0 +1,9 @@
+Package: liblogger-lua
+Version: 1.0
+Depends: libc, liblua, liblogger
+Source: package/tplink/logger
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 7262
+Description:  Log lua lib

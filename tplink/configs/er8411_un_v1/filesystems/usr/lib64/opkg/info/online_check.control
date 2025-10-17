@@ -1,0 +1,8 @@
+Package: online_check
+Version: 1
+Depends: libc, libpthread, libuci, libcomm, libubus, ubus, ubusd, libdnsq
+Source: package/tplink/online_check
+Section: new
+Architecture: cn913x
+Installed-Size: 11176
+Description:  online check for TP-LINK

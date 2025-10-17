@@ -1,0 +1,47 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [{
+        ".name": "resource_ssl_vpn_lan",
+        ".anonymous": false,
+        "dest_ipgroup_name": "SSL_VPN_LAN_DST",
+        "service_type": "ALL",
+        "service_name": "ALL",
+        "group": [
+            "GROUP_LAN"
+        ],
+        "src_ipgroup_name": "SSL_VPN_LAN_SRC",
+        ".index": 2,
+        "name": "LAN",
+        "access_ctl_name": "SSL_VPN_LAN",
+        "issys": "1",
+        "ref": "1",
+        ".type": "resource",
+        "type": "tunnel_ip",
+        "scope": "192.168.1.70/26",
+        "url": "www.xxx.com"
+    },
+    {
+        ".name": "resource_ssl_vpn_all",
+        ".anonymous": false,
+        "dest_ipgroup_name": "IPGROUP_ANY",
+        "service_type": "ALL",
+        "service_name": "ALL",
+        "group": [
+            "GROUP_ALL"
+        ],
+        "src_ipgroup_name": "SSL_VPN_ALL_SRC",
+        ".index": 3,
+        "name": "ALL",
+        "access_ctl_name": "SSL_VPN_ALL",
+        "issys": "1",
+        "ref": "0",
+        ".type": "resource",
+        "type": "tunnel_url",
+        "scope": "192.168.1.70/26",
+        "url": "www.yyy.com"
+    }], 
+    "error_code": "0"
+}

@@ -1,0 +1,8 @@
+Package: xt_ipsecmark
+Version: 1
+Depends: libc, iptables
+Source: package/tplink/xt_ipsecmark
+Section: net
+Architecture: all
+Installed-Size: 2496
+Description:  TPLINK ratelimit extention, kmod and lib

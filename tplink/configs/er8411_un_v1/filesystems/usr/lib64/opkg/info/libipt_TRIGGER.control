@@ -1,0 +1,9 @@
+Package: libipt_TRIGGER
+Version: 1-0.1
+Depends: libc, iptables, kmod-ipt-conntrack, kmod-ipt-nat
+Source: package/tplink/libipt_TRIGGER
+Section: net
+Maintainer: Chenchen
+Architecture: all
+Installed-Size: 2668
+Description:  NAT based libipt_TRIGGER for OpenWrt

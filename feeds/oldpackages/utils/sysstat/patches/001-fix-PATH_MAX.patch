@@ -1,0 +1,11 @@
+diff -uprN a/common.c b/common.c
+--- a/common.c	2009-09-13 02:59:04.000000000 +0800
++++ b/common.c	2021-01-24 19:50:33.223777800 +0800
+@@ -28,6 +28,7 @@
+ #include <sys/ioctl.h>
+ #include <sys/types.h>
+ #include <dirent.h>
++#include <limits.h>
+ 
+ #include "version.h"
+ #include "common.h"

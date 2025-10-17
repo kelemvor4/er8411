@@ -1,0 +1,5 @@
+/etc/modules.d/54-usb3
+/lib/modules/4.14.76/xhci-pci.ko
+/lib/modules/4.14.76/xhci-plat-hcd.ko
+/lib/modules/4.14.76/xhci-hcd.ko
+/etc/modules-boot.d/54-usb3

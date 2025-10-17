@@ -1,0 +1,5 @@
+/usr/bin/natfwd
+/usr/bin/natfwd.map
+/etc/init.d/dpdk
+/lib/modules/4.14.76/kctrl.ko
+/etc/config/natfwd_ipstat

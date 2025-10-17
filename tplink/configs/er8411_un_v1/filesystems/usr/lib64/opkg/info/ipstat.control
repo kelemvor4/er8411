@@ -1,0 +1,9 @@
+Package: ipstat
+Version: 1.0
+Depends: libc, libuci, libjson, libpthread
+Source: package/tplink/ipstat
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 2683
+Description:  Per-IP statistics

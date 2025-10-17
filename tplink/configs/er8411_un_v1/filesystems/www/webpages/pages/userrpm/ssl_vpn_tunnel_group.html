@@ -1,0 +1,225 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn tunnel group</title>
+	<style type="text/css">
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		<div id="vpn_ssl_tunnel_group">
+			<div id="vpn_ssl_tunnel_group_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_tunnel_resource_group" name="name" />
+			<input id="vpn_tunnel_resource" name="member_list" />
+		</div>
+		<div id="sslvpn_resource_group_help"></div>
+	</div>
+
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_TUNNEL = $.su.url("/admin/sslvpn_resource?form=resource");
+	var URL_TUNNEL_GROUP = $.su.url("/admin/sslvpn_resource?form=resource_group");
+
+	var tunnelSrcList = {};
+	var tunnelSrcComboData = [];
+	var sslVpnTunnelProxy = new $.su.Proxy({
+		url: URL_TUNNEL
+		// async: false
+	});
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.TUNNEL,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_tunnel_group').panel({
+		title: $.su.CHAR.SSL_VPN.GROUP_LIST,
+		collapsible: false
+	});
+
+	
+	var tunnelGroupName = $("input#vpn_tunnel_resource_group").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SOURCE_GROUP,
+		vtype: "name",
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+
+	var tunnelSrcCombo = $("input#vpn_tunnel_resource").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.RESOURCE,
+		inputCls: "l",
+		items: [],
+		allowBlank: false,
+		multiSelect: true
+	})
+	
+
+	var sslVpnTunnelGroupProxy = new $.su.Proxy({
+		url: URL_TUNNEL_GROUP
+	});
+	
+	var tunnelGroupGrid = $("div#vpn_ssl_tunnel_group_grid").grid({
+		store:{
+			proxy: sslVpnTunnelGroupProxy,
+			fields: [
+				{name: "issys"},
+				{name: "ref"},
+				{name: "name"},
+				{name: "member_list"}
+			],
+			autoLoad: false
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = tunnelGroupGrid.grid("getEditor");
+                var store   = tunnelGroupGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_tunnel_resource_group").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["name"] == name)
+                        {
+							$("input#vpn_tunnel_resource_group").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // tunnelGroupGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+                }
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "issys"},
+				{name: "ref"},
+				{name: "name"},
+				{name: "member_list"}
+			]			
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.RESOURCE_GROUP,
+				// width: 80,
+				dataIndex: "name"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.RESOURCE,
+				// width: 80,
+				dataIndex: "member_list",
+				renderer: function(val){
+					if($.isArray(val)){
+						var str = '';
+						for(var i=0; i<val.length; i++){
+							if(tunnelSrcList[val[i]] != undefined){
+								str += tunnelSrcList[val[i]] + ', ';
+							}
+						}
+						return str.slice(0, str.length-2);
+					}else{
+						if(tunnelSrcList[val] != undefined){
+							return tunnelSrcList[val];							
+						}
+					}
+					return '';
+				}
+			},
+			{
+				width: 80,
+				name: "settings",
+				dataIndex: "bind",
+				text: $.su.CHAR.GRID.OPERATION,
+				renderer: function(dd, index, data) {
+					var inHTML="<div class=\"button-container interface-operation\" style=\"text-align:center\">";
+                    if(data.name === "GROUP_LAN" || data.name === "GROUP_ALL") {
+                        setTimeout(function() {
+                            tunnelGroupGrid.grid('disableRow', index);
+                        })
+          			}
+					var key = this.get(0).store.keyProperty
+					inHTML +=	"<a href=\"javascript:void(0);\" data-index=\""+index+"\" data-key=\""+data[key]+"\" title=\""+ $.su.CHAR.OPERATION.EDIT +"\" class=\"grid-content-btn grid-content-btn-edit btn-edit\">";
+					inHTML +=	"<span class=\"icon\"></span>";
+					inHTML +=	"<span class=\"text\">"+$.su.CHAR.OPERATION.EDIT+"</span>";
+					inHTML +=	"</a>";
+					inHTML +=	"<a href=\"javascript:void(0);\" data-index=\""+index+"\" data-key=\""+data[key]+"\" title=\""+ $.su.CHAR.OPERATION.DELETE +"\" class=\"grid-content-btn grid-content-btn-delete btn-delete\">";
+					inHTML +=	"<span class=\"icon\"></span>";
+					inHTML +=	"<span class=\"text\">"+$.su.CHAR.OPERATION.DELETE+"</span>";
+					inHTML +=	"</a>";
+					return inHTML;
+				}
+      		}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+	
+    var tunnelGroupGridEditor = $(tunnelGroupGrid.grid("getEditor"));
+
+	tunnelGroupGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			tunnelGroupName.textbox('removeReadonly');
+		}else{
+			tunnelGroupName.textbox('setReadonly');
+		}
+	});
+
+	
+	sslVpnTunnelProxy.read({}, function(data){
+		for(var i=0; i<data.length; i++){
+			var name = data[i]['.name'];
+			// if(tunnelSrcList[name] != undefined){
+			// 	tunnelSrcList[name].push[data[i]['name']];
+			// }else{
+				tunnelSrcList[name] = data[i]['name'];
+			// }
+			tunnelSrcComboData.push({
+				name: data[i]['name'],
+				value: data[i]['.name']
+			});
+		}
+		tunnelSrcCombo.combobox('loadData', tunnelSrcComboData);
+		tunnelGroupGrid.grid('getStore').load();
+	});
+	
+	var helper = new $.su.Help({
+		container: "div#sslvpn_resource_group_help",
+		content: ["RSRC_MNGT_RSRC_GROUP_INTRO", "RSRC_MNGT_RSRC_GROUP_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

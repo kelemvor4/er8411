@@ -1,0 +1,143 @@
+--- a/kernel/linux/kni/kni_dev.h	2021-09-23 20:40:05.312871501 -0400
++++ b/kernel/linux/kni/kni_dev.h	2021-09-23 23:44:22.019920274 -0400
+@@ -88,6 +88,8 @@
+ 	void *alloc_va[MBUF_BURST_SZ];
+ 
+ 	struct task_struct *usr_tsk;
++
++	spinlock_t tx_lock;
+ };
+ 
+ #ifdef HAVE_IOVA_TO_KVA_MAPPING_SUPPORT
+--- a/kernel/linux/kni/kni_net.c	2021-09-23 20:40:12.245054161 -0400
++++ b/kernel/linux/kni/kni_net.c	2021-09-23 23:44:22.019920274 -0400
+@@ -273,6 +273,9 @@
+ 	void *pkt_pa = NULL;
+ 	void *pkt_va = NULL;
+ 
++	/* lock queue */
++	spin_lock_bh(&kni->tx_lock);
++
+ 	/* save the timestamp */
+ #ifdef HAVE_TRANS_START_HELPER
+ 	netif_trans_update(dev);
+@@ -332,6 +335,7 @@
+ 	dev_kfree_skb(skb);
+ 	dev->stats.tx_bytes += len;
+ 	dev->stats.tx_packets++;
++	spin_unlock_bh(&kni->tx_lock);
+ 
+ 	return NETDEV_TX_OK;
+ 
+@@ -339,6 +343,7 @@
+ 	/* Free skb and update statistics */
+ 	dev_kfree_skb(skb);
+ 	dev->stats.tx_dropped++;
++	spin_unlock_bh(&kni->tx_lock);
+ 
+ 	return NETDEV_TX_OK;
+ }
+@@ -809,6 +814,7 @@
+ 
+ 	init_waitqueue_head(&kni->wq);
+ 	mutex_init(&kni->sync_lock);
++	spin_lock_init(&kni->tx_lock);
+ 
+ 	ether_setup(dev); /* assign some of the fields */
+ 	dev->netdev_ops      = &kni_net_netdev_ops;
+--- a/lib/librte_kni/rte_kni.c	2021-09-23 21:20:56.026490967 -0400
++++ b/lib/librte_kni/rte_kni.c	2021-09-24 03:44:13.633684179 -0400
+@@ -28,7 +28,7 @@
+ #define MAX_MBUF_BURST_NUM            32
+ 
+ /* Maximum number of ring entries */
+-#define KNI_FIFO_COUNT_MAX     1024
++#define KNI_FIFO_COUNT_MAX     2048
+ #define KNI_FIFO_SIZE          (KNI_FIFO_COUNT_MAX * sizeof(void *) + \
+ 					sizeof(struct rte_kni_fifo))
+ 
+@@ -82,6 +82,10 @@
+ 	void *sync_addr;                   /**< Req/Resp Mem address */
+ 
+ 	struct rte_kni_ops ops;             /**< operations for request */
++
++	rte_spinlock_t rxlock;
++	rte_spinlock_t txlock;
++	rte_spinlock_t reqlock;
+ };
+ 
+ enum kni_ops_status {
+@@ -305,6 +309,10 @@
+ 	kni->group_id = conf->group_id;
+ 	kni->mbuf_size = conf->mbuf_size;
+ 
++	rte_spinlock_init(&kni->rxlock);
++	rte_spinlock_init(&kni->txlock);
++	rte_spinlock_init(&kni->reqlock);
++
+ 	dev_info.iova_mode = (rte_eal_iova_mode() == RTE_IOVA_VA) ? 1 : 0;
+ 
+ 	ret = ioctl(kni_fd, RTE_KNI_IOCTL_CREATE, &dev_info);
+@@ -532,12 +540,16 @@
+ 	if (kni == NULL)
+ 		return -1;
+ 
++	rte_spinlock_lock(&kni->reqlock);
+ 	/* Get request mbuf */
+ 	ret = kni_fifo_get(kni->req_q, (void **)&req, 1);
+-	if (ret != 1)
++	if (ret != 1) {
++		rte_spinlock_unlock(&kni->reqlock);
+ 		return 0; /* It is OK of can not getting the request mbuf */
++	}
+ 
+ 	if (req != kni->sync_addr) {
++		rte_spinlock_unlock(&kni->reqlock);
+ 		RTE_LOG(ERR, KNI, "Wrong req pointer %p\n", req);
+ 		return -1;
+ 	}
+@@ -587,9 +599,11 @@
+ 	/* Construct response mbuf and put it back to resp_q */
+ 	ret = kni_fifo_put(kni->resp_q, (void **)&req, 1);
+ 	if (ret != 1) {
++		rte_spinlock_unlock(&kni->reqlock);
+ 		RTE_LOG(ERR, KNI, "Fail to put the muf back to resp_q\n");
+ 		return -1; /* It is an error of can't putting the mbuf back */
+ 	}
++	rte_spinlock_unlock(&kni->reqlock);
+ 
+ 	return 0;
+ }
+@@ -597,6 +611,7 @@
+ unsigned
+ rte_kni_tx_burst(struct rte_kni *kni, struct rte_mbuf **mbufs, unsigned int num)
+ {
++	rte_spinlock_lock(&kni->txlock);
+ 	num = RTE_MIN(kni_fifo_free_count(kni->rx_q), num);
+ 	void *phy_mbufs[num];
+ 	unsigned int ret;
+@@ -609,6 +624,7 @@
+ 
+ 	/* Get mbufs from free_q and then free them */
+ 	kni_free_mbufs(kni);
++	rte_spinlock_unlock(&kni->txlock);
+ 
+ 	return ret;
+ }
+@@ -616,11 +632,15 @@
+ unsigned
+ rte_kni_rx_burst(struct rte_kni *kni, struct rte_mbuf **mbufs, unsigned int num)
+ {
+-	unsigned int ret = kni_fifo_get(kni->tx_q, (void **)mbufs, num);
++	unsigned int ret;
++	
++	rte_spinlock_lock(&kni->rxlock);
++	ret = kni_fifo_get(kni->tx_q, (void **)mbufs, num);
+ 
+ 	/* If buffers removed, allocate mbufs and then put them into alloc_q */
+ 	if (ret)
+ 		kni_allocate_mbufs(kni);
++	rte_spinlock_unlock(&kni->rxlock);
+ 
+ 	return ret;
+ }

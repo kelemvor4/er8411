@@ -1,0 +1,13 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2021-10-26 16:40:54.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2021-11-08 11:29:13.816542149 +0800
+@@ -1115,7 +1115,8 @@
+ #endif
+ 
+ 		skb_record_rx_queue(skb, 0);
+-		napi_gro_receive(napi, skb);
++		//napi_gro_receive(napi, skb);
++		netif_receive_skb(skb);
+ 
+ 		ring->data[idx] = new_data;
+ 		rxd->rxd1 = (unsigned int)dma_addr;

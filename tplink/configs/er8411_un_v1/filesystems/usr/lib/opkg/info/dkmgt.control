@@ -1,0 +1,8 @@
+Package: dkmgt
+Version: 1.0
+Depends: libc
+Source: package/tplink/dkmgt
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 112283
+Description:  Disk MGT utils

@@ -1,0 +1,6 @@
+/usr/sbin/fwver_init
+/usr/sbin/dkmgt_firmware_upgrade
+/usr/sbin/do_fwup
+/usr/sbin/dkmgt_firmware_make
+/usr/sbin/fwup
+/usr/sbin/fwcheck

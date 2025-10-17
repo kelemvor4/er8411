@@ -1,0 +1,73 @@
+#!/bin/sh /etc/rc.common
+
+START=20
+STOP=91
+
+SERVICE_DAEMONIZE=1
+SERVICE_WRITE_PID=1
+
+
+start() {
+	[ -e /proc/sys/kernel/core_pattern ] && {
+		ulimit -c unlimited
+		echo '/tmp/%e.%p.%s.%t.core' > /proc/sys/kernel/core_pattern
+	}
+	
+	wdev=$(swconfig dev switch0 get wan_dev_name)
+	[ -z "$wdev" ] && {
+		swconfig dev switch0 load vlan
+		wan_dev_name=$(uci get network.global.wan_device)
+		swconfig dev switch0 set wan_dev_name "${wan_dev_name}"
+	}
+
+	/etc/init.d/zone start
+	service_start /sbin/netifd
+	
+	phy_dev=$(uci get network.global.phy_device)
+	[ -n "$phy_dev" ] && {
+		for phy in ${phy_dev}; do
+			eth_dev=$(uci get network.$phy.eth_dev)
+			ng_mode=$(uci get network.$phy.negotiation_mode)
+			flowcontrol=$(uci get network.$phy.flowcontrol)
+			[ -n "$eth_dev" ] && [ -n "$ng_mode" ] && [ -n "$flowcontrol" ] && {
+				if [ $ng_mode == "10000MF" ]; then
+					ethtool -s $eth_dev speed 10000 duplex full autoneg off
+				elif [ $ng_mode == "1000MF" ]; then
+					ethtool -s $eth_dev speed 1000 duplex full autoneg off
+				fi
+				
+				if [ $flowcontrol == "on" ]; then
+					ethtool --pause $eth_dev autoneg on rx on tx on
+				else
+					ethtool --pause $eth_dev autoneg off rx off tx off
+				fi
+			}
+		done
+	}
+}
+
+restart() {
+	stop
+	start
+}
+
+shutdown() {
+	stop
+}
+
+stop() {
+	local pid=$(pidof netifd)
+
+	ifdown -a
+	sleep 10
+	if [ x"$pid" != x ]; then
+		sleep 1
+	fi
+
+	service_stop /sbin/netifd
+}
+
+reload() {
+    #/etc/init.d/zone restart
+	ubus call network reload
+}

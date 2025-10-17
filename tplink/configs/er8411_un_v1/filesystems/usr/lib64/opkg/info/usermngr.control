@@ -1,0 +1,9 @@
+Package: usermngr
+Version: 1-0.1
+Depends: libc
+Source: package/tplink/usermngr
+Section: net
+Maintainer: Chenke 
+Architecture: all
+Installed-Size: 312
+Description:  UCI based usermngr for OpenWrt

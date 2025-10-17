@@ -1,0 +1,10 @@
+Package: uqmi
+Version: 2014-12-03
+Depends: libc, libubox, libblobmsg-json, libjson, libjson-c
+Source: package/tplink/uqmi
+License: GPLv2
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 21488
+Description:  uqmi is a command line tool for controlling mobile broadband modems using
+ the QMI-protocol.

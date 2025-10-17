@@ -1,0 +1,8 @@
+Package: strongswan-mod-gmp
+Version: 5.3.5-1
+Depends: libc, strongswan, libgmp
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 9424
+Description:  StrongSwan libgmp plugin

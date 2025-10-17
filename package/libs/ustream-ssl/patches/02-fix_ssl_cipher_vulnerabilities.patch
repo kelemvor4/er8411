@@ -1,0 +1,11 @@
+--- a/ustream-openssl.c
++++ b/ustream-openssl.c
+@@ -53,6 +53,8 @@ __ustream_ssl_context_new(bool server)
+ 
+ 	SSL_CTX_set_verify(c, SSL_VERIFY_NONE, NULL);
+ 
++	SSL_CTX_set_cipher_list(c, "ALL:!RC4:!3DES");
++
+ 	return (void *) c;
+ }
+ 

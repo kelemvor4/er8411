@@ -1,0 +1,230 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn locked user</title>
+	<style type="text/css">
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		<div id="locked_user">
+			<div id="locked_user_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_lock_type" name="lock_type" value="user" />
+
+			<input id="vpn_lock_username" name="lock_username" />
+			<input id="vpn_lock_user_time" name="username_expire_time" />
+			
+			<input id="vpn_lock_ip" name="lock_ip" />
+			<input id="vpn_lock_ip_time" name="ip_expire_time" />
+		</div>
+		<div id="sslvpn_lock_help"></div>
+	</div>
+		
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_LOCKED_USER = $.su.url("/admin/sslvpn_status?form=client_lock");
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.LOCKED_USER_LIST,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#locked_user').panel({
+		title: $.su.CHAR.SSL_VPN.LOCKED_USER_LIST,
+		collapsible: false
+	});
+
+	$('#block_jump_tip').html($.su.CHAR.SSL_VPN.BLOCK_JUMP);
+	
+	
+	var vpnLockTypeCombo = $("input#vpn_lock_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.TYPE,
+		inputCls: "l",
+		items: [
+			{value: "type_user", name: $.su.CHAR.SSL_VPN.USERNAME, selected:"selected"},
+			{value: "type_ip", name: $.su.CHAR.SSL_VPN.IP}
+		]
+	}).on('ev_change', function(e, oldValue, newValue){
+		if(newValue[0] == 'type_ip'){
+			usernameInput.textbox('disable');
+			usernameInput.textbox('hide');
+			userLockTime.textbox('disable');
+			userLockTime.textbox('hide');
+			ipInput.textbox('enable');
+			ipInput.textbox('show');
+			ipLockTime.textbox('enable');
+			ipLockTime.textbox('show');
+		}else{
+			usernameInput.textbox('enable');
+			usernameInput.textbox('show');
+			userLockTime.textbox('enable');
+			userLockTime.textbox('show');
+			ipInput.textbox('disable');
+			ipInput.textbox('hide');
+			ipLockTime.textbox('disable');
+			ipLockTime.textbox('hide');
+		}
+	});
+
+	var usernameInput = $("input#vpn_lock_username").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.USERNAME,
+		vtype: "name",
+		minLength: 3,
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+
+	var ipInput = $("input#vpn_lock_ip").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.IP,
+		vtype: "ip",
+		allowBlank: false
+	});
+
+	var userLockTime = $("input#vpn_lock_user_time").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.USER_LOCK_TIME,
+		vtype:{
+            vtype: "number",
+            max: 259200,
+            min: 1
+        },
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.LOCK_TIME_TIP
+	});
+
+	var ipLockTime = $("input#vpn_lock_ip_time").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.USER_LOCK_TIME,
+		vtype:{
+            vtype: "number",
+            max: 259200,
+            min: 1
+        },
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.LOCK_TIME_TIP
+	});
+		
+
+	var editingItemKey = -1;
+	var lockedUserProxy = new $.su.Proxy({
+		url: URL_LOCKED_USER
+	});
+	
+	var lockUserGrid = $("div#locked_user_grid").grid({
+		store:{
+			proxy: lockedUserProxy,
+			fields: [
+				{name: "lock_type"},
+				{name: "lock_username"},
+				{name: "lock_ip"},
+				{name: "username_expire_time"},
+				{name: "ip_expire_time"},
+				{name: "ip_expire_time"},
+				{name: "name"}
+			],
+			autoLoad: true
+		},
+		editor: {
+			validator:function()
+			{
+                // var store   = o.grid("getStore");
+                // var keyProperty = store.keyProperty;
+                // var grid_array  = store.data;
+                // var editingId = editor.editingId; 
+                // var name = $("input#userName").textbox('getValue');
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "lock_type"},
+				{name: "lock_username"},
+				{name: "lock_ip"},
+				{name: "username_expire_time"},
+				{name: "ip_expire_time"},
+				{name: "name"}
+			]			
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.USERNAME,
+				// width: 80,
+				dataIndex: "lock_username"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.IP,
+				dataIndex: "lock_ip"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.REMAIN_LOCK_TIME,
+				// width: 140,
+				dataIndex: "ip_expire_time",
+                renderer: function (val, index, item) {
+					var str = '';
+					var curtime = item.lock_type=='type_user'?item.username_expire_time:item.ip_expire_time;
+					
+					var day = Math.floor(curtime/86400);
+					if(day>0) str+=day+" days ";
+					curtime = curtime % 86400;
+					
+                    var hour = Math.floor(curtime/3600);
+					if(hour>0) str+=hour+" hours ";
+					curtime = curtime % 3600;
+					
+					var min = Math.floor(curtime/60);
+					if(min>0) str+=min+" mins ";
+					curtime = curtime % 60;
+
+					if(curtime>0) str+=curtime+" seconds";
+					return str;
+                    // return day+" days "+hour+" hours "+min+" mins";
+                }
+			},
+			{
+				xtype: "settings"
+			}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+    var lockUserGridEditor = $(lockUserGrid.grid("getEditor"));
+
+	lockUserGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			vpnLockTypeCombo.combobox('removeReadonly');
+			usernameInput.textbox('removeReadonly');
+		}else{
+			vpnLockTypeCombo.combobox('setReadonly');
+			usernameInput.textbox('setReadonly');
+		}
+	});
+	
+	var helpUsermngr = new $.su.Help({
+		container: "div#sslvpn_lock_help",
+		content: ["SSLVPN_STATUS_LOCKEDOUT_INFO", "SSLVPN_STATUS_LOCKEDOUT_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

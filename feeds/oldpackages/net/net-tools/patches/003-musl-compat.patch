@@ -1,0 +1,79 @@
+--- a/lib/inet6_gr.c	2021-06-06 21:37:49.401320154 -0400
++++ b/lib/inet6_gr.c	2021-06-06 22:02:17.890638777 -0400
+@@ -23,8 +23,10 @@
+ #include <string.h>
+ #include <stdio.h>
+ #include <unistd.h>
+-#ifndef __GLIBC__
+-#include <netinet6/ipv6_route.h>	/* glibc doesn't have this */
++#ifdef __GLIBC__
++#include <net/route.h>
++#else
++#include <linux/ipv6_route.h>	/* glibc does not have this */
+ #endif
+ #include "version.h"
+ #include "net-support.h"
+--- a/lib/inet6_sr.c	2021-06-06 22:15:42.967663234 -0400
++++ b/lib/inet6_sr.c	2021-06-06 22:16:25.541775045 -0400
+@@ -26,7 +26,7 @@
+ #ifdef __GLIBC__
+ #include <net/route.h>
+ #else
+-#include <netinet6/ipv6_route.h>	/* glibc does not have this */
++#include <linux/ipv6_route.h>	/* glibc does not have this */
+ #endif
+ #include "version.h"
+ #include "net-support.h"
+--- a/lib/inet_sr.c	2021-06-06 22:17:23.583290786 -0400
++++ b/lib/inet_sr.c	2021-06-06 22:21:58.208456143 -0400
+@@ -17,6 +17,8 @@
+ #include <arpa/nameser.h>
+ #include <net/route.h> /* realy broken */
+ #include <sys/ioctl.h>
++#include <asm/param.h>
++#include <linux/types.h>
+ #include <ctype.h>
+ #include <errno.h>
+ #include <netdb.h>
+--- a/lib/util-ank.c	1999-04-21 13:39:47.000000000 -0400
++++ b/lib/util-ank.c	2021-06-06 22:27:47.635540423 -0400
+@@ -25,6 +25,7 @@
+ #include <netdb.h>
+ #include <arpa/inet.h>
+ #include <resolv.h>
++#include <limits.h>
+ 
+ #include "intl.h"
+ #include "util-ank.h"
+--- a/netstat.c	2001-04-15 10:41:17.000000000 -0400
++++ b/netstat.c	2021-06-06 22:33:53.005039165 -0400
+@@ -85,6 +85,7 @@
+ #include <sys/ioctl.h>
+ #include <net/if.h>
+ #include <dirent.h>
++#include <asm/param.h>
+ 
+ #include "net-support.h"
+ #include "pathnames.h"
+--- a/slattach.c	2000-10-28 06:59:41.000000000 -0400
++++ b/slattach.c	2021-06-06 22:38:24.912108103 -0400
+@@ -52,6 +52,8 @@
+ #else
+ # include <termios.h>
+ #endif
++#else
++# include <termios.h>
+ #endif
+ 
+ #include "pathnames.h"
+--- a/mii-tool.c	2021-06-06 22:39:17.918486893 -0400
++++ b/mii-tool.c	2021-06-06 22:46:49.190225386 -0400
+@@ -47,7 +47,7 @@
+ #include <sys/ioctl.h>
+ #include <net/if.h>
+ #ifndef __GLIBC__
+-#include <linux/if_arp.h>
++#include <net/if_arp.h>
+ #include <linux/if_ether.h>
+ #endif
+ #include "mii.h"

@@ -1,0 +1,9 @@
+Package: cfg_save
+Version: 1-0.1
+Depends: libc
+Source: package/tplink/cfg_save
+Section: net
+Maintainer: QianXujun 
+Architecture: all
+Installed-Size: 568
+Description:  UCI based cfg_save for OpenWrt

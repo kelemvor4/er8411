@@ -1,0 +1,3 @@
+/etc/init.d/sys_monitor
+/etc/sys_monitor.conf
+/usr/sbin/sys_monitor

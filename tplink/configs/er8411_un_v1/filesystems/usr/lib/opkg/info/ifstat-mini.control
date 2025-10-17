@@ -1,0 +1,9 @@
+Package: ifstat-mini
+Version: 1.0
+Depends: libc, libuci, libjson, libpthread
+Source: package/tplink/ifstat-mini
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 1628
+Description:  A Mini Per-Interface statistics scripts

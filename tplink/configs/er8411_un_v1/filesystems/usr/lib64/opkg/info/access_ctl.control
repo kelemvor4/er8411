@@ -1,0 +1,9 @@
+Package: access_ctl
+Version: 1-0.1
+Depends: libc, iptables, ipset-tplink
+Source: package/tplink/access_ctl
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 12041
+Description:  UCI based access_ctl for OpenWrt

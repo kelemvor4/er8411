@@ -1,0 +1,32 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [{
+        ".name": "resource_group_lan",
+        ".type": "resource_group",
+        "name": "GROUP_LAN",
+        "member_list": [
+            "resource_ssl_vpn_lan"
+        ],
+        "issys": "1",
+        "ref": "0",
+        ".anonymous": false,
+        ".index": 0
+    },
+    {
+        ".name": "resource_group_all",
+        ".type": "resource_group",
+        "name": "GROUP_ALL",
+        "member_list": [
+            "resource_ssl_vpn_all"
+        ],
+        "issys": "1",
+        "ref": "0",
+        ".anonymous": false,
+        ".index": 1
+    }
+], 
+    "error_code": "0"
+}

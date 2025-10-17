@@ -1,0 +1,25 @@
+config global 'setting'
+    option status 'on'
+	option interval '10'
+	list ignore_interface "dpdk*"
+	list ignore_interface "loop.*"
+	list ignore_interface "npi.*"
+	list ignore_interface "gre.*"
+	list ignore_interface "bond.*"
+	list ignore_interface "lo"
+	list ignore_interface "veth*"
+	list ignore_interface "kern0"
+	list trust_interface "kern1"
+	list trust_interface "kern0.0"
+	list trust_interface "kern0.4094"
+	list trust_interface "kern0.4093"
+	list trust_interface "kern0.4092"
+	list trust_interface "kern0.4091"
+	list trust_interface "kern0.4090"
+	list trust_interface "kern0.4089"
+	list trust_interface "kern0.4088"
+	list trust_interface "kern0.4087"
+	list trust_interface "kern0.4086"
+	list trust_interface "kern0.4085"
+	list trust_interface "kern0.4084"
+

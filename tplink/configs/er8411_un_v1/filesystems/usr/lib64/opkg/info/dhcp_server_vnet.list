@@ -1,0 +1,3 @@
+/lib/dhcps/dhcps.sh
+/etc/hotplug.d/vnet/60-dhcpsvnet.sh
+/lib/dhcps/arping.sh

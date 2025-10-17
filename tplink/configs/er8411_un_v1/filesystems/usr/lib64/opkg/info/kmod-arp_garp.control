@@ -1,0 +1,8 @@
+Package: kmod-arp_garp
+Version: 4.14.76+1-0.1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391)
+Source: package/tplink/arp_defense
+Section: kernel
+Architecture: cn913x
+Installed-Size: 3360
+Description:  Send garp packets when detects an arp attack.

@@ -1,0 +1,8 @@
+Package: dpdk-tplink
+Version: 1
+Depends: libc, dpdk, libpcap, libopenssl
+Source: package/tplink/dpdk-tplink
+Section: net
+Architecture: all
+Installed-Size: 6692232
+Description:  TpLink dpdk moudle

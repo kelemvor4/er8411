@@ -1,0 +1,115 @@
+--- a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-05-26 04:33:55.796830151 -0400
++++ b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-05-26 04:41:56.845675760 -0400
+@@ -129,6 +129,8 @@
+ static int bm_underrun_protect = 1;
+ static int recycle;
+ static u32 tx_fifo_map;
++static char port_inner[16] = "kern1";
++static char port_outer[16] = "dpdk1";
+ 
+ module_param(queue_mode, int, 0444);
+ MODULE_PARM_DESC(queue_mode, "Set queue_mode (single=0, multi=1)");
+@@ -145,6 +147,12 @@
+ module_param(tx_fifo_map, uint, 0444);
+ MODULE_PARM_DESC(tx_fifo_map, "Set PPv2 TX FIFO ports map");
+ 
++module_param_string(port_inner, port_inner, sizeof(port_inner), 0444);
++MODULE_PARM_DESC(port_inner, "Set PPv2 Kernel DEV");
++
++module_param_string(port_outer, port_outer, sizeof(port_outer), 0444);
++MODULE_PARM_DESC(port_outer, "Set PPv2 DPDK DEV");
++
+ static dma_addr_t mvpp2_txdesc_dma_addr_get(struct mvpp2_port *port,
+ 					    struct mvpp2_tx_desc *tx_desc)
+ {
+@@ -6236,10 +6244,75 @@
+ 		state->pause |= MLO_PAUSE_TX;
+ }
+ 
++static bool mvpp2_phylink_mac_link_read(struct net_device *dev)
++{
++	struct mvpp2_port *port = netdev_priv(dev);
++	u32 val;
++
++	if (port->has_xlg_mac) {
++		u32 mode = readl(port->base + MVPP22_XLG_CTRL3_REG);
++		mode &= MVPP22_XLG_CTRL3_MACMODESELECT_MASK;
++
++		if (mode == MVPP22_XLG_CTRL3_MACMODESELECT_10G) {
++			val = readl(port->base + MVPP22_XLG_STATUS);
++			return !!(val & MVPP22_XLG_STATUS_LINK_UP);
++		}
++	}
++	
++	val = readl(port->base + MVPP2_GMAC_STATUS0);
++	return !!(val & MVPP2_GMAC_STATUS0_LINK_UP);
++}
++
++static void mvpp2_phylink_mac_link_notify(struct net_device *dev,
++					int link)
++{
++	struct net_device *dev_inner = NULL;
++	struct net_device *dev_outer = NULL;
++	struct mvpp2_port *port = NULL;
++	bool carrier, port_link;
++
++	if (!strcmp(dev->name, port_inner)) {
++		dev_outer = dev_get_by_name(&init_net, port_outer);
++		if (dev_outer) {
++			port = netdev_priv(dev_outer);	
++			if (link) {
++				mvpp2_port_enable(port);
++				//netdev_info(dev_outer, "Port is Enabled\n");
++			} else {
++				mvpp2_port_disable(port);
++				//netdev_info(dev_outer, "Port is Disabled\n");
++			}
++			dev_put(dev_outer);
++		}
++	} else if (!strcmp(dev->name, port_outer)) {
++		dev_inner = dev_get_by_name(&init_net, port_inner);
++		if (dev_inner) {
++			carrier = netif_carrier_ok(dev_inner);
++			port_link = mvpp2_phylink_mac_link_read(dev_inner);
++			if (link) {
++				port = netdev_priv(dev_inner);
++				if (!port_link) {
++					//netdev_info(dev_inner, "Port is Linked On\n");
++					phylink_mac_change(port->phylink, link);
++				}
++				carrier = netif_carrier_ok(dev_inner);
++				if (!carrier) {
++					//netdev_info(dev_inner, "Port is Truned On\n");
++					phylink_mac_change(port->phylink, link);
++				}
++			} else if (!link && carrier) {
++				netif_carrier_off(dev_inner);
++				//netdev_info(dev_inner, "Port is Truned Off\n");
++			}
++			dev_put(dev_inner);
++		}
++	}
++}
++
+ static int mvpp2_phylink_mac_link_state(struct net_device *dev,
+ 					struct phylink_link_state *state)
+ {
+-	struct mvpp2_port *port = netdev_priv(dev);
++	struct mvpp2_port *port = netdev_priv(dev);	
+ 
+ 	if (port->has_xlg_mac) {
+ 		u32 mode = readl(port->base + MVPP22_XLG_CTRL3_REG);
+@@ -6247,11 +6320,13 @@
+ 
+ 		if (mode == MVPP22_XLG_CTRL3_MACMODESELECT_10G) {
+ 			mvpp22_xlg_link_state(port, state);
++			mvpp2_phylink_mac_link_notify(dev, state->link);
+ 			return 1;
+ 		}
+ 	}
+ 
+ 	mvpp2_gmac_link_state(port, state);
++	mvpp2_phylink_mac_link_notify(dev, state->link);
+ 	return 1;
+ }
+ 

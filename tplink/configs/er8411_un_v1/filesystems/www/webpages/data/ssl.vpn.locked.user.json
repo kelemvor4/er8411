@@ -1,0 +1,24 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [{
+        "lock_type":"type_user",
+        "lock_time":"1515308728",
+        "username_expire_time":"3522",
+        "lock_username":"aaaaa",
+        "ip_expire_time":"3522",
+        "lock_ip":"10.10.10.122",
+        ".name":"user_aaaaa_1636428685"
+    }, {
+        "lock_type":"type_ip",
+        "lock_time":"1515308728",
+        "username_expire_time":"3522",
+        "lock_username":"aaaaa",
+        "ip_expire_time":"86423",
+        "lock_ip":"10.10.10.122",
+        ".name":"user_aaaaa_1636428685"
+    }], 
+    "error_code": "0"
+}

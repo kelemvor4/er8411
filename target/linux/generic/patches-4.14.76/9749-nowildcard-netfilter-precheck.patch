@@ -1,0 +1,30 @@
+--- a/net/netfilter/xt_socket.c	2023-02-15 10:16:24.087673900 +0800
++++ b/net/netfilter/xt_socket.c	2023-02-17 16:45:19.876828004 +0800
+@@ -51,6 +51,7 @@
+ {
+ 	struct sk_buff *pskb = (struct sk_buff *)skb;
+ 	struct sock *sk = skb->sk;
++	struct net *net = dev_net(skb->dev);
+ 
+ 	if (sk && !net_eq(xt_net(par), sock_net(sk)))
+ 		sk = NULL;
+@@ -86,6 +87,19 @@
+ 			sk = NULL;
+ 	}
+ 
++	if (sk && net->ipv4.iptable_filter) {
++		struct nf_hook_state state;
++		struct sk_buff *skb2 = skb_clone(skb, GFP_ATOMIC);
++		unsigned int ret;
++		
++		nf_hook_state_init(&state, NF_INET_LOCAL_IN, NFPROTO_IPV4,
++			  skb->dev, NULL, sk, net, NULL);
++		ret = ipt_do_table(skb2, &state, net->ipv4.iptable_filter);
++		if (ret == NF_DROP)
++			sk = NULL;
++		
++		kfree_skb(skb2);
++	}
+ 	return sk != NULL;
+ }
+ 

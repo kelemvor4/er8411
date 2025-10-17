@@ -1,0 +1,331 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>Switch_portLimit</title>
+</head>
+
+<body>
+<div class="func-container">
+
+ <form id="switch_portLimit">
+    <div id="switch_portLimit_panel">
+        <div class="container grid-container">
+            <div class="container grid-header-container">
+                <table border="0" cellspacing="0" cellpadding="0">
+                    <tr class="grid-header-tr">
+                        <th class="grid-header grid-header-0" style="width:70px;">
+                            <span class="content">Port</span>
+                        </th>
+                        <th class="grid-header grid-header-1" style="width:100px;">
+                            <span id="in_limit" class="content"></span>
+                        </th>
+                        <th class="grid-header grid-header-2" style="width:150px;">
+                            <span id="in_pkttpye" class="content"></span>
+                        </th> 						
+                        <th class="grid-header grid-header-3" style="width:100px;">
+                            <span id="in_limit_rate" class="content"></span>
+                        </th>
+                        <th class="grid-header grid-header-4" style="width:100px;">
+                            <span id="out_limit"class="content"></span>
+                        </th>
+                        <th class="grid-header grid-header-5" style="width:100px;">
+                            <span id="out_limit_rate" class="content"></span>
+                        </th>
+                    </tr>
+                </table>
+            </div>
+            <div id="forform"></div>
+            <div class="grid-content-container-outer">
+                <div class="grid-content-container" style="overflow:visible;">
+                    <table border="0" cellspacing="0" cellpadding="0" id="table">
+                        
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div id="button-wrap" style="margin-top:30px;">
+            <button id="submit_btn"></button>
+            <!--<button id="refresh_btn"></button>-->
+        </div>
+        
+    </div>
+
+</form>    
+	     		
+
+	 <div id="portLimit_help"></div>
+</div>
+
+<script type="text/javascript">
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+
+$(document).ready(function(e){
+	var URL_LIMIT_LIST = $.su.url("/admin/switch?form=rateControl");
+    var limitProxy = new $.su.Proxy({
+        url: URL_LIMIT_LIST
+    });
+
+    $("#switch_portLimit_panel").panel({
+        title: $.su.CHAR.SWITCH.FUNCTION,
+        collapsible: false
+    }); 
+
+    $("span#in_limit").html($.su.CHAR.SWITCH.INGRESS_STATE);
+    $("span#in_pkttpye").html($.su.CHAR.SWITCH.INGRESS_FRAME_TYPE);
+    $("span#in_limit_rate").html($.su.CHAR.SWITCH.INGRESS_RATE+"(Mbps)");
+    $("span#out_limit").html($.su.CHAR.SWITCH.EGRESS_STATE);
+    $("span#out_limit_rate").html($.su.CHAR.SWITCH.EGRESS_RATE+"(Mbps)");
+    $("button#submit_btn").html($.su.CHAR.OPERATION.SAVE);
+    //$("button#refresh_btn").html($.su.CHAR.OPERATION.REFRESH);
+
+    var forform = $("#forform").form({
+        showPrompt:true
+    });
+
+    var params = [];
+
+    function loadData(){
+        $.su.loading.show();
+        limitProxy.read({
+            'method':'get',
+            'params': {},
+            'id':1
+        },function(data){
+            initTable(data);
+            setTableData(data);
+            $.su.loading.hide();
+        },function(errcode){
+            $.su.loading.hide();
+            forform.form("prompt", false, $.su.CHAR.SWITCH.REFRESH_FAILED);//"刷新失败");
+        },function(fail){
+            $.su.loading.hide();
+            forform.form("prompt", false, $.su.CHAR.SWITCH.REFRESH_FAILED);//"刷新失败");
+        });
+    }
+    
+    loadData();
+
+    function initTable(data){
+        var rate_control = data;
+        _drawTable(rate_control);
+        _initWidgets(rate_control);
+
+        function _drawTable(rate_control){
+            var inHTML = "";
+            var port;
+
+            for(var i = 0; i < rate_control.length; i++){
+                port = rate_control[i].port;
+
+                inHTML += "<tr class=\"grid-content-tr grid-content-tr-key-"+ port +"\" data-port='"+ port +"'>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-0 grid-content-td-port fst\" style=\"width:70px;\">";
+                inHTML +=           "<span>Port"+ port +"</span>";
+                inHTML +=      "</td>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-1 grid-content-td-istate\" style=\"width:100px;\">";
+                inHTML +=           "<input id=\"port"+ port +"_istate\" name=\"port"+ port +"_istate\"/>";
+                inHTML +=      "</td>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-2 grid-content-td-itype\" style=\"width:150px;\">";
+                inHTML +=           "<input id=\"port"+ port +"_itype\" name=\"port"+ port +"_itype\"/>";
+                inHTML +=      "</td>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-3 grid-content-td-irate\" style=\"width:100px;\">";
+                inHTML +=           "<input id=\"port"+ port +"_irate\" name=\"port"+ port +"_irate\"/>";
+                inHTML +=      "</td>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-4 grid-content-td-estate\" style=\"width:100px;\">";
+                inHTML +=           "<input id=\"port"+ port +"_estate\" name=\"port"+ port +"_estate\"/>";
+                inHTML +=      "</td>";
+                inHTML +=      "<td class=\"grid-content-td grid-content-td-5 grid-content-td-erate\" style=\"width:100px;\">";
+                inHTML +=           "<input id=\"port"+ port +"_erate\" name=\"port"+ port +"_erate\"/>";
+                inHTML +=      "</td>";
+                inHTML += "</tr>";
+            }
+
+            $("#table").html(inHTML);
+        }
+        function _initWidgets(rate_control){
+            var port;
+
+            for(var i = 0; i < rate_control.length; i++){
+                port = rate_control[i].port;
+
+                $("#port"+ port +"_istate").checkbox({
+                    cls:"s",
+                    items:[
+                        {boxlabel: "&nbsp&nbsp"+$.su.CHAR.GRID.ENABLE, inputValue: "on", uncheckedValue: "off"}
+                    ]
+                });
+
+                $("#port"+ port +"_estate").checkbox({
+                    cls:"s",
+                    items:[
+                        {boxlabel:"&nbsp&nbsp"+$.su.CHAR.GRID.ENABLE, inputValue: "on", uncheckedValue: "off"}
+                    ]
+                });
+
+                $("#port"+ port +"_itype").combobox({
+                    items:[
+                        {name: $.su.CHAR.SWITCH.UNIVERSAL, value: "all"},
+                        {name: $.su.CHAR.SWITCH.BROAD, value: "broadcast"},
+                        //{name: $.su.CHAR.SWITCH.MULTI_ALL, value: "multicast"},
+                    ]
+                });
+
+                $("#port"+ port +"_irate").textbox({
+                    value:"1000",
+                    inputCls:"s",
+                    vtype:{
+                        vtype:"number",
+                        min:1,
+                        max:1000,
+                    },
+                    maxLength:5
+                });
+
+                $("#port"+ port +"_erate").textbox({
+                    value:"1000",
+                    inputCls:"s",
+                    vtype:{
+                        vtype:"number",
+                        min:1,
+                        max:1000,
+                    },
+                    maxLength:5
+                });
+            }
+        }
+    }
+    function setTableData(data){
+        var dataList = data;
+
+
+        for(var i = 0; i < dataList.length; i++){
+            var port = dataList[i].port;
+
+            var irate = document.getElementById("port"+ port +"_irate");
+            var erate = document.getElementById("port"+ port +"_erate");
+
+            $("#port"+ port +"_istate").checkbox("setValue", dataList[i].ingress_state);
+            $("#port"+ port +"_estate").checkbox("setValue", dataList[i].egress_state);
+            $("#port"+ port +"_itype").combobox("setValue", dataList[i].ingress_mode);
+            $("#port"+ port +"_irate").textbox("setValue", dataList[i].ingress_rate);
+            $("#port"+ port +"_erate").textbox("setValue", dataList[i].egress_rate);
+            if(dataList[i].max_speed == "100M")
+            {
+                irate.vtype.max = 100;
+                erate.vtype.max = 100;
+            }
+			 if(dataList[i].max_speed == "10000M")
+            {
+                irate.vtype.max = 10000;
+                erate.vtype.max = 10000;
+            }
+        }  
+    }
+    
+    $("button#submit_btn").button({
+        cls:"inline",
+        handler:function(e){
+            var trList = $("#table").find('.grid-content-tr');
+    
+            if(dataValidate(trList) === false){
+                return;
+            }
+            
+			params = [];
+            var portNum;
+            for(var i = 0; i < trList.length; i++){
+                portNum = $(trList[i]).attr('data-port');
+
+                var i_state = $("#port"+ portNum +"_istate").checkbox("getValue1");
+                if("on" == i_state[0] || "port"+ portNum +"_istate" == i_state[0]){
+                    i_state = "on";
+                }else{
+                    i_state = "off";
+                }
+
+                var e_state = $("#port"+ portNum +"_estate").checkbox("getValue1");
+                if("on" == e_state[0] || "port"+ portNum +"_estate" == e_state[0]){
+                    e_state = "on";
+                }else{
+                    e_state = "off";
+                }
+
+                var i_mode = $("#port"+ portNum +"_itype").combobox("getValue");
+
+                var i_rate = $("#port"+ portNum +"_irate").textbox("getValue");
+                var e_rate = $("#port"+ portNum +"_erate").textbox("getValue");
+    
+                var eachPara = {
+                    "port":  portNum ,
+                    "i_state": i_state, 
+                    "i_rate": i_rate,
+                    "i_mode": i_mode,
+                    "e_state": e_state,
+                    "e_rate": e_rate
+                };
+               
+
+                params.push(eachPara);
+            }
+
+            $.su.loading.show();
+            limitProxy.write(
+            {
+                'method':'set',
+                'params': params
+            }, 
+            function(data){
+                $.su.loading.hide();
+                forform.form("prompt", true);
+            },function(errcode){
+                $.su.loading.hide();
+                forform.form("prompt", false);
+                loadData();
+            },function(fail){
+                $.su.loading.hide();
+                forform.form("prompt", false);
+            });
+        }
+    });
+
+    function dataValidate(trList){
+        var portNum;
+
+        for(var i = 0;i < trList.length;i++){
+            portNum = $(trList[i]).attr('data-port');
+
+            if(!$("#port"+ portNum +"_irate").textbox("validate")){
+                    return false;
+            }
+            if(!$("#port"+ portNum +"_erate").textbox("validate")){
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /* $("button#refresh_btn").button({
+        cls:"inline",
+        handler:function(e){
+            
+            loadData();
+        }
+    }); */
+
+
+	var portLimit_help = new $.su.Help({
+		container: "div#portLimit_help",
+		content: ["SWITCH_PORTLIMIT"]
+	});
+});
+</script>
+</body>
+
+</html>
+
+			

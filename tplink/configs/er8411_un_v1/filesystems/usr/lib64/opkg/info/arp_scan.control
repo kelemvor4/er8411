@@ -1,0 +1,8 @@
+Package: arp_scan
+Version: 1-0.1
+Depends: libc, libnet1
+Source: package/tplink/arp_defense
+Section: net
+Architecture: cn913x
+Installed-Size: 3119
+Description:  Send arp request to scan a network segment.

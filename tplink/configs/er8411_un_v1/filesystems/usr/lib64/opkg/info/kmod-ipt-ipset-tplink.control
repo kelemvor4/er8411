@@ -1,0 +1,8 @@
+Package: kmod-ipt-ipset-tplink
+Version: 4.14.76+6.34-2
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipt-core, kmod-nfnetlink
+Source: package/tplink/ipset-tplink
+Section: kernel
+Architecture: cn913x
+Installed-Size: 191139
+Description:  add 'hash:ip,mac','hash:ip,hash:ip,mark' to ipset-6.29

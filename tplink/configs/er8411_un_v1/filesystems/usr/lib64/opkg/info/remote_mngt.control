@@ -1,0 +1,8 @@
+Package: remote_mngt
+Version: 1.1
+Depends: libc, iptables, zone
+Source: package/tplink/remote_mngt
+Section: net
+Architecture: all
+Installed-Size: 3383
+Description:  TpLink remote_ctrl moudle

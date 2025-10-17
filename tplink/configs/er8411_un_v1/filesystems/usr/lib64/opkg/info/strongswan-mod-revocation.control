@@ -1,0 +1,8 @@
+Package: strongswan-mod-revocation
+Version: 5.3.5-1
+Depends: libc, strongswan
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 4998
+Description:  StrongSwan X509 CRL/OCSP revocation plugin

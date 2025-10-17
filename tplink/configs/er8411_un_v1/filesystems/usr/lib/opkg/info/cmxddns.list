@@ -1,0 +1,8 @@
+/etc/init.d/cmxddns
+/etc/hotplug.d/vpniface/96-cmxddns.sh
+/etc/hotplug.d/wanhook/96-cmxddns.sh
+/usr/sbin/cmxddnsd
+/etc/hotplug.d/vpnhook/96-cmxddns.sh
+/etc/config/cmxddns
+/etc/hotplug.d/bridgescripts/96-cmxddns.sh
+/etc/hotplug.d/iface/96-cmxddns.sh

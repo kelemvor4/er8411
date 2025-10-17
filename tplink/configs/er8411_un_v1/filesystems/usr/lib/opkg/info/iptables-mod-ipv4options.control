@@ -1,0 +1,10 @@
+Package: iptables-mod-ipv4options
+Version: 2.15-1
+Depends: libc, iptables, kmod-ipt-ipv4options
+Source: package/network/utils/xtables-addons
+License: GPL-2.0
+Section: net
+Maintainer: Jo-Philipp Wich <jo@mein.io>
+Architecture: cn913x
+Installed-Size: 2435
+Description:  ipv4options iptables extension

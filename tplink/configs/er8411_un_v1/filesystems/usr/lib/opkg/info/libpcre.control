@@ -1,0 +1,11 @@
+Package: libpcre
+Version: 8.35-2
+Depends: libc
+Source: feeds/packages/libs/pcre
+License: BSD-3c
+LicenseFiles: LICENCE
+Section: libs
+Maintainer: Thomas Heil <heil@terminal-consulting.de>
+Architecture: cn913x
+Installed-Size: 75301
+Description:  A Perl Compatible Regular Expression library

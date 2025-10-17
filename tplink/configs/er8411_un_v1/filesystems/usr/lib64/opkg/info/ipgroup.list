@@ -1,0 +1,11 @@
+/usr/lib/lua/ipgroup/lanhook.lua
+/etc/hotplug.d/vnet/1-vnet_lanhook.sh
+/lib/ipgroup/core_ipgroup.sh
+/usr/lib/lua/ipgroup/ipgroup_reload.lua
+/etc/config/ipgroup
+/lib/ipgroup/core_log.sh
+/etc/hotplug.d/iface/1-lanhook.sh
+/lib/ipgroup/config.sh
+/etc/init.d/ipgroup
+/lib/ipgroup/core.sh
+/etc/hotplug.d/iface/18-ipgroup

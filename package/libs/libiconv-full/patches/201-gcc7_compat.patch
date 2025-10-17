@@ -1,0 +1,22 @@
+--- a/lib/aliases.h	2006-05-18 08:45:18.000000000 -0400
++++ b/lib/aliases.h	2021-07-30 05:26:24.220458279 -0400
+@@ -1679,7 +1679,7 @@
+   };
+ 
+ #ifdef __GNUC__
+-__inline
++static __inline
+ #endif
+ const struct alias *
+ aliases_lookup (register const char *str, register unsigned int len)
+--- a/lib/iconv.c	2006-01-23 08:16:12.000000000 -0500
++++ b/lib/iconv.c	2021-07-30 05:26:52.455195316 -0400
+@@ -161,7 +161,7 @@
+ #undef S
+ };
+ #ifdef __GNUC__
+-__inline
++extern __inline
+ #endif
+ const struct alias *
+ aliases2_lookup (register const char *str)

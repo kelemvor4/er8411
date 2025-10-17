@@ -1,0 +1,9 @@
+Package: administration
+Version: 1.0
+Depends: libc, luasec, librsa
+Source: package/tplink/administration
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: all
+Installed-Size: 1200
+Description:  Administration

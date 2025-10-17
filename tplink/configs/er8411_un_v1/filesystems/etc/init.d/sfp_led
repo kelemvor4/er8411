@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+
+SERVICE_DAEMONIZE=1
+SERVICE_USE_PID=1
+SERVICE_WRITE_PID=1
+SERVICE_PID_FILE=/var/run/sfp_led.pid
+
+START=96
+
+start()
+{
+	service_start /usr/sbin/sfp_led start
+}
+
+stop()
+{
+	service_stop /usr/sbin/sfp_led
+	if [ -f ${SERVICE_PID_FILE} ];then
+		read PID < ${SERVICE_PID_FILE} && kill ${PID}  && rm -f ${SERVICE_PID_FILE}
+	fi;
+}
+
+restart()
+{
+	stop
+	start
+}
+
+reload()
+{
+	restart   
+}

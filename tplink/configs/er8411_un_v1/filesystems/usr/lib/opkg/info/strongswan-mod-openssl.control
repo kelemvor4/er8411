@@ -1,0 +1,8 @@
+Package: strongswan-mod-openssl
+Version: 5.3.5-1
+Depends: libc, strongswan, libopenssl
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 28535
+Description:  StrongSwan OpenSSL crypto plugin

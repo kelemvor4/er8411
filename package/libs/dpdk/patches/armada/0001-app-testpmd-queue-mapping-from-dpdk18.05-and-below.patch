@@ -1,0 +1,42 @@
+From 8596d6f9dd935ed81292b1e38cb2bafad890708d Mon Sep 17 00:00:00 2001
+From: Liron Himi <lironh@marvell.com>
+Date: Tue, 26 Mar 2019 00:44:31 +0200
+Subject: [PATCH] app: testpmd: queue mapping from dpdk18.05 and below
+
+Change-Id: Ief6ff34265b0c4b7077797d4e476a5feb965759e
+Signed-off-by: Liron Himi <lironh@marvell.com>
+---
+ app/test-pmd/config.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/app/test-pmd/config.c b/app/test-pmd/config.c
+index d59968278..0ccdcf777 100644
+--- a/app/test-pmd/config.c
++++ b/app/test-pmd/config.c
+@@ -2157,11 +2157,23 @@ rss_fwd_config_setup(void)
+ 		fs->tx_queue = rxq;
+ 		fs->peer_addr = fs->tx_port;
+ 		fs->retry_enabled = retry_enabled;
++#if 0
+ 		rxp++;
+ 		if (rxp < nb_fwd_ports)
+ 			continue;
+ 		rxp = 0;
+ 		rxq++;
++#else
++		rxq = (queueid_t) (rxq + 1);
++		if (rxq < nb_q)
++			continue;
++		/*
++		 * rxq == nb_q
++		 * Restart from RX queue 0 on next RX port
++		 */
++		rxq = 0;
++		rxp++;
++#endif
+ 	}
+ }
+ 
+-- 
+2.23.0
+

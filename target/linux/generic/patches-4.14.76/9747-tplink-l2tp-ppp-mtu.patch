@@ -1,0 +1,43 @@
+--- a/net/l2tp/l2tp_ppp.c	2022-05-15 20:52:20.381664157 -0400
++++ b/net/l2tp/l2tp_ppp.c	2022-06-02 05:17:11.195511507 -0400
+@@ -633,6 +633,30 @@
+ 	}
+ }
+ 
++static int pppol2tp_session_get_dstmtu(struct l2tp_session *session)
++{
++	struct l2tp_tunnel *tunnel = session->tunnel;
++	struct sock		*sk = tunnel->sock;
++	struct inet_sock *inet = inet_sk(sk);
++	struct rtable *rt;
++	struct flowi4 fl4;
++	int mtu = 1500;
++
++	rcu_read_lock();
++	rt = ip_route_output_ports(sock_net(sk), &fl4, sk,
++				   inet->inet_daddr, inet->inet_saddr,
++				   inet->inet_dport, inet->inet_sport,
++				   sk->sk_protocol,
++				   RT_CONN_FLAGS(sk),
++				   sk->sk_bound_dev_if);
++	if (!IS_ERR(rt)) {
++		mtu = dst_mtu(&rt->dst);
++		ip_rt_put(rt);
++	}
++	rcu_read_unlock();
++	return mtu;
++}
++
+ /* connect() handler. Attach a PPPoX socket to a tunnel UDP socket
+  */
+ static int pppol2tp_connect(struct socket *sock, struct sockaddr *uservaddr,
+@@ -807,6 +831,9 @@
+ 			goto end;
+ 		}
+ 		drop_refcnt = true;
++
++		/* update session mtu by dstmtu */
++		session->mtu = pppol2tp_session_get_dstmtu(session) - PPPOL2TP_HEADER_OVERHEAD;
+ 	}
+ 
+ 	/* Special case: if source & dest session_id == 0x0000, this

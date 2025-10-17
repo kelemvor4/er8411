@@ -1,0 +1,140 @@
+--- a/include/uapi/linux/if_vlan.h	2020-06-03 22:45:20.000000000 -0400
++++ b/include/uapi/linux/if_vlan.h	2021-06-03 02:37:44.738912130 -0400
+@@ -27,7 +27,9 @@
+ 	SET_VLAN_NAME_TYPE_CMD,
+ 	SET_VLAN_FLAG_CMD,
+ 	GET_VLAN_REALDEV_NAME_CMD, /* If this works, you know it's a VLAN device, btw */
+-	GET_VLAN_VID_CMD /* Get the VID of this VLAN (specified by name) */
++	GET_VLAN_VID_CMD, /* Get the VID of this VLAN (specified by name) */
++	SET_VLAN_UNTAG,
++	GET_VLAN_UNTAG
+ };
+ 
+ enum vlan_flags {
+@@ -56,6 +58,7 @@
+ 		unsigned int name_type;
+ 		unsigned int bind_type;
+ 		unsigned int flag; /* Matches vlan_dev_priv flags */
++		unsigned int untag;
+         } u;
+ 
+ 	short vlan_qos;   
+--- a/net/8021q/vlan.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/8021q/vlan.c	2021-06-03 02:40:14.621811814 -0400
+@@ -524,6 +524,7 @@
+ 	case DEL_VLAN_CMD:
+ 	case GET_VLAN_REALDEV_NAME_CMD:
+ 	case GET_VLAN_VID_CMD:
++	case SET_VLAN_UNTAG:
+ 		err = -ENODEV;
+ 		dev = __dev_get_by_name(net, args.device1);
+ 		if (!dev)
+@@ -610,6 +611,13 @@
+ 		      err = -EFAULT;
+ 		break;
+ 
++	case SET_VLAN_UNTAG:
++		err = -EPERM;
++		if (!ns_capable(net->user_ns, CAP_NET_ADMIN))
++			break;
++		err = vlan_dev_set_untag(dev, args.u.untag);
++		break;
++
+ 	default:
+ 		err = -EOPNOTSUPP;
+ 		break;
+--- a/net/8021q/vlan_dev.c	2021-06-02 05:25:12.862904565 -0400
++++ b/net/8021q/vlan_dev.c	2021-06-03 02:43:36.670068758 -0400
+@@ -116,8 +116,8 @@
+ 	 * NOTE: THIS ASSUMES DIX ETHERNET, SPECIFICALLY NOT SUPPORTING
+ 	 * OTHER THINGS LIKE FDDI/TokenRing/802.3 SNAPs...
+ 	 */
+-	if (veth->h_vlan_proto != vlan->vlan_proto ||
+-	    vlan->flags & VLAN_FLAG_REORDER_HDR) {
++	if ((veth->h_vlan_proto != vlan->vlan_proto ||
++	    vlan->flags & VLAN_FLAG_REORDER_HDR) && (!vlan->untag)) {
+ 		u16 vlan_tci;
+ 		vlan_tci = vlan->vlan_id;
+ 		vlan_tci |= vlan_dev_get_egress_qos_mask(dev, skb->priority);
+@@ -242,6 +242,32 @@
+ 	return 0;
+ }
+ 
++int vlan_dev_set_untag(const struct net_device *dev, u32 untag)
++{
++	struct vlan_dev_priv *vlan = vlan_dev_priv(dev);
++
++	if (untag != 0 && untag != 1)
++	{
++		return -EINVAL;
++	}
++
++	vlan->untag = untag;
++	return 0;
++}
++
++int vlan_dev_get_untag(const struct net_device *dev, u32 *untag)
++{
++	struct vlan_dev_priv *vlan = vlan_dev_priv(dev);
++
++	if (NULL == untag)
++	{
++		return -EINVAL;
++	}
++
++	*untag = vlan->untag;
++	return 0;
++}
++
+ void vlan_dev_get_realdev_name(const struct net_device *dev, char *result)
+ {
+ 	strncpy(result, vlan_dev_priv(dev)->real_dev->name, 23);
+--- a/net/8021q/vlanproc.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/8021q/vlanproc.c	2021-06-03 02:48:33.876801535 -0400
+@@ -287,9 +287,9 @@
+ 
+ 	stats = dev_get_stats(vlandev, &temp);
+ 	seq_printf(seq,
+-		   "%s  VID: %d	 REORDER_HDR: %i  dev->priv_flags: %hx\n",
++		   "%s  VID: %d	 REORDER_HDR: %i  dev->priv_flags: %hx  UNTAG: %d\n",
+ 		   vlandev->name, vlan->vlan_id,
+-		   (int)(vlan->flags & 1), vlandev->priv_flags);
++		   (int)(vlan->flags & 1), vlandev->priv_flags, vlan->untag);
+ 
+ 	seq_printf(seq, fmt64, "total frames received", stats->rx_packets);
+ 	seq_printf(seq, fmt64, "total bytes received", stats->rx_bytes);
+--- a/include/linux/if_vlan.h	2020-06-03 22:45:20.000000000 -0400
++++ b/include/linux/if_vlan.h	2021-06-03 02:53:29.467492256 -0400
+@@ -160,6 +160,7 @@
+ 	struct netpoll				*netpoll;
+ #endif
+ 	unsigned int				nest_level;
++	unsigned int                            untag;
+ };
+ 
+ static inline struct vlan_dev_priv *vlan_dev_priv(const struct net_device *dev)
+@@ -203,6 +204,8 @@
+ 	BUG_ON(!is_vlan_dev(dev));
+ 	return vlan_dev_priv(dev)->nest_level;
+ }
++extern int vlan_dev_set_untag(const struct net_device *dev, u32 untag);
++extern int vlan_dev_get_untag(const struct net_device *dev, u32 *untag);
+ #else
+ static inline struct net_device *
+ __vlan_find_dev_deep_rcu(struct net_device *real_dev,
+@@ -269,6 +272,15 @@
+ 	BUG();
+ 	return 0;
+ }
++
++static int vlan_dev_set_untag(const struct net_device *dev, u32 untag)
++{
++	return 0;
++}
++static int vlan_dev_get_untag(const struct net_device *dev, u32 *untag)
++{
++	return 0;
++}
+ #endif
+ 
+ static inline bool vlan_hw_offload_capable(netdev_features_t features,

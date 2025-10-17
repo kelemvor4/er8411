@@ -1,0 +1,293 @@
+diff --git a/net/ipv4/igmp.c b/net/ipv4/igmp.c
+index b6f0ee0..4a768ef 100644
+--- a/net/ipv4/igmp.c
++++ b/net/ipv4/igmp.c
+@@ -2259,6 +2259,34 @@ out:
+ }
+ EXPORT_SYMBOL(ip_mc_leave_group);
+ 
++/*
++ * _kctrl_ipv4_mc_hook: it's used as a hook point for dpdk kctrl to add/del ipv4 mfc entry
++ * mc_ipv4_kctrl_register: asign the process function addr to the hook _kctrl_ipv4_mc_hook which enables dpdk transmiting ipv4 multicast packets
++ * mc_ipv4_kctrl_unregister: asign null addr to hook _kctrl_ipv4_mc_hook which disables dpdk transmiting ipv4 multicast packets
++ */
++void (*_kctrl_ipv4_mc_hook) (struct mfc_cache *, struct vif_device*, unsigned int);
++int mc_ipv4_kctrl_register(void (*kctrl_ipv4_mc_hook) (struct mfc_cache *, struct vif_device*, unsigned int))
++{
++	if (!kctrl_ipv4_mc_hook)
++	{
++		//printk(KERN_ALERT "[%s,%d] kctrl_ipv4_mc_hook is null!!\n" , __func__, __LINE__);
++		return -1;
++	}
++
++	_kctrl_ipv4_mc_hook = kctrl_ipv4_mc_hook;
++
++	return 0;
++}
++EXPORT_SYMBOL(mc_ipv4_kctrl_register);
++
++int mc_ipv4_kctrl_unregister(void)
++{
++	_kctrl_ipv4_mc_hook = NULL;
++
++	return 0;
++}
++EXPORT_SYMBOL(mc_ipv4_kctrl_unregister);
++
+ int ip_mc_source(int add, int omode, struct sock *sk, struct
+ 	ip_mreq_source *mreqs, int ifindex)
+ {
+diff --git a/net/ipv4/ip_input.c b/net/ipv4/ip_input.c
+index 6fc45d3..a90e7eb 100644
+--- a/net/ipv4/ip_input.c
++++ b/net/ipv4/ip_input.c
+@@ -158,7 +158,7 @@ bool ip_call_ra_chain(struct sk_buff *skb)
+ 	struct sock *last = NULL;
+ 	struct net_device *dev = skb->dev;
+ 	struct net *net = dev_net(dev);
+-
++	
+ 	for (ra = rcu_dereference(ip_ra_chain); ra; ra = rcu_dereference(ra->next)) {
+ 		struct sock *sk = ra->sk;
+ 
+diff --git a/net/ipv4/ip_sockglue.c b/net/ipv4/ip_sockglue.c
+index d1081ea..a88eeef 100644
+--- a/net/ipv4/ip_sockglue.c
++++ b/net/ipv4/ip_sockglue.c
+@@ -636,7 +636,6 @@ static int do_ip_setsockopt(struct sock *sk, int level,
+ 	}
+ 
+ 	/* If optlen==0, it is equivalent to val == 0 */
+-
+ 	if (ip_mroute_opt(optname))
+ 		return ip_mroute_setsockopt(sk, optname, optval, optlen);
+ 
+diff --git a/net/ipv4/ipmr.c b/net/ipv4/ipmr.c
+index ce3d5f7..bfd1096 100644
+--- a/net/ipv4/ipmr.c
++++ b/net/ipv4/ipmr.c
+@@ -115,6 +115,10 @@ static void igmpmsg_netlink_event(struct mr_table *mrt, struct sk_buff *pkt);
+ static void mroute_clean_tables(struct mr_table *mrt, bool all);
+ static void ipmr_expire_process(unsigned long arg);
+ 
++/*
++ * _kctrl_ipv4_mc_hook: hook point for dpdk kctrl to add/del mfc entry
++ */
++extern void (*_kctrl_ipv4_mc_hook) (struct mfc_cache *, struct vif_device*, unsigned int);
+ #ifdef CONFIG_IP_MROUTE_MULTIPLE_TABLES
+ #define ipmr_for_each_table(mrt, net) \
+ 	list_for_each_entry_rcu(mrt, &net->ipv4.mr_tables, list)
+@@ -915,11 +919,11 @@ static struct mfc_cache *ipmr_cache_find_any(struct mr_table *mrt,
+ 
+ 	list = rhltable_lookup(&mrt->mfc_hash, &arg, ipmr_rht_params);
+ 	rhl_for_each_entry_rcu(c, tmp, list, mnode) {
+-		if (c->mfc_un.res.ttls[vifi] < 255)
++		if (c->mfc_un.res.ttls[vifi] < 255)  // 创建路由条目时，未生效的条目ttls都置为了255
+ 			return c;
+ 
+ 		/* It's ok if the vifi is part of the static tree */
+-		proxy = ipmr_cache_find_any_parent(mrt, c->mfc_parent);
++		proxy = ipmr_cache_find_any_parent(mrt, c->mfc_parent);  // 静态路由也可
+ 		if (proxy && proxy->mfc_un.res.ttls[vifi] < 255)
+ 			return c;
+ 	}
+@@ -1102,6 +1106,7 @@ static int ipmr_cache_unresolved(struct mr_table *mrt, vifi_t vifi,
+ 
+ 	if (!found) {
+ 		/* Create a new entry if allowable */
++		 
+ 		if (atomic_read(&mrt->cache_resolve_queue_len) >= 10 ||
+ 		    (c = ipmr_cache_alloc_unres()) == NULL) {
+ 			spin_unlock_bh(&mfc_unres_lock);
+@@ -1169,6 +1174,16 @@ static int ipmr_mfc_delete(struct mr_table *mrt, struct mfcctl *mfc, int parent)
+ 	rhltable_remove(&mrt->mfc_hash, &c->mnode, ipmr_rht_params);
+ 	list_del_rcu(&c->list);
+ 	mroute_netlink_event(mrt, c, RTM_DELROUTE);
++
++	/*
++	 * del dpdk conntrack
++	 */
++	if (_kctrl_ipv4_mc_hook)
++	{
++		//printk(KERN_ALERT "[%s,%d] del ipv4 multicast entry\n" , __func__, __LINE__);
++		_kctrl_ipv4_mc_hook(c, mrt->vif_table, 1);
++	}
++
+ 	ipmr_cache_free(c);
+ 
+ 	return 0;
+@@ -1213,7 +1228,7 @@ static int ipmr_mfc_add(struct net *net, struct mr_table *mrt,
+ 	c->mfc_parent = mfc->mfcc_parent;
+ 	ipmr_update_thresholds(mrt, c, mfc->mfcc_ttls);
+ 	if (!mrtsock)
+-		c->mfc_flags |= MFC_STATIC;
++		c->mfc_flags |= MFC_STATIC;  
+ 
+ 	ret = rhltable_insert_key(&mrt->mfc_hash, &c->cmparg, &c->mnode,
+ 				  ipmr_rht_params);
+@@ -1223,6 +1238,13 @@ static int ipmr_mfc_add(struct net *net, struct mr_table *mrt,
+ 		return ret;
+ 	}
+ 	list_add_tail_rcu(&c->list, &mrt->mfc_cache_list);
++
++	/* add dpdk conntrack */
++	if (_kctrl_ipv4_mc_hook)
++	{
++		//printk(KERN_ALERT "[%s,%d] add ipv4 multicast entry\n" , __func__, __LINE__);
++		_kctrl_ipv4_mc_hook(c, mrt->vif_table, 0);
++	}
+ 	/* Check to see if we resolved a queued list. If so we
+ 	 * need to send on the frames and tidy up.
+ 	 */
+@@ -1242,7 +1264,7 @@ static int ipmr_mfc_add(struct net *net, struct mr_table *mrt,
+ 	spin_unlock_bh(&mfc_unres_lock);
+ 
+ 	if (found) {
+-		ipmr_cache_resolve(net, mrt, uc, c);
++		ipmr_cache_resolve(net, mrt, uc, c);   // 路由缓存的组播包
+ 		ipmr_cache_free(uc);
+ 	}
+ 	mroute_netlink_event(mrt, c, RTM_NEWROUTE);
+@@ -1322,7 +1344,6 @@ int ip_mroute_setsockopt(struct sock *sk, int optname, char __user *optval,
+ 	struct vifctl vif;
+ 	struct mfcctl mfc;
+ 	u32 uval;
+-
+ 	/* There's one exception to the lock - MRT_DONE which needs to unlock */
+ 	rtnl_lock();
+ 	if (sk->sk_type != SOCK_RAW ||
+@@ -1991,7 +2012,8 @@ int ip_mr_input(struct sk_buff *skb)
+ 	int local = skb_rtable(skb)->rt_flags & RTCF_LOCAL;
+ 	struct mr_table *mrt;
+ 	struct net_device *dev;
+-
++	unsigned int i = 0;
++ 
+ 	/* skb->dev passed in is the loX master dev for vrfs.
+ 	 * As there are no vifs associated with loopback devices,
+ 	 * get the proper interface that does have a vif associated with it.
+@@ -2036,6 +2058,7 @@ int ip_mr_input(struct sk_buff *skb)
+ 				return 0;
+ 			}
+ 		    }
++		 
+ 	}
+ 
+ 	/* already under rcu_read_lock() */
+@@ -2050,8 +2073,7 @@ int ip_mr_input(struct sk_buff *skb)
+ 
+ 	/* No usable cache entry */
+ 	if (!cache) {
+-		int vif;
+-
++		int vif; 
+ 		if (local) {
+ 			struct sk_buff *skb2 = skb_clone(skb, GFP_ATOMIC);
+ 			ip_local_deliver(skb);
+@@ -2074,6 +2096,7 @@ int ip_mr_input(struct sk_buff *skb)
+ 	}
+ 
+ 	read_lock(&mrt_lock);
++ 
+ 	ip_mr_forward(net, mrt, dev, skb, cache, local);
+ 	read_unlock(&mrt_lock);
+ 
+diff --git a/net/ipv6/ip6mr.c b/net/ipv6/ip6mr.c
+index 459f282..8f0d2fb 100644
+--- a/net/ipv6/ip6mr.c
++++ b/net/ipv6/ip6mr.c
+@@ -124,6 +124,11 @@ static int ip6mr_rtm_dumproute(struct sk_buff *skb,
+ static void mroute_clean_tables(struct mr6_table *mrt, bool all);
+ static void ipmr_expire_process(unsigned long arg);
+ 
++/*
++ * _kctrl_ipv6_mc_hook: hook point for dpdk kctrl to add/del mfc entry
++ */
++extern void (*_kctrl_ipv6_mc_hook) (struct mfc6_cache *, struct mif_device*, unsigned int);
++
+ #ifdef CONFIG_IPV6_MROUTE_MULTIPLE_TABLES
+ #define ip6mr_for_each_table(mrt, net) \
+ 	list_for_each_entry_rcu(mrt, &net->ipv6.mr6_tables, list)
+@@ -1324,6 +1329,16 @@ static int ip6mr_mfc_delete(struct mr6_table *mrt, struct mf6cctl *mfc,
+ 			write_unlock_bh(&mrt_lock);
+ 
+ 			mr6_netlink_event(mrt, c, RTM_DELROUTE);
++
++			/*
++	 		* del dpdk conntracks
++	 		*/
++			if (_kctrl_ipv6_mc_hook)
++			{
++				//printk(KERN_ALERT "[%s,%d] del ipv6 multicast entry\n" , __func__, __LINE__);
++				_kctrl_ipv6_mc_hook(c, mrt->vif6_table, 1);
++			}
++
+ 			ip6mr_cache_free(c);
+ 			return 0;
+ 		}
+@@ -1493,6 +1508,7 @@ static int ip6mr_mfc_add(struct net *net, struct mr6_table *mrt,
+ 			c->mfc_flags |= MFC_STATIC;
+ 		write_unlock_bh(&mrt_lock);
+ 		mr6_netlink_event(mrt, c, RTM_NEWROUTE);
++		
+ 		return 0;
+ 	}
+ 
+@@ -1515,6 +1531,13 @@ static int ip6mr_mfc_add(struct net *net, struct mr6_table *mrt,
+ 	list_add(&c->list, &mrt->mfc6_cache_array[line]);
+ 	write_unlock_bh(&mrt_lock);
+ 
++	/* add dpdk conntracks */
++	if (_kctrl_ipv6_mc_hook)
++	{
++		//printk(KERN_ALERT "[%s,%d] add ipv6 multicast entry\n" , __func__, __LINE__);
++		_kctrl_ipv6_mc_hook(c, mrt->vif6_table, 0);
++	}
++
+ 	/*
+ 	 *	Check to see if we resolved a queued list. If so we
+ 	 *	need to send on the frames and tidy up.
+diff --git a/net/ipv6/mcast_snoop.c b/net/ipv6/mcast_snoop.c
+index 9405b04..542e53d 100644
+--- a/net/ipv6/mcast_snoop.c
++++ b/net/ipv6/mcast_snoop.c
+@@ -22,6 +22,7 @@
+ #include <net/mld.h>
+ #include <net/addrconf.h>
+ #include <net/ip6_checksum.h>
++#include <linux/mroute6.h>
+ 
+ static int ipv6_mc_check_ip6hdr(struct sk_buff *skb)
+ {
+@@ -214,3 +215,31 @@ int ipv6_mc_check_mld(struct sk_buff *skb, struct sk_buff **skb_trimmed)
+ 	return __ipv6_mc_check_mld(skb, skb_trimmed);
+ }
+ EXPORT_SYMBOL(ipv6_mc_check_mld);
++
++/*
++ * _kctrl_ipv6_mc_hook: it's used as a hook point for dpdk kctrl to add/del ipv6 mfc entry
++ * mc_ipv6_kctrl_register: asign the process function addr to the hook _kctrl_ipv6_mc_hook which enables dpdk transmiting ipv6 multicast packets
++ * mc_ipv6_kctrl_unregister: asign null addr to hook _kctrl_ipv6_mc_hook which disables dpdk transmiting ipv6 multicast packets
++ */
++void (*_kctrl_ipv6_mc_hook) (struct mfc6_cache *, struct mif_device *, unsigned int);
++int mc_ipv6_kctrl_register(void (*kctrl_ipv6_mc_hook) (struct mfc6_cache *, struct mif_device *, unsigned int))
++{
++	if (!kctrl_ipv6_mc_hook)
++	{
++		//printk(KERN_ALERT "[%s,%d] kctrl_ipv6_mc_hook is null!!\n" , __func__, __LINE__);
++		return -1;
++	}
++
++	_kctrl_ipv6_mc_hook = kctrl_ipv6_mc_hook;
++
++	return 0;
++}
++EXPORT_SYMBOL(mc_ipv6_kctrl_register);
++
++int mc_ipv6_kctrl_unregister(void)
++{
++	_kctrl_ipv6_mc_hook = NULL;
++
++	return 0;
++}
++EXPORT_SYMBOL(mc_ipv6_kctrl_unregister);

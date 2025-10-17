@@ -1,0 +1,8 @@
+Package: system_params
+Version: 1.0
+Depends: libc
+Source: package/tplink/system_params
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 1663
+Description:  System_params

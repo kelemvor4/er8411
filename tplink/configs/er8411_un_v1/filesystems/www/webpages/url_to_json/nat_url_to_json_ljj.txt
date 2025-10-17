@@ -1,0 +1,77 @@
+/cgi-bin/luci/;stok=12345/admin/nat?form=setting nat.nat.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=alg nat.alg.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=dmz nat.dmz.json
+/cgi-bin/luci/;stok=12345/admin/upnp?form=enable upnp.rule.json
+/cgi-bin/luci/;stok=12345/admin/upnp?form=service upnp.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=vs virtualServer.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=pt portTriggering.json
+
+/cgi-bin/luci/;stok=12345/admin/upnp?form=service upnp.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=vs virtualServer.json
+/cgi-bin/luci/;stok=12345/admin/nat?form=pt portTriggering.json
+
+
+/cgi-bin/luci/;stok=12345/admin/access_control?form=enable access.enable.json
+/cgi-bin/luci/;stok=12345/admin/access_control?form=mode access.set.json
+/cgi-bin/luci/;stok=12345/admin/access_control?form=black_devices access.blackOnline.json
+/cgi-bin/luci/;stok=12345/admin/access_control?form=black_list access.black.json
+/cgi-bin/luci/;stok=12345/admin/access_control?form=white_devices access.whiteOnline.json
+/cgi-bin/luci/;stok=12345/admin/access_control?form=white_list access.white.json
+
+/cgi-bin/luci/;stok=12345/admin/imb?form=setting ipmac.enable.json
+/cgi-bin/luci/;stok=12345/admin/imb?form=arp_list ipmac.arp.json
+/cgi-bin/luci/;stok=12345/admin/imb?form=bind_list ipmac.bind.json
+
+/cgi-bin/luci/;stok=12345/admin/parental_control?form=enable parental.set.json
+/cgi-bin/luci/;stok=12345/admin/parental_control?form=enable_content parental.content.json
+/cgi-bin/luci/;stok=12345/admin/parental_control?form=device parental.grid.json
+/cgi-bin/luci/;stok=12345/admin/parental_control?form=mode parental.mode.json
+
+
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=enable offlineDownload.set.json
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=volumn usb.volumn.json
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=item offlineDownload.grid.json
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=set offlineDownload.form.json
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=allocation offlineDownload.allocation.json
+/cgi-bin/luci/;stok=12345/admin/offline_download?form=schedule offlineDownloadSchedule.grid.json
+
+/cgi-bin/luci/;stok=12345/admin/network?form=routes_static advanceRouting.staticRoute.json
+/cgi-bin/luci/;stok=12345/admin/network?form=routes_system advanceRouting.systemRoute.json
+
+/cgi-bin/luci/;stok=12345/admin/ddns?form=provider ddns.json
+/cgi-bin/luci/;stok=12345/admin/ddns?form=dyndns ddns.dyndns.json
+/cgi-bin/luci/;stok=12345/admin/ddns?form=noip ddns.noip.json
+
+/cgi-bin/luci/;stok=12345/admin/security_settings?form=spi_enable security.firewall.json
+/cgi-bin/luci/;stok=12345/admin/security_settings?form=enable security.dos.json
+/cgi-bin/luci/;stok=12345/admin/security_settings?form=dos security.set.json
+/cgi-bin/luci/;stok=12345/admin/security_settings?form=list security.grid.json
+
+
+/cgi-bin/luci/;stok=12345/admin/locale?form=list locale.json
+/cgi-bin/luci/;stok=/locale?form=list locale.json
+/cgi-bin/luci/;stok=12345/locale?form=country_list region.json
+
+
+/cgi-bin/luci/;stok=12345/admin/menu?form=ap_menu menu.settings.json
+
+/cgi-bin/luci/;stok=12345/admin/usbstorage?form=scan usb.device.list.json
+
+/cgi-bin/luci/;stok=12345/admin/usbstorage?form=tree   usb.tree.json
+/cgi-bin/luci/;stok=12345/admin/usbstorage?form=backup   usb.backup.json
+/cgi-bin/luci/;stok=12345/admin/usbstorage?form=restore   usb.restore.json
+
+/cgi-bin/luci/;stok=12345/admin/sslvpn_status?form=client_list   ssl.vpn.status.json
+/cgi-bin/luci/;stok=12345/admin/sslvpn_status?form=client_lock   ssl.vpn.locked.user.json
+/cgi-bin/luci/;stok=12345/admin/ssl_vpn?form=server   ssl.vpn.server.json
+/cgi-bin/luci/;stok=12345sslvpn_resource?form=resource   ssl.vpn.tunnel.json
+/cgi-bin/luci/;stok=12345/admin/sslvpn_resource?form=resource_group   ssl.vpn.tunnel.group.json
+/cgi-bin/luci/;stok=12345/admin/sslvpn_usermngr?form=userlist   ssl.vpn.user.json
+/cgi-bin/luci/;stok=12345/admin/usergroup?form=rule_group   ssl.vpn.user.group.json
+/cgi-bin/luci/;stok=12345/admin/sslvpn_auth?form=server_group   ssl.vpn.auth.server.json
+/cgi-bin/luci/;stok=12345/admin/sslvpn_auth?form=radius   ssl.vpn.auth.radius.json
+
+/cgi-bin/luci/;stok=12345/admin/sslvpnserver_global?form=sslvpn_server_config   ssl.global.config.json
+/cgi-bin/luci/;stok=12345/admin/service?form=service   service.json
+/cgi-bin/luci/;stok=12345/admin/interface?form=status2   interface.status2.json
+

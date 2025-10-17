@@ -1,0 +1,9 @@
+Package: kmod-shortcut_fe
+Version: 4.14.76
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ppp, kmod-ipv6
+Source: package/qca/shortcut_fe
+Section: kernel
+Maintainer: Lin Zhifeng
+Architecture: cn913x
+Installed-Size: 49039
+Description:  Shortcut-FE is an in-Linux-Kernel IP packet forwarding engine.

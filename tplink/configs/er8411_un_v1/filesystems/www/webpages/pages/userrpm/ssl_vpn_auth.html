@@ -1,0 +1,331 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn authentication settings</title>
+	<style type="text/css">
+		div.widget-container.inline-block.search-input{
+			margin-left: 50px;
+		}
+		div.search-btn-wrap{
+			margin: 20px 0;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		
+
+		<div id="vpn_ssl_auth">
+			<input id="auth_search_list_name" name="" />
+			<input id="auth_search_content" name="" />
+			<input id="auth_search_type" name="" />
+
+			<div class="search-btn-wrap">
+				<button id="auth_search_reset_btn" type="button"></button>
+				<button id="auth_search_btn" type="button"></button>
+			</div>
+
+			<div id="vpn_ssl_auth_grid" class=""></div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_ssl_auth_name" name="group_name" />
+			<input id="vpn_ssl_auth_type" name="server_type" />
+			<input id="vpn_ssl_auth_main_server" name="main_server" />
+			<input id="vpn_ssl_auth_backup_server" name="backup_server" />
+			<input id="vpn_ssl_auth_resume_time" name="recovery_time" />
+			<input id="vpn_ssl_auth_comments" name="note" />
+		</div>
+		<div id="sslvpn-auth-help"></div>
+	</div>
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_SSL_VPN_AUTH = $.su.url("/admin/sslvpn_auth?form=server_group");
+	var URL_SSL_AUTH_RADIUS = $.su.url("/admin/sslvpn_auth?form=radius");
+
+	
+	var sslVpnRadiusProxy = new $.su.Proxy({
+		url: URL_SSL_AUTH_RADIUS
+	});
+
+	sslVpnRadiusProxy.read({}, function(data){
+		var comboData = [];
+		for(var i=0; i<data.length; i++){
+			comboData.push({
+				name: data[i].server_name,
+				value: data[i].server_name
+			})
+		}
+		mainServerCombo.combobox('loadData', comboData);
+		comboData.push({
+			name: "---",
+			value: "---"
+		});
+		backupServerCombo.combobox('loadData', comboData);
+		authGrid.grid('getStore').load();
+	});
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.AUTH_SERVER,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_auth').panel({
+		title: $.su.CHAR.SSL_VPN.SERVER_GROUP,
+		collapsible: false
+	});
+	
+
+	var searchColumn = $("input#auth_search_list_name").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.LIST_NAME,
+		// cls: "inline-block",
+		// labelCls: "xxs",
+		items: [
+			{name: $.su.CHAR.SSL_VPN.GROUP_NAME, value:"group_name", selected:true},
+			{name: $.su.CHAR.SSL_VPN.AUTH_TYPE, value:"server_type"},
+			{name: $.su.CHAR.SSL_VPN.COMMENTS, value:"note"}
+		]
+	});
+
+	var searchContent = $("input#auth_search_content").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.CONTENT,
+		cls: "search-input",
+		// labelCls: "xxs",
+		// vtype: "name",
+		maxLength: 50,
+		allowBlank: false
+	});
+
+	var searchType = $("input#auth_search_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SEARCH_METHOD,
+		cls: "search-input",
+		// labelCls: "xxs",
+		items: [
+			{name: $.su.CHAR.SSL_VPN.SEARCH_IN_RESULT, value:"result"},
+			{name: $.su.CHAR.SSL_VPN.SEARCH_IN_ALL, value:"all", selected:true}
+		]
+	});
+	
+	$("#auth_search_reset_btn").button({
+        text: $.su.CHAR.SSL_VPN.RESET,
+		cls: "inline-block",
+        handler:function(){
+			$('#vpn_ssl_auth_grid').find('tr').css('display', 'table-row');
+		}
+	});
+
+	$("#auth_search_btn").button({
+        text: $.su.CHAR.SSL_VPN.SEARCH,
+		cls: "inline-block",
+        handler:function(){
+			var searchColumnVal = searchColumn.combobox('getValue')[0];
+			var searchContentVal = searchContent.textbox('getValue');
+			var searchTypeVal = searchType.combobox('getValue')[0];
+			
+			var allList = $('#vpn_ssl_auth_grid').find('td[name='+searchColumnVal+']');
+
+			if(searchTypeVal=='all'){				
+				for(var i=0; i<allList.length; i++){
+
+					var stringA = $.su.func.escapeHtml($(allList[i]).find('span.content').text());
+					var stringB = $.su.func.escapeHtml(searchContentVal.trim());
+
+					if( stringA.search(stringB)>=0){
+						$(allList[i]).parents('tr').css('display', 'table-row');
+					}else{
+						$(allList[i]).parents('tr').css('display', 'none');
+					}
+				}
+			}else{
+				for(var i=0; i<allList.length; i++){					
+					var stringA = $.su.func.escapeHtml($(allList[i]).find('span.content').text());
+					var stringB = $.su.func.escapeHtml(searchContentVal.trim());
+
+					if( stringA.search(stringB)>=0 && $(allList[i]).parents('tr').css('display') == 'table-row'){
+						if($(allList[i]).parents('tr').css('display') == 'table-row'){
+							$(allList[i]).parents('tr').css('display', 'table-row');
+						}
+					}else{
+						$(allList[i]).parents('tr').css('display', 'none');
+					}
+				}
+			}
+        }
+    });
+
+	/////////////////////////////////////////////// for grid edit
+	var authNameInput = $("input#vpn_ssl_auth_name").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.GROUP_NAME,
+		vtype: "name",
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+
+	$("input#vpn_ssl_auth_type").radio({
+		fieldLabel:  $.su.CHAR.SSL_VPN.AUTH_TYPE,
+		items: [
+			{boxlabel: $.su.CHAR.SSL_VPN.RADIUS, cls: '', inputValue: "radius"}
+		]
+    })
+	
+	var mainServerCombo = $("input#vpn_ssl_auth_main_server").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.MAIN_SERVER,
+		items: [],
+		allowBlank: false
+	});
+	
+	var backupServerCombo = $("input#vpn_ssl_auth_backup_server").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.BACKUP_SERVER,
+		tips: $.su.CHAR.SSL_VPN.OPTIONAL,
+		items: [],
+		allowBlank: true
+	});
+	
+	$("input#vpn_ssl_auth_resume_time").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.RESUME_TIME,
+		vtype: {
+			vtype: 'number',
+			min: 30,
+			max: 1440
+		},
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.RESUME_TIME_TIP
+	});
+	
+	$("input#vpn_ssl_auth_comments").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.COMMENTS,
+		vtype: "name",
+		maxLength: 50,
+		allowBlank: true,
+		tips: $.su.CHAR.SSL_VPN.COMMENTS_TIP
+	});
+
+	var sslVpnAuthProxy = new $.su.Proxy({
+		url: URL_SSL_VPN_AUTH
+	});
+	
+	var authGrid = $("div#vpn_ssl_auth_grid").grid({
+		store:{
+			proxy: sslVpnAuthProxy,
+			fields: [
+				{name: "group_name"},
+				{name: "server_type"},
+				{name: "main_server"},
+				{name: "backup_server"},
+				{name: "recovery_time"},
+				{name: "note"},
+				{name: "entry_id"},
+				{name: "reference"}
+			],
+			autoLoad: false
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = authGrid.grid("getEditor");
+                var store   = authGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_ssl_auth_name").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["group_name"] == name)
+                        {
+							$("input#vpn_ssl_auth_name").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // authGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+				}
+				
+				if(mainServerCombo.combobox('getValue')[0] == backupServerCombo.combobox('getValue')[0]){
+					backupServerCombo.combobox('setError', 'can not use the same server');
+					return false;
+				}
+				if(backupServerCombo.combobox('getValue')[0] == "---"){
+					backupServerCombo.combobox('setValue', 'none');
+					
+					
+				}
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "group_name"},
+				{name: "server_type"},
+				{name: "main_server"},
+				{name: "backup_server"},
+				{name: "recovery_time"},
+				{name: "note"},
+				{name: "entry_id"},
+				{name: "reference"}
+			]			
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.GROUP_NAME,
+				dataIndex: "group_name"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.AUTH_TYPE,
+				dataIndex: "server_type"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.COMMENTS,
+				dataIndex: "note"
+			},
+			{
+				xtype: "settings"
+			}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+    var authGridEditor = $(authGrid.grid("getEditor"));
+
+	authGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			authNameInput.textbox('removeReadonly');
+		}else{
+			authNameInput.textbox('setReadonly');
+		}
+	});
+	
+	var helper = new $.su.Help({
+		container: "div#sslvpn-auth-help",
+		content: ["SSLVPN_AUTH_SERVER_INTRO", "SSLVPN_AUTH_SERVER_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

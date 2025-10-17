@@ -1,0 +1,91 @@
+--- a/arch/arm64/kernel/process.c	2021-04-12 02:51:54.000000000 -0400
++++ b/arch/arm64/kernel/process.c	2021-09-01 03:09:47.930397905 -0400
+@@ -57,6 +57,8 @@
+ #include <asm/mmu_context.h>
+ #include <asm/processor.h>
+ #include <asm/stacktrace.h>
++#include <linux/gpio.h>
++
+ 
+ #ifdef CONFIG_CC_STACKPROTECTOR
+ #include <linux/stackprotector.h>
+@@ -133,7 +135,8 @@
+ 	if (pm_power_off)
+ 		pm_power_off();
+ }
+-
++#define WATCH_DOG_EN (75)
++#define WATCH_DOG (79)
+ /*
+  * Restart requires that the secondary CPUs stop performing any activity
+  * while the primary CPU resets the system. Systems with multiple CPUs must
+@@ -145,7 +148,9 @@
+  */
+ void machine_restart(char *cmd)
+ {
++	int rv = 0;
+ 	/* Disable interrupts first */
++
+ 	local_irq_disable();
+ 	smp_send_stop();
+ 
+@@ -157,6 +162,43 @@
+ 		efi_reboot(reboot_mode, NULL);
+ 
+ 	/* Now call the architecture specific reboot code. */
++
++	rv = gpio_is_valid(WATCH_DOG_EN);
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++	rv = gpio_request(WATCH_DOG_EN,"wdt_en");
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++	rv = gpio_direction_output(WATCH_DOG_EN,1);
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++
++	gpio_set_value(WATCH_DOG_EN,0);
++
++	rv = gpio_is_valid(WATCH_DOG);
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++	rv = gpio_request(WATCH_DOG,"wdt");
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++	rv = gpio_direction_output(WATCH_DOG,1);
++	if(rv)
++	{
++		printk(KERN_ERR "%s %d,rv %d\n",__func__,__LINE__,rv);
++	}
++
++	gpio_set_value(WATCH_DOG,0);
++	return;
+ 	if (arm_pm_restart)
+ 		arm_pm_restart(reboot_mode, cmd);
+ 	else
+--- a/kernel/reboot.c	2021-04-12 02:51:59.000000000 -0400
++++ b/kernel/reboot.c	2021-09-07 03:43:30.646635852 -0400
+@@ -213,9 +213,13 @@
+  */
+ void kernel_restart(char *cmd)
+ {
++	printk(KERN_DEBUG "%s %d\n",__func__,__LINE__);
+ 	kernel_restart_prepare(cmd);
++	printk(KERN_DEBUG "%s %d\n",__func__,__LINE__);
+ 	migrate_to_reboot_cpu();
++	printk(KERN_DEBUG "%s %d\n",__func__,__LINE__);
+ 	syscore_shutdown();
++	printk(KERN_DEBUG "%s %d\n",__func__,__LINE__);
+ 	if (!cmd)
+ 		pr_emerg("Restarting system\n");
+ 	else

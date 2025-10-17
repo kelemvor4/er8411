@@ -1,0 +1,102 @@
+menu "Configuration"
+	depends on PACKAGE_dpdk
+
+config DPDK_ARCH_SUPPORTS
+	bool "Arch supports for dpdk."
+	default y if (i386 && !x86_i386 && !x86_i486 \
+			&& !x86_i586 && !x86_x1000)
+	default y if x86_64
+	default y if ARM_CPU_ARMV7A
+	default y if aarch64 || aarch64_be || arm64
+
+config DPDK
+	bool "dpdk"
+	depends on DPDK_ARCH_SUPPORTS
+	depends on USE_GLIBC
+	help
+	  DPDK is a set of libraries and drivers for fast packet
+	  processing. It was designed to run on any processors,
+	  however, Intel x86 has been the first CPU to be
+	  supported. Ports for other CPUs like IBM Power 8 and ARM are
+	  under progress. It runs mostly in Linux userland. A FreeBSD
+	  port is now available for a subset of DPDK features.
+
+	  Notes:
+	  * To build the included Linux Kernel drivers, it is
+	    necessary to enable CONFIG_PCI_MSI, CONFIG_UIO.
+	  * To build the PCAP PMD properly, you need to enable the
+	    libpcap manually.
+	  * You may need to install the python2 interpreter if you
+	    want to use scripts dpdk_nic_bind.py and cpu_layout.py
+
+	  http://www.dpdk.org/
+
+if DPDK
+
+config DPDK_PLATFORM_OCTEONTX2
+	bool "OcteonTX2"
+	help
+	  For OcteonTX2 SoC family.
+
+config DPDK_PLATFORM_OCTEONTX
+	bool "Octeon TX1"
+	help
+	  Octeon TX1 SoC family.
+
+config DPDK_NO_LIBPCAP
+	bool "pcap-lib do not use"
+	help
+	  Force don't use pcap library
+
+config DPDK_OPENSSL
+	bool "Openssl PMD Driver"
+	help
+	  Support Openssl PMD Driver.
+
+config DPDK_IP_FRAG_MAX
+	int "Maximum number of fragments per packet"
+	default 16
+	help
+	  Maximum number of fragments per packet.
+
+config DPDK_CONFIG
+	string "Configuration"
+	default "arm64-armada-linuxapp-gcc" \
+		if PACKAGE_musdk
+	default "arm64-octeontx2-linuxapp-gcc" \
+		if DPDK_PLATFORM_OCTEONTX2
+	default "arm64-thunderx-linuxapp-gcc" \
+		if DPDK_PLATFORM_OCTEONTX
+	default "i686-native-linuxapp-gcc" \
+		if x86_i686
+	default "x86_64-native-linuxapp-gcc" \
+		if x86_64
+	default "arm-armv7a-linuxapp-gcc" \
+		if ARM_CPU_ARMV7A
+	default "arm64-armv8a-linuxapp-gcc" \
+		if aarch64 || aarch64_be
+
+config DPDK_SHARED_LIB
+	bool "Enable DPDK shared library"
+	default n
+	help
+	  Compile DPDK as shared library so other packages can link to it;
+	  e.g. ODP over DPDK combination.
+
+config DPDK_ENABLE_FPIC
+	bool
+	default n
+	prompt "Enable -fPIC for dpdk static library"
+	help
+	  "Pass CPU_CFLAGS=-fPIC in dpdk make command"
+
+config DPDK_REDUCED_FOOTPRINT
+	bool
+	default n
+	prompt "Use smaller applications and examples set"
+	help
+	  "Use smaller applications and examples set on target file system"
+
+endif # DPDK
+
+endmenu

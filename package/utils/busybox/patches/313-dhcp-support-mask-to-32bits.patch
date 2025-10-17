@@ -1,0 +1,13 @@
+--- a/networking/udhcp/dhcpc.c	2021-10-30 14:44:21.023587800 +0800
++++ b/networking/udhcp/dhcpc.c	2021-10-31 20:35:28.287283945 +0800
+@@ -290,8 +290,8 @@ static int check_ip_available_v2(uint32_
+ 		return -1;
+ 	}
+ 
+-	if (((requested_ip & requested_mask) == requested_ip)
+-	   || ((requested_ip & ~requested_mask) == ~requested_mask)) {
++	if (requested_mask < 0xFFFFFFFE && (((requested_ip & requested_mask) == requested_ip)
++	   || ((requested_ip & ~requested_mask) == ~requested_mask))) {
+ 		return -1;
+ 	}
+ 

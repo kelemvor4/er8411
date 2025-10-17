@@ -1,0 +1,69 @@
+{
+	"show":
+	{
+		"___help":"Display system information",
+		"system-info":
+		{
+			"___help":"Display system information",
+			"___priv":2,
+			"___mode":1
+		},
+	},
+	"ping":
+	{
+		"___help":"Ping ip address",
+		"___priv":2,
+		"___mode":2,
+		"___para":[
+			["addr","",1,5,"","ipv4 address,ex:192.168.0.1"]
+		]
+	},
+	"tracert":
+	{
+		"___help":"traceroute ip address",
+		"___priv":2,
+		"___mode":2,
+		"___para":[
+			["addr","",1,5,"","ipv4 address,ex:192.168.0.1"]
+		]
+	},
+	
+	"sys":
+	{
+		"uppgrade":
+		{
+			"___help":"upgrade firmware",
+			"___priv":2,
+			"___mode":2,
+			"___para":[
+				["firmwarename","",1,2,"","firmwarename"],
+				["addr","",1,5,"","ipv4 address,ex:192.168.0.1"]
+			]
+		},
+		"export":
+		{
+			"config":
+			{
+				"___help":"export config",
+				"___priv":2,
+				"___mode":2,
+				"___para":[
+				["addr","",1,5,"","ipv4 address,ex:192.168.0.1"]
+				]
+			},
+		},
+		"import":
+		{
+			"config":
+			{
+				"___help":"import config",
+				"___priv":2,
+				"___mode":2,
+				"___para":[
+				["firmwarename","",1,2,"","firmwarename"],
+				["addr","",1,5,"","ipv4 address,ex:192.168.0.1"]
+				]
+			},
+		},
+	},
+}

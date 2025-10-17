@@ -1,0 +1,22 @@
+--- a/drivers/net/mvpp2/mrvl_ethdev.c	2022-02-09 23:01:11.758711763 -0500
++++ b/drivers/net/mvpp2/mrvl_ethdev.c	2022-02-10 00:07:56.411737591 -0500
+@@ -2728,6 +2728,13 @@
+ 			pp2_bpool_put_buff(hif, bpool, &binf);
+ 			mrvl_port_bpool_size
+ 				[bpool->pp2_id][bpool->id][core_id]++;
++
++			MRVL_LOG(DEBUG, "[%d]DROP MAC status:%u", q->port_id, status);
++			if (RTE_LOG_DEBUG <=  rte_log_get_global_level() &&
++				(int)RTE_LOG_DEBUG <= rte_log_get_level(mrvl_logtype)) {
++				rte_hexdump(stdout, NULL, &descs[i], sizeof(struct pp2_ppio_desc));
++			}
++	
+ 			q->drop_mac++;
+ 			continue;
+ 		}
+@@ -3440,4 +3447,5 @@
+ 	mrvl_logtype = rte_log_register("pmd.net.mvpp2");
+ 	if (mrvl_logtype >= 0)
+ 		rte_log_set_level(mrvl_logtype, RTE_LOG_NOTICE);
++	printf("mrvl_logtype=%u\n", mrvl_logtype);
+ }

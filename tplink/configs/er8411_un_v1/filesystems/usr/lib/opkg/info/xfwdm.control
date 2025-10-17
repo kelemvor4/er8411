@@ -1,0 +1,8 @@
+Package: xfwdm
+Version: 0.1-1
+Depends: libc
+Source: package/tplink/xfwdm
+Section: base
+Architecture: cn913x
+Installed-Size: 2924
+Description:  xfwdm for TP-Link

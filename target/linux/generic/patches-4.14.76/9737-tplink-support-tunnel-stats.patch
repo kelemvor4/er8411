@@ -1,0 +1,103 @@
+diff -Nuar a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c
+--- a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-03-30 09:20:30.124882100 +0800
++++ b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2022-04-01 17:54:45.835025942 +0800
+@@ -7699,6 +7699,22 @@
+ 	return 0;
+ }
+ 
++void mvpp2_add_all_stats(struct net_device *dev, u_int64_t rx, u_int64_t tx, u_int64_t rx_packets,
++								u_int64_t tx_packets, u_int64_t drop_packets)
++{
++	if(dev->netdev_ops->ndo_open == mvpp2_open)
++	{
++		struct mvpp2_port *port = netdev_priv(dev);
++		struct mvpp2_pcpu_stats *stats = this_cpu_ptr(port->stats);
++		u64_stats_update_begin(&stats->syncp);
++		stats->rx_bytes += rx;
++		stats->tx_bytes += tx;
++		stats->rx_packets += rx_packets;
++		stats->tx_packets += tx_packets;
++		u64_stats_update_end(&stats->syncp);
++	}
++}
++
+ static const struct of_device_id mvpp2_match[] = {
+ 	{
+ 		.compatible = "marvell,armada-375-pp2",
+@@ -7728,6 +7744,8 @@
+ 	},
+ };
+ 
++EXPORT_SYMBOL(mvpp2_add_all_stats);
++
+ module_platform_driver(mvpp2_driver);
+ 
+ MODULE_DESCRIPTION("Marvell PPv2 Ethernet Driver - www.marvell.com");
+diff -Nuar a/drivers/net/ppp/ppp_generic.c b/drivers/net/ppp/ppp_generic.c
+--- a/drivers/net/ppp/ppp_generic.c	2022-03-30 09:20:30.115882200 +0800
++++ b/drivers/net/ppp/ppp_generic.c	2022-04-01 16:21:25.385361812 +0800
+@@ -2733,6 +2733,21 @@
+ 	}
+ }
+ 
++void ppp_dev_add_all_stats(struct net_device *dev, u_int64_t rx, u_int64_t tx, u_int64_t rx_packets,
++								u_int64_t tx_packets, u_int64_t drop_packets)
++{
++	struct ppp *ppp = netdev_priv(dev);
++	ppp_recv_lock(ppp);
++	ppp->stats64.rx_packets += rx_packets;
++	ppp->stats64.rx_bytes += rx;
++	ppp_recv_unlock(ppp);
++
++	ppp_xmit_lock(ppp);
++	ppp->stats64.tx_packets += tx_packets;
++	ppp->stats64.tx_bytes += tx;
++	ppp_xmit_unlock(ppp);
++}
++
+ int ppp_dev_unencrypted_index(struct ppp_channel *chan)
+ {
+ 	struct channel *pch = chan->ppp;
+@@ -3467,6 +3482,7 @@
+ EXPORT_SYMBOL(ppp_dev_index);
+ EXPORT_SYMBOL(ppp_dev_unencrypted_index);
+ EXPORT_SYMBOL(ppp_dev_add_stats);
++EXPORT_SYMBOL(ppp_dev_add_all_stats);
+ EXPORT_SYMBOL(ppp_input);
+ EXPORT_SYMBOL(ppp_input_error);
+ EXPORT_SYMBOL(ppp_output_wakeup);
+diff -Nuar a/net/8021q/vlan_dev.c b/net/8021q/vlan_dev.c
+--- a/net/8021q/vlan_dev.c	2022-03-30 09:20:29.744889600 +0800
++++ b/net/8021q/vlan_dev.c	2022-04-01 16:20:57.402756729 +0800
+@@ -710,6 +710,24 @@
+ 	return 0;
+ }
+ 
++void vlan_dev_add_all_stats(struct net_device *dev, u_int64_t rx, u_int64_t tx, u_int64_t rx_packets,
++								u_int64_t tx_packets, u_int64_t drop_packets)
++{
++	struct vlan_dev_priv *vlan = vlan_dev_priv(dev);
++	if(vlan != NULL)
++	{
++		struct vlan_pcpu_stats *stats;
++		stats = this_cpu_ptr(vlan->vlan_pcpu_stats);
++		u64_stats_update_begin(&stats->syncp);
++		stats->rx_bytes += rx;
++		stats->tx_bytes += tx;
++		stats->rx_packets += rx_packets;
++		stats->tx_packets += tx_packets;
++		stats->rx_errors += drop_packets;
++		u64_stats_update_end(&stats->syncp);
++	}
++}
++
+ static void vlan_dev_get_stats64(struct net_device *dev,
+ 				 struct rtnl_link_stats64 *stats)
+ {
+@@ -861,3 +879,6 @@
+ 
+ 	eth_zero_addr(dev->broadcast);
+ }
++
++EXPORT_SYMBOL(vlan_dev_add_all_stats);
++

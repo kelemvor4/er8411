@@ -1,0 +1,9 @@
+{
+	"id" : 1,
+	"result" : {
+		"enable" : "on",
+		"host_mac" : "14-CF-92-F9-DF-A5",
+		"filter_mode" : "black"
+	},
+	"error_code" : "0"
+}

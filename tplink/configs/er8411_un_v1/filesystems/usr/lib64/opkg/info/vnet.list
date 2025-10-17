@@ -1,0 +1,16 @@
+/etc/hotplug.d/iface/02-vnet.sh
+/lib/vnet/vnet_zone_api.sh
+/usr/sbin/anete
+/lib/vnet/vnet_core.sh
+/etc/hotplug.d/iface/99-vnet.sh
+/etc/hotplug.d/vnet/00-vnet.sh
+/etc/init.d/vnet
+/usr/sbin/snete
+/lib/vnet/vnet_init.sh
+/usr/sbin/dnetb
+/usr/sbin/dnete
+/etc/config/vnetwork
+/lib/vnet/vnet.sh
+/usr/sbin/vnetb
+/usr/sbin/vnete
+/lib/vnet/vnet_zone_init.sh

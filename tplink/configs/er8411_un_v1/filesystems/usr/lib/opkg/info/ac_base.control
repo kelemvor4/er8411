@@ -1,0 +1,8 @@
+Package: ac_base
+Version: 1
+Depends: libc, uci
+Source: package/tplink/ac_base
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 163
+Description:  UAC basic libaray

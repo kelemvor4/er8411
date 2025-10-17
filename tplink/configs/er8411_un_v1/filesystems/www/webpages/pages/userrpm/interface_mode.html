@@ -1,0 +1,880 @@
+<!DOCTYPE html
+    PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <style type="text/css">
+        #slide-lights {
+            border: 1px solid #d5d6d5;
+            padding: 10px 20px;
+            width: 420px;
+            margin-bottom: 15px;
+            margin-left: 160px;
+        }
+
+        #slide-lights table {
+            width: 100%;
+        }
+
+        #slide-lights td {
+            vertical-align: middle;
+            width: 3em;
+        }
+
+        #tmp-lights {
+            padding: 0 20px auto 20px;
+            width: 420px;
+            margin-bottom: 15px;
+            margin-left: 160px;
+        }
+
+        .tmp-text {
+            padding-left: 5px;
+        }
+
+        #not_select_tip_text {
+            margin: 0 20px;
+            text-align: left;
+        }
+
+        #max_select_tip_text {
+            margin: 0 20px;
+            text-align: left;
+        }
+
+        .light-icon,
+        .light-description {
+            display: inline-block;
+        }
+
+        #mode-form-wan>div.container.widget-container.checkbox-group-container>div.widget-wrap-outer.checkbox-group-wrap-outer {
+            width: calc(100% - 170px);
+            max-width: initial;
+        }
+
+        div.checkbox-group-container ul.checkbox-group-list-wrap {
+            width: 24%;
+        }
+
+        .load-balancing-content {
+            min-height: 150px;
+        }
+
+        #link_backup_conflict_text {
+            max-width: 500px;
+        }
+    </style>
+    <title>Interface Mode</title>
+</head>
+
+<body>
+    <div class="func-container">
+        <div id="ifmode-setting">
+            <form id="mode-form-wan">
+                <input id="mode-wan-count" name="wanmode" type=hidden />
+                <input id="mode-wan-numbers" name="wan_numbers" />
+                <div id="slide-lights">
+                    <table>
+                        <tbody>
+                            <tr class="desc-row"></tr>
+                            <tr class="icon-row"></tr>
+                            <tr class="num-row"></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="tmp-lights" style="width:600px">
+                    <div style="display:inline-block">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding-right: 40px">
+                                    <span class="tmp-note-text"></span>
+                                </td>
+                                <td style="padding-right: 20px">
+                                    <span class="light-icon light-disable"></span>
+                                    <span class="tmp-text tmp-disable-text"></span>
+                                </td>
+                                <td style="padding-right: 20px">
+                                    <span class="light-icon light-wan"></span>
+                                    <span class="tmp-text tmp-wan-text"></span>
+                                </td>
+                                <td style="padding-right: 20px">
+                                    <span class="light-icon light-lan"></span>
+                                    <span class="tmp-text tmp-lan-text"></span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <input id="interface-mode-submit" />
+            </form>
+        </div>
+        <hr />
+        <div class="notice">
+            <h6 id="notice"></h6>
+            <ul>
+                <li id="caution"></li>
+            </ul>
+        </div>
+
+        <div id="confirm-msg">
+            <h4 class="title">
+                <span class="icon"></span>
+                <span class="text" id="confirm-msg-text"></span>
+            </h4>
+        </div>
+
+        <div id="mode-reboot-msg" class="reboot-loading-msg">
+            <input id="mode-progress-bar" type="text" />
+        </div>
+
+        <div id="not_select_tip_msg" class="">
+            <p id="not_select_tip_text"></p>
+        </div>
+
+        <div id="max_select_tip_msg" class="">
+            <p id="max_select_tip_text"></p>
+        </div>
+        <div id="wan-mode-help"></div>
+
+        <div id="load_balancing_msg">
+            <div class="load-balancing-content">
+                <input id="load_balancing_type" name="loadBalance" type="text" />
+
+                <input id="load_balancing_primary_wan" name="primaryWan" type="text" />
+
+                <div id="load_balancing_bandwidth"></div>
+            </div>
+        </div>
+
+        <div id="link_backup_conflict_msg">
+            <p id="link_backup_conflict_text"></p>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+
+        //<![CDATA[
+        try {
+            $
+        } catch (e) {
+            location.href = "/";
+        };
+        $(document).ready(function (e) {
+            var URL_LINE_BACKUP_LIST = $.su.url("/admin/balance?form=line_backup");
+
+            var linkBackupStack = {};
+
+            var usbInputValue = false;
+
+            var selectedWanIndex = [];  //已选中WAN口的index集合，为搜寻bandwidth所有input框准备
+
+            //为primary wan准备的函数：获取当前选中的所有端口（除USB）的index值列表，转换成combobox下拉项
+            function getItemByIndex(param) {
+                for (var i = 0; i < gdata.wan_names.length; i++) {
+                    if (param == gdata.wan_names[i].index) {
+                        // selectedWanIndex.push(param);
+                        return { name: gdata.wan_names[i].name, value: param };
+                    }
+                }
+                return false;
+            }
+
+            //根据WAN口index，获取对应的WAN口name
+            function getNameByIndex(param) {
+                for (var i = 0; i < gdata.wan_names.length; i++) {
+                    if (param == gdata.wan_names[i].index) {
+                        return gdata.wan_names[i].name;
+                    }
+                }
+                return false;
+            }
+
+            function getLoadBalanceSubmitData() {
+                var dataObj = {};
+                var result = {};
+                if (loadBalancingType.radio('getValue') == 'backup') {
+                    result = {
+                        loadBalance: loadBalancingType.radio('getValue'),
+                        backupWan: usbInputValue,
+                        primaryWan: primaryWanCombo.combobox('getValue'),
+                        bandwidth: []
+                    }
+                } else {
+                    var bandwidthVal = [];
+                    for (var i = 0; i < selectedWanIndex.length; i++) {
+                        if ($('#bandwidth_input_wan_' + selectedWanIndex[i]).textbox('validate') != true) {
+                            return false;
+                        } else {
+                            bandwidthVal.push({ wan_id: selectedWanIndex[i], value: $('#bandwidth_input_wan_' + selectedWanIndex[i]).textbox('getValue') });
+                        }
+                    }
+                    result = {
+                        loadBalance: loadBalancingType.radio('getValue'),
+                        primaryWan: [],
+                        bandwidth: bandwidthVal
+                    }
+                }
+                return result;
+            }
+
+            //targetObj: linkBackupStack
+            //return wan NAME for conflict display
+            function ifContainElem(targetObj, list) {
+                var result = [];
+                for (var i = 0; i < list.length; i++) {
+                    if (targetObj[list[i]] == true) {
+                        result.push(getNameByIndex(list[i]));
+                    }
+                }
+                return result;
+            }
+
+            function submitWanData(obj) {
+                var params = {
+                    "params": {
+                        "wanmode": document.getElementById('mode-wan-count').value,
+                        "wan_numbers": $wanCount.checkbox('getValue1')
+                    }
+                };
+
+                if (obj != undefined) $.extend(params, obj);
+                proxy.write(params, function (data) {
+                    $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.REBOOT);//"系统正在重启，请稍候");
+                    timeout = setTimeout(function () {
+                        rebootInterval = setInterval(function () {
+                            $.ajax({
+                                url: "./login.html",
+                                async: true,
+                                dataType: "html",
+
+                                success: function (data) {
+                                    isRebootFinish = true;
+                                },
+                                error: function () {
+                                    isRebootFinish = false;
+                                }
+                            });
+
+                            if (isRebootFinish) {
+                                clearInterval(rebootInterval);
+                                location.href = "./login.html";
+                            }
+                        }, 1000);
+                    }, 70 * 1000);
+                }, function (error) {
+                    $rebootMsg.msg('close');
+                    $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                    $waitingBar.waitingbar('stop');
+                }, function (fail) {
+                    $rebootMsg.msg('close');
+                    $waitingBar.waitingbar('stop');
+                    $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                });
+            }
+
+            var line_backup_Proxy = new $.su.Proxy({
+                url: URL_LINE_BACKUP_LIST,
+            });
+
+            line_backup_Proxy.read({}, function (data) {
+                for (var i = 0; i < data.length; i++) {
+                    if (data[i].slave_iface != '') linkBackupStack[data[i].slave_iface.slice(3)] = true;
+                    if (data[i].master_iface.length > 0) {
+                        for (var m = 0; m < data[i].master_iface.length; m++) {
+                            linkBackupStack[data[i].master_iface[m].slice(3)] = true;
+                        }
+                    }
+                }
+            });
+
+            /* load balancing msg ***********************************************************/
+
+            var loadBalancingMsg = $("div#load_balancing_msg").msg({
+                type: "confirm",
+                cls: 'load-balancing-msg',
+                closeBtn: false,
+                title: $.su.CHAR.INTERFACE_MODE.USB_LOAD_BALANCING,
+                yesText: $.su.CHAR.OPERATION.SAVE,
+                noText: $.su.CHAR.OPERATION.CANCEL,
+                okHandler: function (e) {
+                    if (loadBalancingType.radio('getValue') == 'backup' && ifContainElem(linkBackupStack, primaryWanCombo.combobox('getValue')).length > 0) {
+                        var str = ifContainElem(linkBackupStack, primaryWanCombo.combobox('getValue')).concat(', ');
+                        str = str.slice(0, str.length - 1)
+                        $('#link_backup_conflict_text').html($.su.CHAR.INTERFACE_MODE.PRIMARY_WAN_CONFLICT.replaceAll('%wan%', str));
+                        loadBalancingMsg.msg('close');
+                        loadBalancingConflictMsg.msg('show');
+                        return;
+                    }
+                    if (loadBalancingType.radio('getValue') == 'backup') {
+                        if (!primaryWanCombo.combobox('validate')) {
+                            return false;
+                        }
+                        $rebootMsg.msg('show');
+                        $waitingBar.waitingbar('run');
+                        submitWanData(getLoadBalanceSubmitData());
+                    } else {
+                        if (getLoadBalanceSubmitData() == false) return false;
+                        $rebootMsg.msg('show');
+                        $waitingBar.waitingbar('run');
+                        submitWanData(getLoadBalanceSubmitData());
+                    }
+
+                },
+                cancelHandler: function () {
+
+                }
+            });
+
+            var loadBalancingType = $("#load_balancing_type").radio({
+                fieldLabel: $.su.CHAR.INTERFACE_MODE.LOAD_BALANCING,
+                columns: 2,
+                items: [
+                    { boxlabel: $.su.CHAR.INTERFACE_MODE.LINK_BACKUP, name: 'loadBalance', inputValue: 'backup' },
+                    { boxlabel: $.su.CHAR.INTERFACE_MODE.BANDWIDTH_BALANCE, name: 'loadBalance', inputValue: 'bandwidth' }
+                ],
+                tips: '',
+                tipsCls: 'xl'
+            }).on('ev_change', function (e, oldVal, newVal) {
+                if (newVal == 'backup') {
+                    loadBalancingType.radio('setTips', '');
+                    primaryWanCombo.combobox('show');
+                    $('#load_balancing_bandwidth').hide();
+                } else {
+                    loadBalancingType.radio('setTips', $.su.CHAR.INTERFACE_MODE.BANDWIDTH_WARN);
+                    $('#load_balancing_bandwidth').show();
+                    primaryWanCombo.combobox('hide');
+                }
+            });
+
+            var primaryWanCombo = $('input#load_balancing_primary_wan').combobox({
+                fieldLabel: $.su.CHAR.INTERFACE_MODE.PRIMARY_WAN,
+                multiSelect: true,
+                // labelCls: "l",
+                inputCls: 'xl',
+                allowBlank: false,
+                items: []
+            });
+
+            var loadBalancingConflictMsg = $("div#link_backup_conflict_msg").msg({
+                type: "confirm",
+                cls: 'load-balancing-msg',
+                closeBtn: false,
+                title: $.su.CHAR.INTERFACE_MODE.USB_LOAD_BALANCING,
+                yesText: $.su.CHAR.OPERATION.SAVE,
+                noText: $.su.CHAR.OPERATION.CANCEL,
+                okHandler: function (e) {
+                    $rebootMsg.msg('show');
+                    $waitingBar.waitingbar('run');
+                    submitWanData(getLoadBalanceSubmitData());
+                },
+                cancelHandler: function () {
+                }
+            });
+
+            var gdata = {
+                "wan_names": [
+                    { "index": "1", "type": "0", "name": "WAN" },
+                    { "index": "2", "type": "1", "name": "WAN/LAN" },
+                    { "index": "3", "type": "2", "name": "LAN" },
+                    { "index": "4", "type": "2", "name": "LAN" },
+                    { "index": "5", "type": "2", "name": "LAN" },
+                ],
+                "wan_numbers": ["1"],
+                "wanmode": 1,
+                "wanmax": 2,
+                "wanjump": 0
+            };
+            var URL_FORM = $.su.url('/admin/interface_wan?form=wanmode');
+
+            var wan_mode_proxy = new $.su.Proxy({
+                url: URL_FORM,
+                async: false
+            });
+            var wan_nums = []
+            function initWanNums() {
+                wan_mode_proxy.read({}, function (data) {
+                    if (data.wan_names && data.wan_names.length > 0) {
+                        wan_nums = data.wan_names.map(function (item) {
+                            return item.index
+                        })
+                    }
+                }, function (err) {
+                })
+            }
+
+            function refreshLight(wan_numbers) {
+                var $desc_row = $('#ifmode-setting .desc-row');
+                var $icon_row = $('#ifmode-setting .icon-row');
+                var $num_row = $('#ifmode-setting .num-row');
+                $desc_row.empty();
+                $icon_row.empty();
+                $num_row.empty();
+
+                var i = 0, j = 0;
+                var total = 12;
+                var r_wan_numbers = [];
+                var disable_start_index = -1;
+                $('#ifmode-setting #slide-lights').show();
+                $("h6#notice").html($.su.CHAR.INTERFACE_MODE.NOTE);
+                $("li#caution").html($.su.CHAR.INTERFACE_MODE.CAUTION);
+                document.getElementById("slide-lights").style.width = "" + 50 * gdata.wan_names.length + "px";
+
+                if (wan_nums.length <= 0) {
+                    initWanNums()
+                }
+                for (i = 0; i < total; i++) {
+                    const wan_num = (wan_nums[i] && wan_nums[i] != 12) ? wan_nums[i] : ''
+                    $desc_row.append('<td><div class="light-description"></div></td>');
+                    $icon_row.append('<td><div class="light-icon"></div></td>');
+                    var wan_num_str = i > 0 ? wan_num : $.su.CHAR.INTERFACE_MODE.LTE;
+                    $num_row.append('<td><div>' + wan_num_str + '</div></td>');
+
+                    var $icons = $('#ifmode-setting .light-icon');
+                    var $descriptions = $('#ifmode-setting .light-description');
+
+                    if (i >= gdata.wan_names.length) {
+                        $icons.eq(i).hide();
+                        continue;
+                    }
+                    is_wan = false;
+                    for (j = 0; j < wan_numbers.length; j++) {
+                        if (wan_numbers[j] == gdata.wan_names[i].index) {
+                            is_wan = true;
+                        }
+                    }
+                    switch (gdata.wan_names[i].type) {
+                        case '0':
+                        case '3':
+                            name = is_wan ? "WAN" : "";
+                            light = is_wan ? 0 : 2;
+                            break;
+                        case '1':
+                            name = is_wan ? "WAN" : "LAN";
+                            light = is_wan ? 0 : 1;
+                            break;
+                        case '2':
+                            name = "LAN";
+                            light = 1;
+                            break;
+                        case '4':
+                            name = "WAN";
+                            light = is_wan ? 0 : 2;
+                            break;
+                        default:
+                            name = "";
+                            light = 2;
+                            break;
+                    }
+
+                    switch (light) {
+                        case 0:
+                            $icons.eq(i).addClass('light-wan');
+                            $descriptions.eq(i).text(name);
+                            break;
+                        case 1:
+                            $icons.eq(i).addClass('light-lan');
+                            $descriptions.eq(i).text(name);
+                            break;
+                        default:
+                            $icons.eq(i).addClass('light-disable');
+                            $descriptions.eq(i).text(name);
+                            break;
+                    }
+
+                    if ((light > 0) && (disable_start_index < 0)
+                        && (gdata.wan_names[i].type == '1')) {
+                        disable_start_index = i + 1;
+                    }
+
+                    if (gdata.wanjump && gdata.wanjump == 1) {
+                        /* 支持WAN/LAN跳跃勾选 */
+                        $wanCount.checkbox('enableItem', [gdata.wan_names[i].index]);
+                        if (is_wan) {
+                            r_wan_numbers.push(gdata.wan_names[i].index);
+                        }
+                    }
+                    else {
+                        /* 不支持WAN/LAN跳跃勾选 */
+                        if (disable_start_index >= 0 && i >= disable_start_index) {
+                            $wanCount.checkbox('disableItem', [gdata.wan_names[i].index]);
+                        } else {
+                            $wanCount.checkbox('enableItem', [gdata.wan_names[i].index]);
+                            if (is_wan) {
+                                r_wan_numbers.push(gdata.wan_names[i].index);
+                            }
+                        }
+                    }
+                }
+
+                $('#tmp-lights .tmp-note-text').text($.su.CHAR.INTERFACE_MODE.NOTE);
+                $('#tmp-lights .tmp-disable-text').text($.su.CHAR.INTERFACE_MODE.AVAILABLE);
+                $('#tmp-lights .tmp-wan-text').text($.su.CHAR.INTERFACE_MODE.WAN_CONNECTION);
+                $('#tmp-lights .tmp-lan-text').text($.su.CHAR.INTERFACE_MODE.LAN_CONNECTION);
+
+                if (r_wan_numbers.sort().toString() != wan_numbers.sort().toString()) {
+                    $wanCount.checkbox('setValue', r_wan_numbers);
+                }
+            }
+
+
+            $("#ifmode-setting").panel({
+                title: $.su.CHAR.INTERFACE_MODE.INTERFACE_SETTING,//'接口模式设置',
+                collapsible: false
+            });
+
+            var wanCountItems;
+            var $wanCount;
+            var max_rate;
+
+            var proxy = new $.su.Proxy({
+                url: URL_FORM
+            });
+
+            $form = $("#mode-form-wan").form({
+                proxy: proxy,
+                showPrompt: false,
+                fields: [
+                ],
+                submitBtn: false
+            }).on("ev_loadData", function (e, data) {
+                gdata = data;
+                if (data && data.wan_names && !$wanCount) {
+                    var sfp = false;
+                    wanCountItems = [];
+                    var primaryWanComboList = [];
+                    for (i = 0; i < data.wan_names.length; i++) {
+                        if (data.wan_names[i].type != "2") {
+                            wanCountItems.push({
+                                boxlabel: data.wan_names[i].name, inputValue: data.wan_names[i].index
+                            })
+                        }
+                        if (data.wan_names[i].type == '4') {
+                            usbInputValue = data.wan_names[i].index;
+                        }
+                        if (data.wan_names[i].name.indexOf('SFP') >= 0) {
+                            sfp = true;
+                        }
+                    }
+
+                    $wanCount = $('#mode-wan-numbers').checkbox({
+                        fieldLabel: $.su.CHAR.INTERFACE_MODE.WAN_MODE,//'WAN模式',
+                        columns: 13,	/* wan_max+1, +1是因为WAN Mode本身也要占用1个Column */
+                        items: wanCountItems
+                    }).on('ev_change', function (e, oldValue, newValue) {
+                        limitWanNums();
+
+                        var wan_nums = $wanCount.checkbox('getValue1');
+                        if (wan_nums) {
+                            refreshLight(wan_nums);
+                        }
+                    });
+                    /*var helper = new $.su.Help({
+                        container: "div#wan-mode-help",
+                        content: ["INTERFACE_MODE"+(sfp?"_SFP":"_NOSFP")]
+                    });*/
+
+                    loadBalancingType.radio('setValue', 'backup');
+                }
+                if (data && data.wan_numbers) {
+                    $.su.wanCount = data.wanmode;
+                    $wanCount.checkbox('setValue', data.wan_numbers)
+                }
+                if (data && data.rate) {
+                    max_rate = data.rate;
+                }
+            });
+
+            var timeout = 0;
+            var rebootInterval = 0;
+            var isRebootFinish = false;
+
+            var $confirmMsg = $("div#confirm-msg").msg({
+                type: "confirm",
+                cls: 'reboot-confirm-size',
+                closeBtn: false,
+                okHandler: function (e) {
+                    $rebootMsg.msg('show');
+                    $waitingBar.waitingbar('run');
+                    proxy.write({ "params": { "wanmode": document.getElementById('mode-wan-count').value, "wan_numbers": $wanCount.checkbox('getValue1') } }, function (data) {
+                        $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.REBOOT);//"系统正在重启，请稍候");
+                        timeout = setTimeout(function () {
+                            rebootInterval = setInterval(function () {
+                                $.ajax({
+                                    url: "./login.html",
+                                    async: true,
+                                    dataType: "html",
+
+                                    success: function (data) {
+                                        isRebootFinish = true;
+                                    },
+                                    error: function () {
+                                        isRebootFinish = false;
+                                    }
+                                });
+
+                                if (isRebootFinish) {
+                                    clearInterval(rebootInterval);
+                                    location.href = "./login.html";
+                                }
+                            }, 1000);
+                        }, 70 * 1000);
+                    }, function (error) {
+                        $confirmMsg.msg('hide');
+                        $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                        $rebootMsg.msg('show');
+                        $waitingBar.waitingbar('run');
+                        proxy.write({ "params": { "wanmode": document.getElementById('mode-wan-count').value, "wan_numbers": $wanCount.checkbox('getValue1') } }, function (data) {
+                            $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.REBOOT);//"系统正在重启，请稍候");
+                            timeout = setTimeout(function () {
+                                rebootInterval = setInterval(function () {
+                                    $.ajax({
+                                        url: "./login.html",
+                                        async: true,
+                                        dataType: "html",
+
+                                        success: function (data) {
+                                            isRebootFinish = true;
+                                        },
+                                        error: function () {
+                                            isRebootFinish = false;
+                                        }
+                                    });
+
+                                    if (isRebootFinish) {
+                                        clearInterval(rebootInterval);
+                                        location.href = "./login.html";
+                                    }
+                                }, 1000);
+                            }, 70 * 1000);
+                        })
+                    }, function (fail) {
+                        $confirmMsg.msg('hide');
+                        $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                        $rebootMsg.msg('show');
+                        $waitingBar.waitingbar('run');
+                        proxy.write({ "params": { "wanmode": document.getElementById('mode-wan-count').value, "wan_numbers": $wanCount.checkbox('getValue1') } }, function (data) {
+                            $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.REBOOT);//"系统正在重启，请稍候");
+                            timeout = setTimeout(function () {
+                                rebootInterval = setInterval(function () {
+                                    $.ajax({
+                                        url: "./login.html",
+                                        async: true,
+                                        dataType: "html",
+
+                                        success: function (data) {
+                                            isRebootFinish = true;
+                                        },
+                                        error: function () {
+                                            isRebootFinish = false;
+                                        }
+                                    });
+
+                                    if (isRebootFinish) {
+                                        clearInterval(rebootInterval);
+                                        location.href = "./login.html";
+                                    }
+                                }, 1000);
+                            }, 70 * 1000);
+                        })
+                    });
+                },
+                cancelHandler: function () {
+                    $confirmMsg.msg('hide');
+                }
+            });
+            $('#confirm-msg-text').text($.su.CHAR.INTERFACE_MODE.WARN);//'切换WAN模式会自动删除引用WAN接口的相关条目，是否继续？');
+
+            $("#not_select_tip_text").html($.su.CHAR.INTERFACE_MODE.NOT_SELECT_TIP_TEXT);
+
+            $('#interface-mode-submit').button({
+                text: $.su.CHAR.OPERATION.SAVE,//'设置',
+                cls: 'form-submit',
+                handler: function () {
+                    var value = $wanCount.checkbox('getValue1');
+                    var primaryWanComboList = [];
+                    if (value.length <= 0) {
+                        notSelectTipMsg.msg('show');
+                        return;
+                    }
+
+                    $("#max_select_tip_text").html($.su.CHAR.INTERFACE_MODE.MAX_SELECT_TIP_TEXT.replace('%wanmax', gdata.wanmax));
+
+                    if (value.length >= gdata.wan_names.length) {
+                        maxSelectTipMsg.msg('show');
+                        return;
+                    }
+
+                    if (value.sort().toString() == gdata.wan_numbers.sort().toString()) {
+                        return;
+                    }
+
+                    /* 字符串数组转换为int数组后再排序，不然会出现10 < 9的情况 */
+                    value.map(Number);
+                    document.getElementById('mode-wan-count').value = value.sort(function (a, b) { return a - b; })[value.length - 1].toString();
+                    value.map(String);
+
+                    wdelete = false;
+                    wadd = false;
+                    for (i = 0; i < gdata.wan_names.length; i++) {
+                        ofind = false;
+                        nfind = false;
+                        for (j = 0; j < gdata.wan_numbers.length; j++) {
+                            if (gdata.wan_names[i].index == gdata.wan_numbers[j]) {
+                                ofind = true;
+                                break;
+                            }
+                        }
+                        for (j = 0; j < value.length; j++) {
+                            if (gdata.wan_names[i].index == value[j]) {
+                                nfind = true;
+                                break;
+                            }
+                        }
+                        if (ofind && !nfind) {
+                            wdelete = true;
+                        }
+                        if (!ofind && nfind) {
+                            wadd = true;
+                        }
+                    }
+
+                    /* if usb modem is selected, show load balancing msg */
+                    if (usbInputValue && (gdata.wan_numbers.indexOf(usbInputValue) == -1)) {
+                        $('#load_balancing_bandwidth').empty();
+                        selectedWanIndex = [];
+                        for (var i = 0; i < value.length; i++) {
+                            if (getItemByIndex(value[i]) != false) {
+                                selectedWanIndex.push(value[i]);
+                                if (usbInputValue != value[i]) {
+                                    primaryWanComboList.push(getItemByIndex(value[i]));
+                                }
+                            }
+
+                            if (getNameByIndex(value[i]) != false) {
+                                $('#load_balancing_bandwidth').append('<input id="bandwidth_input_wan_' + value[i] + '" type="text"/>');
+                                $('#bandwidth_input_wan_' + value[i]).textbox({
+                                    fieldLabel: getNameByIndex(value[i]),
+                                    allowBlank: false,
+                                    vtype: {
+                                        vtype: 'number',
+                                        min: 100,
+                                        max: (max_rate ? max_rate[value[i]] : 1000000)
+                                    },
+                                    tips: $.su.CHAR.INTERFACE_MODE.BANDWIDTH_TIP.replace("1000000", (max_rate ? max_rate[value[i]] : "1000000"))
+                                });
+                            }
+                        }
+
+                        for (var i = 0; i < value.length; i++) {
+                            if (usbInputValue == value[i] && value.length != 1) {
+                                primaryWanCombo.combobox('loadData', primaryWanComboList);
+                                primaryWanCombo.combobox('setValue', primaryWanComboList[0].value);
+                                loadBalancingMsg.msg('show');
+                                return;
+                            }
+                        }
+                    }
+
+                    if (wdelete) {
+                        $confirmMsg.msg('show');
+                    } else if (wadd) {
+                        $rebootMsg.msg('show');
+                        $waitingBar.waitingbar('run');
+                        proxy.write({ "params": { "wanmode": document.getElementById('mode-wan-count').value, "wan_numbers": $wanCount.checkbox('getValue1') } }, function (data) {
+                            $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.REBOOT);//"系统正在重启，请稍候");
+                            timeout = setTimeout(function () {
+                                rebootInterval = setInterval(function () {
+                                    $.ajax({
+                                        url: "./login.html",
+                                        async: true,
+                                        dataType: "html",
+
+                                        success: function (data) {
+                                            isRebootFinish = true;
+                                        },
+                                        error: function () {
+                                            isRebootFinish = false;
+                                        }
+                                    });
+
+                                    if (isRebootFinish) {
+                                        clearInterval(rebootInterval);
+                                        location.href = "./login.html";
+                                    }
+                                }, 1000);
+                            }, 70 * 1000);
+                        }, function (error) {
+                            $rebootMsg.msg('close');
+                            $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                            $waitingBar.waitingbar('stop');
+                        }, function (fail) {
+                            $rebootMsg.msg('close');
+                            $waitingBar.waitingbar('stop');
+                            $("label.processbar-fieldlabel").text($.su.CHAR.INTERFACE_MODE.CONFIG);//"正在进行配置，请不要进行任何其他操作");
+                        });
+                    }
+                }
+            });
+
+            var notSelectTipMsg = $("#not_select_tip_msg").msg({
+                cls: '1',
+                closeBtn: false,
+                type: "alert",
+                yesText: $.su.CHAR.INTERFACE_MODE.OK
+            });
+
+            var maxSelectTipMsg = $("#max_select_tip_msg").msg({
+                cls: '1',
+                closeBtn: false,
+                type: "alert",
+                yesText: $.su.CHAR.INTERFACE_MODE.OK
+            });
+
+            var $rebootMsg = $('#mode-reboot-msg').msg({
+                closeBtn: false,
+                cls: "l",
+                type: 'window'
+            }).msg('hide');
+            var $waitingBar = $('#mode-progress-bar').waitingbar({
+                labelCls: "xxl",
+                fieldLabel: $.su.CHAR.INTERFACE_MODE.CONFIG,//"正在进行配置，请不要进行任何其他操作",
+                separator: "",
+                barWidth: 450
+            });
+
+            var helper = new $.su.Help({
+                container: "div#wan-mode-help",
+                content: ["INTERFACE_MODE_INTRODUCT", "INTERFACE_MODE_PARA"]
+            });
+
+            //#region func
+            function limitWanNums() {
+              var wan_nums = $('#mode-wan-numbers').checkbox('getValue1');
+              var allWanNums = wanCountItems.map(function (item) {
+                return item["inputValue"];
+              });
+              var usbModermNum = wanCountItems.length.toString();
+              allWanNums.splice(allWanNums.indexOf(usbModermNum), 1);
+              // 判断包括usb moderm
+              if (wan_nums.indexOf(usbModermNum) >= 0) {
+                wan_nums.splice(wan_nums.indexOf(usbModermNum), 1);
+              }
+              var leftNums = allWanNums.filter(function (item) {
+                return wan_nums.indexOf(item) < 0;
+              })
+              if (leftNums.length === 1) {
+                setTimeout(function () {
+                  $('#mode-wan-numbers').checkbox("disableItem", leftNums);
+                  $('#mode-wan-numbers').checkbox("enableItem", wan_nums);
+                });
+              }
+            }
+            //#endregion
+        });
+
+//]]>
+    </script>
+</body>
+
+</html>

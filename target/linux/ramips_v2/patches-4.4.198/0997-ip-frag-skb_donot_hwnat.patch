@@ -1,0 +1,12 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-09-29 16:25:58.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-09-29 16:13:43.000000000 +0800
+@@ -626,7 +626,7 @@
+ 
+ 		/* do not accelerate non tcp/udp traffic */
+ 		if ((iph->protocol == IPPROTO_TCP) ||
+-		    (iph->protocol == IPPROTO_UDP) ||
++		    ((iph->protocol == IPPROTO_UDP) && (!ip_is_fragment(iph))) ||
+ 		    (iph->protocol == IPPROTO_IPV6)) {
+ 			return 1;
+ 		}

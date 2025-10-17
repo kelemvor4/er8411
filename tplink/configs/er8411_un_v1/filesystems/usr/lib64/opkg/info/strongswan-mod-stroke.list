@@ -1,0 +1,4 @@
+/etc/ipsec.conf
+/usr/lib/ipsec/plugins/libstrongswan-stroke.so
+/usr/lib/ipsec/starter
+/usr/lib/ipsec/stroke

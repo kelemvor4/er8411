@@ -1,0 +1,8 @@
+Package: libxt_l2tp_match
+Version: 1-0.1
+Depends: libc, iptables, kmod-l2tp, kmod-xt_l2tp
+Source: package/tplink/libxt_l2tp_match
+Section: net
+Architecture: all
+Installed-Size: 2258
+Description:  this is part of l2tp for matching

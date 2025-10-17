@@ -1,0 +1,47 @@
+diff -Nuar a/include/net/netfilter/nf_conntrack.h b/include/net/netfilter/nf_conntrack.h
+--- a/include/net/netfilter/nf_conntrack.h	2022-02-18 10:57:15.876566111 +0800
++++ b/include/net/netfilter/nf_conntrack.h	2022-02-24 10:42:48.548210300 +0800
+@@ -68,6 +68,12 @@
+ 	/* These are my tuples; original and reply */
+ 	struct nf_conntrack_tuple_hash tuplehash[IP_CT_DIR_MAX];
+ 
++#ifdef CONFIG_NF_QOSLIMIT_DPDK
++	char i_qoslimit_bit_index[(CONFIG_NF_QOSLIMIT_DPDK-1)/16+1];
++	char r_qoslimit_bit_index[(CONFIG_NF_QOSLIMIT_DPDK-1)/16+1];
++	u_int32_t qoslimit_num;
++#endif
++
+ 	/* Have we seen traffic both ways yet? (bitset) */
+ 	unsigned long status;
+ 
+diff -Nuar a/net/netfilter/Kconfig b/net/netfilter/Kconfig
+--- a/net/netfilter/Kconfig	2022-02-18 11:13:45.382954929 +0800
++++ b/net/netfilter/Kconfig	2022-02-18 17:01:07.604619844 +0800
+@@ -75,6 +75,12 @@
+ 	  The default value is 0x800 (bit 12). Only change this if you know
+ 	  what you are doing.
+ 
++config NF_QOSLIMIT_DPDK
++	int  'QOSLIMIT SUPPORT FOR DPDK'
++	default 512
++	help
++	  This option enables support for qoslimit when use DPDK.
++
+ config NF_CONNTRACK_MARK
+ 	bool  'Connection mark tracking support'
+ 	depends on NETFILTER_ADVANCED
+diff -Nuar a/net/netfilter/nf_conntrack_core.c b/net/netfilter/nf_conntrack_core.c
+--- a/net/netfilter/nf_conntrack_core.c	2022-02-21 11:32:52.987408271 +0800
++++ b/net/netfilter/nf_conntrack_core.c	2022-02-24 10:43:37.944222700 +0800
+@@ -1400,6 +1400,11 @@
+ 	}
+ #endif
+ 
++#ifdef CONFIG_NF_QOSLIMIT_DPDK
++	memset(ct->i_qoslimit_bit_index,0,(CONFIG_NF_QOSLIMIT_DPDK-1)/16+1);
++	memset(ct->r_qoslimit_bit_index,0,(CONFIG_NF_QOSLIMIT_DPDK-1)/16+1);
++#endif
++
+ 	/* Now it is inserted into the unconfirmed list, bump refcount */
+ 	nf_conntrack_get(&ct->ct_general);
+ 	nf_ct_add_to_unconfirmed_list(ct);

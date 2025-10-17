@@ -1,0 +1,8 @@
+Package: websec
+Version: 1-0.1
+Depends: libc, kmod-urlset, kmod-ipt_websec_match, kmod-ipt_urlset_target
+Source: package/tplink/websec
+Section: net
+Architecture: cn913x
+Installed-Size: 4432
+Description:  websec filtering is a filewall module which depends on urlset urlsetmatch urlsettarget.

@@ -1,0 +1,12 @@
+--- a/include/uapi/linux/netfilter/nfnetlink.h	2021-06-02 05:25:13.322916725 -0400
++++ b/include/uapi/linux/netfilter/nfnetlink.h	2021-06-03 02:33:20.208026308 -0400
+@@ -58,7 +58,8 @@
+ #define NFNL_SUBSYS_NFTABLES		10
+ #define NFNL_SUBSYS_NFT_COMPAT		11
+ #define NFNL_SUBSYS_FLOWTABLE		12
+-#define NFNL_SUBSYS_COUNT		13
++#define NFNL_SUBSYS_URLSET		13
++#define NFNL_SUBSYS_COUNT		14
+ 
+ /* Reserved control nfnetlink messages */
+ #define NFNL_MSG_BATCH_BEGIN		NLMSG_MIN_TYPE

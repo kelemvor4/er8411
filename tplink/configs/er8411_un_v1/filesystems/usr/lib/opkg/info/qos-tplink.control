@@ -1,0 +1,8 @@
+Package: qos-tplink
+Version: 0.1-1
+Depends: libc, iptables, ipset-tplink, flock, xt_tplimit, xt_multinetdev
+Source: package/tplink/qos-tplink
+Section: base
+Architecture: cn913x
+Installed-Size: 33236
+Description:  proprietary qos scripts for TP-LINK

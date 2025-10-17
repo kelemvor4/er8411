@@ -1,0 +1,8 @@
+Package: cli_server
+Version: 1
+Depends: libc, ac_base, libuci, libjson-c, jcs, jcs-cjson, libcli, liblua, libubus, libpcre, libpthread, librt, libopenssl
+Source: package/tplink/cli_server
+Section: net
+Architecture: cn913x
+Installed-Size: 50346
+Description:  cli server

@@ -1,0 +1,5 @@
+/lib/administration/core.sh
+/usr/sbin/restore
+/etc/init.d/administration
+/usr/sbin/backup
+/etc/config/administration

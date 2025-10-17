@@ -1,0 +1,167 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>OPENVPN_TUNNEL</title>
+    <style type="text/css">
+    </style>
+</head>
+
+<body>
+<div class="func-container">
+    <div id="openvpn_tunnel_list">
+        <div id="openvpn_tunnel_grid">
+        </div>
+    </div>
+
+    <div id="openvpn_tunnel_list_help"></div>
+</div>
+
+<script type="text/javascript">
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+
+$(document).ready(function(e){
+  
+    var URL_OPENVPN_TUNNEL_LIST = $.su.url("/admin/openvpn?form=openvpn_tunnel");
+
+
+	$("#openvpn_tunnel_list").panel({
+		title: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_TITLE,
+		collapsible: false
+	});
+
+	var openvpnTunnelListsProxy = new $.su.Proxy({
+		url: URL_OPENVPN_TUNNEL_LIST
+	});
+
+	
+	var openvpnTunnelGrid = $("#openvpn_tunnel_grid").grid({
+        editor: {
+            content:"default",
+            fields: [
+					{name:"name"},
+					{name:"bindif"},
+					{name:"localIp"},
+					{name:"remoteIp"},
+					{name:"upbytes"},
+					{name:"downbytes"},
+					{name:"uptime"}
+            ]
+        },
+		store:{
+			proxy: openvpnTunnelListsProxy,
+			fields: [
+					{name:"name"},
+					{name:"bindif"},
+					{name:"localIp"},
+					{name:"remoteIp"},
+					{name:"upbytes"},
+					{name:"downbytes"},
+					{name:"uptime"}
+			],
+			autoLoad: true
+		},
+        paging:[],
+		columns: [
+			{
+				xtype: "rownumberer",
+				width: 40
+			},
+			{
+				text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_NAME,
+				width: 100,
+				dataIndex: "name",
+                editor: {
+                    xtype: "textbox",
+                    allowBlank: false,
+                    vtype:"string_visible_allow_blank",
+                    maxLength:32
+                }
+			},
+			{
+				text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_BIND,
+				width: 100,
+				dataIndex: "bindif"
+			},
+            {
+                text:$.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_LOCALIP,
+                width: 120,
+                dataIndex:"localIp"
+			},
+            {
+                text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_REMOTEIP,
+                width: 120,
+                dataIndex: "remoteIp"
+            },
+            {
+                text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_UPBYTES,
+                width: 100,
+                dataIndex: "upbytes",
+                renderer: function (v) {
+                    var curbytes = v;
+                    if (curbytes > 1048576)
+                    {
+                        return (curbytes/(1048576)).toFixed(2) + " M";
+                    }
+                    return v;
+                }
+            },
+            {
+                text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_DOWNBYTES,
+                width: 100,
+                dataIndex: "downbytes",
+                renderer: function (v) {
+                    var curbytes = v;
+                    if (curbytes > 1048576)
+                    {
+                        return (curbytes/(1048576)).toFixed(2) + " M";
+                    }
+                    return v;
+                }
+            },
+            {
+                text: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_UPTIME,
+                width: 150,
+                xtype: "textbox",
+                dataIndex: "uptime",
+                renderer: function (v) {
+                    var curtime = v;
+                    var day = Math.floor(curtime/86400);
+                    curtime = curtime % 86400;
+                    var hour = Math.floor(curtime/3600);
+                    curtime = curtime % 3600;
+                    var min = Math.floor(curtime/60);
+                    return day+" days "+hour+" hours "+min+" mins";
+                }
+            }		
+		],
+		operation: [{
+			xtype: "totalCount",
+			cls: "left",
+			fieldLabel: $.su.CHAR.OPENVPN_SETTING.TUNNEL_LISTS_REFLESH_TIPS
+		},"refresh"]
+	}).on("ev_load", function(e,data, others){
+        if(others)// 通过json里的others参数传递动态阀值 
+        {
+            
+        }
+		//console.log("#################")
+		//console.log(data)
+
+    });
+
+
+    var helpTunnelGrid = new $.su.Help({
+        container: "#openvpn_tunnel_list_help",
+        content: ["OPENVPN_INTRODUCT","OPENVPN_CONFIG","OPENVPN_TUNNEL_PARA"]
+    });
+
+});
+</script>
+</body>
+
+</html>

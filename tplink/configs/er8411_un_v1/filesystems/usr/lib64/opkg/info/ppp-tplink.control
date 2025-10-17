@@ -1,0 +1,9 @@
+Package: ppp-tplink
+Version: 2.4.7-2
+Depends: libc, kmod-ppp, liblogger
+Source: package/tplink/ppp-tplink
+Section: net
+Maintainer: Jo-Philipp Wich <xm@subsignal.org>
+Architecture: cn913x
+Installed-Size: 120055
+Description:  This package contains the PPP (Point-to-Point Protocol) daemon.

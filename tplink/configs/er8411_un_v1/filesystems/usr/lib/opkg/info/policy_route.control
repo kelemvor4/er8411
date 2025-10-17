@@ -1,0 +1,8 @@
+Package: policy_route
+Version: 0.1-1
+Depends: libc, ip, iptables, iptables-mod-conntrack-extra, iptables-mod-ipopt, libpthread, libuci, libcomm, libubus, ubus, ubusd
+Source: package/tplink/policy_route
+Section: base
+Architecture: cn913x
+Installed-Size: 6811
+Description:  policy route for TP-Link

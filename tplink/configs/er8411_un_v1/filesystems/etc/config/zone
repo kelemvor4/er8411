@@ -1,0 +1,53 @@
+config zone 'LAN'
+	option if_eth 'lan'
+	option dev_eth 'agl0'
+
+config zone 'WAN1'
+	option if_eth 'wan1_eth'
+	option dev_eth 'eth0'
+
+config zone 'WAN2'
+	option if_eth 'wan2_eth'
+	option dev_eth 'eth1'
+	
+config zone 'WAN3'
+	option if_eth 'wan3_eth'
+	option dev_eth 'eth3'
+
+config zone 'WAN4'
+	option if_eth 'wan4_eth'
+	option dev_eth 'eth4'
+
+config zone 'WAN5'
+	option if_eth 'wan5_eth'
+	option dev_eth 'eth5'
+
+config zone 'WAN6'
+	option if_eth 'wan6_eth'
+	option dev_eth 'eth6'
+
+config zone 'WAN7'
+	option if_eth 'wan7_eth'
+	option dev_eth 'eth7'
+
+config zone 'WAN8'
+	option if_eth 'wan8_eth'
+	option dev_eth 'eth8'
+
+config zone 'WAN9'
+	option if_eth 'wan9_eth'
+	option dev_eth 'eth9'
+
+config zone 'WAN10'
+	option if_eth 'wan10_eth'
+	option dev_eth 'eth10'
+
+config zone 'WAN11'
+	option if_eth 'wan11_eth'
+	option dev_eth 'eth11'
+
+config zone 'WAN12'
+	option if_eth 'wan12_eth'
+	option dev_eth 'eth12'
+
+config zone 'VPN'

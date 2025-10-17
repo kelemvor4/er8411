@@ -1,0 +1,60 @@
+{
+    "id": 1,
+    "result": {
+        "internet_vid": "2",
+        "action": "get",
+        "cfg_changed": false,
+        "enable": "on",
+        "internet_tag": "off",
+        "iptv_vid": "12",
+        "mciptv_enable": "off",
+        "mode": "Custom",
+        "ipphone_vprio": "0",
+        "ipphone_vid": "1",
+        "mciptv_vprio": "0",
+        "qos_iptv_compatible": "no",
+        "mciptv_vid": "0",
+        "internet_vprio": "0",
+        "wait_time": "30",
+        "iptv_vprio": "0",
+        "wan_port": "1",
+        "lan_ports": [
+            {
+                "index": "2",
+                "type": "2",
+                "type_num": "5",
+                "value": "Internet"
+            },
+            {
+                "index": "4",
+                "type": "1",
+                "type_num": "3",
+                "value": "IPTV"
+            },
+            {
+                "index": "6",
+                "type": "0",
+                "type_num": "1",
+                "value": "IP-Phone"
+            }
+        ],
+        "wan_ports": [
+            {
+                "index": "1",
+                "type": "0",
+                "type_num": "1"
+            },
+            {
+                "index": "2",
+                "type": "1",
+                "type_num": "3"
+            },
+            {
+                "index": "3",
+                "type": "2",
+                "type_num": "5"
+            }
+        ]
+    },
+    "error_code": "0"
+}

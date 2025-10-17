@@ -1,0 +1,11 @@
+--- a/kernel/net/netfilter/ipset/ip_set_hash_netport.c	2017-09-23 14:44:37.000000000 -0400
++++ b/kernel/net/netfilter/ipset/ip_set_hash_netport.c	2021-12-31 08:16:35.037578879 -0500
+@@ -241,7 +241,7 @@
+ 
+ 	if (retried)
+ 		ip = ntohl(h->next.ip);
+-	while (ip <= ip_to) {
++	while (!after(ip, ip_to)) {
+ 		e.ip = htonl(ip);
+ 		last = ip_set_range_to_cidr(ip, ip_to, &cidr);
+ 		e.cidr = cidr - 1;

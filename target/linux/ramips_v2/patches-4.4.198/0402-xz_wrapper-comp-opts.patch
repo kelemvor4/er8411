@@ -1,0 +1,19 @@
+--- a/fs/squashfs/xz_wrapper.c
++++ b/fs/squashfs/xz_wrapper.c
+@@ -40,8 +40,16 @@
+ };
+ 
+ struct disk_comp_opts {
++#if defined(CONFIG_SUPPORT_OPENWRT)
++	__le32 flags;
++	__le16 bit_opts;
++	__le16 fb;
+ 	__le32 dictionary_size;
++#else
++	__le32 dictionary_size;
+ 	__le32 flags;
++#endif
++
+ };
+ 
+ struct comp_opts {

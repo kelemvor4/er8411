@@ -1,0 +1,12 @@
+/lib/policy_route/config.sh
+/etc/tmngtd.d/policy_route
+/etc/hotplug.d/balance/10-policy_route.sh
+/etc/hotplug.d/vpnhook/70-policy_route.sh
+/etc/hotplug.d/iface/30-policy_route.sh
+/lib/policy_route/time.sh
+/usr/sbin/policy_route
+/etc/init.d/policy_route
+/lib/policy_route/api.sh
+/etc/hotplug.d/vpniface/30-policy_route.sh
+/etc/hotplug.d/wanhook/70-policy_route.sh
+/etc/config/policy_route

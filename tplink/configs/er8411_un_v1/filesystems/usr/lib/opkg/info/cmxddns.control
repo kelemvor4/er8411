@@ -1,0 +1,9 @@
+Package: cmxddns
+Version: 1.0
+Depends: libc, libuci, libpthread, libcomm, librt, liblogger
+Source: package/tplink/cmxddns
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 24663
+Description:  Cmxddns

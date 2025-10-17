@@ -1,0 +1,8 @@
+Package: mwan3-tplink
+Version: 0.0-1
+Depends: libc, ip, iptables, iptables-mod-conntrack-extra, iptables-mod-ipopt
+Source: package/tplink/mwan3-tplink
+Section: base
+Architecture: cn913x
+Installed-Size: 7660
+Description:  special route for TP-Link.  

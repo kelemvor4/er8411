@@ -1,0 +1,52 @@
+#!/bin/sh
+. /lib/vnet/vnet.sh
+
+type="$1"
+search=""
+
+[ "$type" == "-f" ] && {
+	shift
+	type="$1"
+	
+	[ -n "$type" ] && {
+		case "$type" in
+			"ipaddr")
+				shift
+				search=$(vnet_search_byip "$@")
+			;;
+			"dev")
+				shift
+				search=$(vnet_search_bydev "$@")
+			;;
+			"pid")
+				shift
+				search=$(vnet_search_bypid "$@")
+			;;
+			*)
+				search=""
+			;;
+		esac
+	}
+	echo -n "$search"
+	return 0
+}
+
+[ -n "$type" ] && {
+	case "$type" in
+		"ipaddr")
+			shift
+			vnet_exec_byip "$@"
+		;;
+		"dev")
+			shift
+			vnet_exec_bydev "$@"
+		;;
+		"pid")
+			shift
+			vnet_exec_bypid "$@"
+		;;
+		*)
+			"$@"
+		;;
+	esac
+}

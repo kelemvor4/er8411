@@ -1,0 +1,11 @@
+--- a/src/dhcp.c	2021-07-27 07:51:50.589240000 +0800
++++ b/src/dhcp.c	2021-07-27 07:55:10.271300830 +0800
+@@ -299,7 +299,7 @@ void dhcp_packet(time_t now, int pxe_fd)
+       parm.relay_local.s_addr = 0;
+       parm.ind = iface_index;
+       
+-      if (!iface_check(AF_INET, (struct all_addr *)addrp, ifr.ifr_name, NULL))
++      if (!iface_check(AF_INET, (struct all_addr *)addrp, ifr.ifr_name, NULL) && (iface_enumerate(AF_INET, &parm, complete_context) && parm.relay_local.s_addr == 0))
+ 	{
+ 	  /* If we failed to match the primary address of the interface, see if we've got a --listen-address
+ 	     for a secondary */

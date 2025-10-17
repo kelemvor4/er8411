@@ -1,0 +1,9 @@
+Package: libipt_websec_match
+Version: 1-0.1
+Depends: libc, iptables, kmod-ipt-conntrack, kmod-urlset
+Source: package/tplink/libipt_websec_match
+Section: net
+Maintainer: luopei
+Architecture: all
+Installed-Size: 2816
+Description:  this is part of urlset for matching

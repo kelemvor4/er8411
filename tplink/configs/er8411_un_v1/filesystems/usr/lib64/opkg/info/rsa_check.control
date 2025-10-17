@@ -1,0 +1,8 @@
+Package: rsa_check
+Version: 0.1-1
+Depends: libc, libuci
+Source: package/tplink/rsa_check
+Section: base
+Architecture: cn913x
+Installed-Size: 14668
+Description:  rsa check for TP-Link

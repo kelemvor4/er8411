@@ -1,0 +1,24 @@
+--- a/drivers/net/ethernet/octeon/ethernet-napi.c	2021-11-17 21:32:47.669717033 -0500
++++ b/drivers/net/ethernet/octeon/ethernet-napi.c	2021-11-17 22:46:25.461088337 -0500
+@@ -183,6 +183,13 @@
+ 		skb_in_hw = USE_SKBUFFS_IN_HW && segments > 0;
+ 		if (likely(skb_in_hw)) {
+ 			skb = *pskb;
++			if (!skb) {
++				printk_ratelimited("Receive NULL skb in work, do nothing for this skb\n");
++				packet_copied = false;
++				callback_result = CVM_OCT_DROP;
++				packets_to_replace = segments;
++				goto free_work;
++			}
+ 			prefetch(&skb->head);
+ 			prefetch(&skb->len);
+ 		}
+@@ -442,6 +449,7 @@
+ 			dev_kfree_skb_any(skb);
+ 			callback_result = CVM_OCT_DROP;
+ 		}
++free_work:
+ 		/* We only need to free the work if the interceptor didn't
+ 		   take over ownership of it */
+ 		if (callback_result != CVM_OCT_TAKE_OWNERSHIP_WORK) {

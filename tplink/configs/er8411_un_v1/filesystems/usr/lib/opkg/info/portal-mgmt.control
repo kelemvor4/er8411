@@ -1,0 +1,9 @@
+Package: portal-mgmt
+Version: 1
+Depends: libc, libuci
+Source: package/tplink/portal-mgmt
+Section: net
+Maintainer: Zhu Xianfeng<zhuxianfeng@tp-link.net>
+Architecture: cn913x
+Installed-Size: 13149
+Description:  Portal Management

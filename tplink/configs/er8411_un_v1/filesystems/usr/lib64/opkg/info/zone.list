@@ -1,0 +1,10 @@
+/lib/zone/zone_core.sh
+/etc/init.d/zone
+/lib/zone/zone_api_core.sh
+/lib/zone/zone_init.sh
+/etc/config/zone
+/lib/zone/zone_api.sh
+/lib/zone/zone_api_all.sh
+/lib/zone/zone_conf.sh
+/lib/zone/zone_init_all.sh
+/etc/hotplug.d/iface/01-zone

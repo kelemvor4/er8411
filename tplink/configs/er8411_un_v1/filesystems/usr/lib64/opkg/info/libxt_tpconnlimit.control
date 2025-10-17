@@ -1,0 +1,8 @@
+Package: libxt_tpconnlimit
+Version: 1
+Depends: libc, iptables, kmod-ipt-conntrack
+Source: package/tplink/libxt_tpconnlimit
+Section: net
+Architecture: all
+Installed-Size: 2546
+Description:  tpconnlimit extension for iptables match

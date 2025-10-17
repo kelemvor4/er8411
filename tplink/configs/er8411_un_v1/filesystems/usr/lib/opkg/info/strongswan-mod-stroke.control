@@ -1,0 +1,8 @@
+Package: strongswan-mod-stroke
+Version: 5.3.5-1
+Depends: libc, strongswan, strongswan-utils
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 72623
+Description:  StrongSwan Stroke plugin

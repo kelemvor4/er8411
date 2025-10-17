@@ -1,0 +1,50 @@
+--- a/net/ipv6/ip6_input.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/ipv6/ip6_input.c	2021-06-03 04:29:10.648634032 -0400
+@@ -47,6 +47,9 @@
+ #include <net/inet_ecn.h>
+ #include <net/dst_metadata.h>
+ 
++int ipv6_pass_through_enable = 0;
++EXPORT_SYMBOL(ipv6_pass_through_enable);
++
+ int ip6_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
+ {
+ 	if (sysctl_ip_early_demux && !skb_dst(skb) && skb->sk == NULL) {
+@@ -69,7 +72,7 @@
+ 	struct inet6_dev *idev;
+ 	struct net *net = dev_net(skb->dev);
+ 
+-	if (skb->pkt_type == PACKET_OTHERHOST) {
++	if (!ipv6_pass_through_enable && skb->pkt_type == PACKET_OTHERHOST) {
+ 		kfree_skb(skb);
+ 		return NET_RX_DROP;
+ 	}
+--- a/net/bridge/br_fdb.c	2021-07-31 03:03:04.129906641 -0400
++++ b/net/bridge/br_fdb.c	2021-07-31 03:04:10.090437939 -0400
+@@ -402,6 +402,14 @@
+ 	spin_unlock_bh(&br->hash_lock);
+ }
+ 
++struct net_bridge_fdb_entry *__br_fdb_get(struct net_bridge *br,
++					  const unsigned char *addr,
++					  __u16 vid)
++{
++	return br_fdb_find_rcu(br, addr, vid);
++}
++EXPORT_SYMBOL(__br_fdb_get);
++
+ #if IS_ENABLED(CONFIG_ATM_LANE)
+ /* Interface used by ATM LANE hook to test
+  * if an addr is on some other bridge port */
+--- a/net/bridge/br_private.h	2021-07-31 03:07:29.622802662 -0400
++++ b/net/bridge/br_private.h	2021-07-31 03:07:38.462003088 -0400
+@@ -518,6 +518,9 @@
+ struct net_bridge_fdb_entry *br_fdb_find_rcu(struct net_bridge *br,
+ 					     const unsigned char *addr,
+ 					     __u16 vid);
++struct net_bridge_fdb_entry *__br_fdb_get(struct net_bridge *br,
++					  const unsigned char *addr,
++					  __u16 vid);
+ int br_fdb_test_addr(struct net_device *dev, unsigned char *addr);
+ int br_fdb_fillbuf(struct net_bridge *br, void *buf, unsigned long count,
+ 		   unsigned long off);

@@ -1,0 +1,42 @@
+#!/bin/sh
+
+# cn9130 switch set led state
+# $1: state (on|pff)
+# sys led 0 means turn off(gpio low)
+
+cn9130_switch_global_led()
+{
+	local state=$1
+	if [ "$state" = "off" ]; then
+		#swconfig dev switch0 reg set $RTL8367S_LED0_REG 0xaaaa
+		#swconfig dev switch0 reg set $RTL8367S_LED1_REG 0xaaaa
+		echo 76 > /sys/class/gpio/export
+		echo out > /sys/class/gpio/gpio76/direction
+		echo 1 > /sys/class/gpio/gpio76/value
+		echo 76 > /sys/class/gpio/unexport
+		echo 0 > /sys/class/leds/SYS_LED/brightness
+		/etc/init.d/sfp_led stop
+		echo none > /sys/class/leds/LAN_LED_0/trigger
+		echo 0 > /sys/class/leds/LAN_LED_0/brightness
+		echo none > /sys/class/leds/LAN_LED_1/trigger
+		echo 0 > /sys/class/leds/LAN_LED_1/brightness
+		echo 0 > /sys/class/leds/FAN_NORMAL_LED/brightness
+		echo 0 > /sys/class/leds/FAN_ERROR_LED/brightness
+		echo none > /sys/class/leds/USB_LTE_LED/trigger
+		echo 0 > /sys/class/leds/USB_LTE_LED/brightness
+		echo 0 > /sys/class/leds/USB_STORAGE_LED/brightness
+	elif [ "$state" = "on" ]; then
+		#swconfig dev switch0 reg set $RTL8367S_LED0_REG 0x0000
+		#swconfig dev switch0 reg set $RTL8367S_LED1_REG 0x0000
+		#gpio76 pull low,enable led
+		echo 76 > /sys/class/gpio/export
+		echo out > /sys/class/gpio/gpio76/direction
+		echo 0 > /sys/class/gpio/gpio76/value
+		echo 76 > /sys/class/gpio/unexport
+		/etc/init.d/led start
+		/etc/init.d/sfp_led restart
+	else
+		echo "[led] state is invalid.(on | off)"
+		exit 0
+	fi
+}

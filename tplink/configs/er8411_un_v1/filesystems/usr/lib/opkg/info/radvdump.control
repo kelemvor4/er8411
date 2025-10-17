@@ -1,0 +1,10 @@
+Package: radvdump
+Version: 1.7-1
+Depends: libc, kmod-ipv6, librt
+Source: package/tplink/radvd
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 7469
+Description:  radvdump prints out the contents of incoming router advertisements sent by radvd
+ or some other software implementing (parts of) "Neighbor Discovery for IP
+ Version 6 (IPv6)" (RFC 4861).

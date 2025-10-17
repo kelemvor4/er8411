@@ -1,0 +1,9 @@
+Package: dnslookup
+Version: 1.0
+Depends: libc
+Source: package/tplink/dnslookup
+Section: TP-LINK
+Maintainer: Ye Qianchuan <yeqianchuan@tp-link.net>
+Architecture: cn913x
+Installed-Size: 2858
+Description:  A faster nslookup implementation

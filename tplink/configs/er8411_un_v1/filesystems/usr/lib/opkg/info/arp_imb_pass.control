@@ -1,0 +1,8 @@
+Package: arp_imb_pass
+Version: 1-0.1
+Depends: libc, imb
+Source: package/tplink/arp_defense
+Section: net
+Architecture: cn913x
+Installed-Size: 3108
+Description:  Only pass the ip mac binding packets. 

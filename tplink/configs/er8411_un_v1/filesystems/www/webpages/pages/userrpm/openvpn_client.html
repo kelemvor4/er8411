@@ -1,0 +1,371 @@
+<!DOCTYPE html
+    PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>OPENVPN_CLIENT</title>
+    <style type="text/css">
+    </style>
+</head>
+
+<body>
+    <div class="func-container">
+        <div id="own-editor">
+            <input type="text" id="name" name="name" value="" />
+            <input name="enabled" id="enabled" value="" />
+            <input name="proto" id="proto" value="udp" />
+            <input name="port" id="port" />
+            <input name="remote_server" id="remote_server" value="" />
+            <input name="local_network" id="local_network" value="" />
+            <input name="wan" id="wan" value="" />
+            <input name="cid" id="cid" class="" />
+            <form id="cert-uploader">
+                <input id="certfile" name="certfile" type="file" />
+                <button id="upload" name="upload"></button>
+            </form>
+        </div>
+
+        <div id="delete_alert_cnt">
+            <div id="delete_pro_cnt" class="reboot-loading-msg">
+                <input type="text" id="delete_pro_bar">
+            </div>
+        </div>
+
+        <div id="openvpn_client_lists">
+            <div id="openvpn_client_lists_grid">
+            </div>
+        </div>
+
+        <div id="openvpn_client_help"></div>
+    </div>
+
+    <script type="text/javascript">
+        try {
+            $
+        } catch (e) {
+            location.href = "/";
+        }
+        $(document).ready(function (e) {
+
+            var upload_proxy = new $.su.Proxy({
+                url: $.su.url('/admin/openvpn?form=cert_standalone')
+            });
+
+            var interfaceProxy = new $.su.Proxy({
+                url: $.su.url('/admin/interface?form=status2'),
+                async: false
+            });
+            var IP_ARR = [];
+
+            $("#delete_alert_cnt").msg({
+                cls: 'warning reboot-confirm-size',
+                type: "confirm",
+                closeBtn: false,
+                okHandler: function () { },
+                cancelHandler: function () { }
+            });
+
+            $("#delete_alert_cnt").msg("hideButtons");
+
+            $("#delete_pro_bar").waitingbar({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.WAIT_TIP,
+                labelCls: "xxxl"
+            });
+
+            $("#name").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.OPENVPN_CLIENT_LISTS_NAME,
+                tips: $.su.CHAR.OPENVPN_SETTING.NAME_TIPS,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: "name",
+                maxLength: 32,
+                minLength: 1,
+                autoTrim: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#enabled").checkbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.ENABLED,
+                inputCls: "xl",
+                columns: 2,
+                cls: 'inline',
+                allowBlank: false,
+                items: [
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.ENABLE_THIS_ENTRY, name: 'enabled', inputValue: 'on', uncheckedValue: 'off', checked: true }
+                ],
+                validator: function (val) {
+                    return true;
+                }
+            }).on('ev_change', function (e, oldValue, newValue) {
+            });
+
+            $("#proto").radio({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.SERVICE_TYPE,
+                cls: "xl",
+                columns: 2,
+                allowBlank: false,
+                vtype: "string_visible_allow_blank",
+                items: [
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.TCP_MODE, name: 'proto', inputValue: 'tcp' },
+                    { boxlabel: $.su.CHAR.OPENVPN_SETTING.UDP_MODE, name: 'proto', inputValue: 'udp', checked: true }
+                ],
+                validator: function (val) {
+                    return true;
+                }
+            }).on('ev_change', function (e, oldValue, newValue) {
+            });
+            $("#proto").radio('hide');
+
+            $("#port").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT,
+                tips: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT_TIPS,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: {
+                    vtype: "number",
+                    max: 65535,
+                    min: 1
+                },
+                value: "1194",
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+
+            $("#remote_server").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.REMOTE_SERVER,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: "ip",
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#local_network").subnet({
+                inputCls: "xl",
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.LOCAL_NETWORK,
+                allowBlank: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+
+            $("#wan").combobox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.LOCAL_BINDING,
+                inputCls: 'xl',
+                allowBlank: false,
+                vtype: "string_visible_allow_blank",
+                items: [
+                    { name: "---", value: '---' }
+                ]
+            });
+
+
+            $("#cid").textbox({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.CID,
+                inputCls: "xl",
+                vtype: "number",
+                allowBlank: false,
+                validator: function (v) {
+                    return true;
+                }
+            });
+            $("#cid").textbox('hide');
+
+            //处理证书文件上传
+            var certForm = $('#cert-uploader').form({
+                autoLoad: false,
+                proxy: upload_proxy,
+                formEnctype: "multipart/form-data",
+                traditional: true,
+                hiddenFrame: true,
+                fields: [
+                    { name: "certFile" }
+                ],
+                promptTextSuccessed: $.su.CHAR.OPENVPN_SETTING.UP_SUCCESS,//"上传成功",
+                showPromptFail: $.su.CHAR.OPENVPN_SETTING.UP_FAIL//"上传失败"
+            });
+            var certfile = $("#certfile").file({
+                fieldLabel: $.su.CHAR.OPENVPN_SETTING.FILE_PATH,//"文件路径",
+                allowBlank: false,
+                tips: $.su.CHAR.OPENVPN_SETTING.FILE_TIP,//"(文件格式为ovpn）",
+                extension: "ovpn"
+            });
+            var upload = $("#upload").button({
+                text: $.su.CHAR.OPENVPN_SETTING.UPLOAD,//"导入",
+                cls: "l",
+                tips: $.su.CHAR.OPENVPN_SETTING.IMPORT_CERT_TIPS,//"导入文件来配置证书",
+                tipsCls: "tab",
+                handler: function (e) {
+                    if ($("input#certfile").val() == "") {
+                        certfile.file("setError", $.su.CHAR.OPENVPN_SETTING.FILE_ERR);//"请选择上传的文件！");
+                        return false;
+                    }
+                    if (!$("input#certfile").file("validate")) {
+                        return false;
+                    }
+                    $.su.loading.show();
+                    var tempcid = $('#cid').textbox('getValue');
+                    certForm.form('submit', { operation: 'upload', tcid: tempcid }, function (data) {
+                        certForm.form("prompt", true);
+                        $.su.loading.hide();
+                        if (data.result != null && typeof data.result != "undefined") {
+                            console.log(data.result)
+                        }
+                    }, function (error_code) {
+                        $.su.loading.hide();
+                        certForm.form("prompt", false);
+                    }, function (fail) {
+                        $.su.loading.hide();
+                        certForm.form("prompt", false);
+                    });
+                }
+            });
+
+
+            $("#openvpn_client_lists").panel({
+                title: $.su.CHAR.OPENVPN_SETTING.OPENVPN_CLIENT_LISTS_TITLE,
+                collapsible: false
+            });
+
+            var URL_OPENVPN_CLIENT_LISTS = $.su.url("/admin/openvpn?form=client_standalone");
+            var openvpnClientListProxy = new $.su.Proxy({
+                url: URL_OPENVPN_CLIENT_LISTS
+            });
+
+            var openvpnClientGrid = $("#openvpn_client_lists_grid").grid({
+                maxRulesProperty: "client_list_max",
+                editor: {
+                    content: "#own-editor",
+                    fields: [
+                        { name: "name" },
+                        { name: "enabled" },
+                        { name: "proto" },
+                        { name: "port" },
+                        { name: "remote_server" },
+                        { name: "local_network" },
+                        { name: "wan" },
+                        { name: "cid" }
+                    ],
+                    validator: function () {
+                        return true;
+                    },
+                    beforeSubmit: function () {
+                        return true;
+                    }
+                },
+                store: {
+                    proxy: openvpnClientListProxy,
+                    fields: [
+                        { name: "name" },
+                        { name: "enabled" },
+                        { name: "proto" },
+                        { name: "port" },
+                        { name: "remote_server" },
+                        { name: "local_network" },
+                        { name: "wan" },
+                        { name: "cid" }
+                    ],
+                    autoLoad: true
+                },
+                paging: [],
+                columns: [
+                    {
+                        xtype: "checkcolumn"
+                    },
+                    {
+                        xtype: "rownumberer"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.OPENVPN_CLIENT_LISTS_NAME,
+                        width: 100,
+                        dataIndex: "name"
+                    },
+                    // {
+                    // 	text: $.su.CHAR.OPENVPN_SETTING.SERVICE_TYPE,				
+                    // 	width: 100,
+                    // 	dataIndex: "proto"
+                    // },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.SERVICE_PORT,
+                        width: 100,
+                        dataIndex: "port"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.REMOTE_SERVER,
+                        width: 100,
+                        dataIndex: "remote_server"
+                    },
+                    {
+                        text: $.su.CHAR.OPENVPN_SETTING.LOCAL_NETWORK,
+                        width: 100,
+                        dataIndex: "local_network",
+                    },
+                    {
+                        xtype: "settings"
+                    }
+                ],
+                operation: 'prompt|add|delete'
+            }).on("ev_load", function (e, data, others) {
+                if (others)/* 通过json里的others参数传递动态阀值 */ {
+                    /*保留不用*/
+                }
+                /*发送form请求,获取interface列表.用于显示于local_binding下拉框*/
+                interfaceProxy.read({}, function (data) {
+                    var interfaceItem = [];
+                    IP_ARR = [];
+
+                    for (var i = 0; i < data.normal.length; i++) {
+                        var interface_obj = {};
+                        interface_obj.ipaddr = data.normal[i].ipaddr;
+                        interface_obj.netmask = data.normal[i].netmask;
+                        interface_obj.iface = data.normal[i].t_name;
+                        if (interface_obj.ipaddr) {
+                            IP_ARR.push(interface_obj);
+                        }
+                        if (!$.su.func.isLan(data.normal[i].t_name) && data.normal[i].t_label.indexOf("USB") == -1) {
+                            interfaceItem.push({ name: data.normal[i].t_label, value: data.normal[i].t_name });
+                        }
+                    }
+                    var editor = openvpnClientGrid.grid('getEditor');
+                    var combobox = $(editor).find('.combobox-value[name=wan]');
+                    combobox.combobox('loadData', interfaceItem);
+                });
+            }).on("ev_startEdit", function (e, index, data) {
+                certfile.file("reset");
+                if (data == "add") {
+                    $("#cid").textbox('setValue', parseInt(Math.random() * 1000000000, 10))
+                }
+            }).on("ev_update", function (e, index, data) {
+                openvpnClientGrid.grid("getStore").load();
+            }).on("ev_remove", function () {
+                $("#delete_alert_cnt").msg("close");
+                $("#delete_pro_bar").waitingbar("stop");
+                $("#delete_pro_bar").waitingbar("reset");
+            }).on("ev_startDelete", function () {
+                var trList = openvpnClientGrid.find("tr.selected");
+                if (trList.length > 5) {
+                    $("#delete_alert_cnt").msg("show");
+                    $("#delete_pro_bar").waitingbar("run");
+                }
+            }).on("ev_deleteError", function () {
+                $("#delete_alert_cnt").msg("close");
+                $("#delete_pro_bar").waitingbar("stop");
+                $("#delete_pro_bar").waitingbar("reset");
+            });
+
+            var helpOpenvpnClient = new $.su.Help({
+                container: "div#openvpn_client_help",
+                content: ["OPENVPN_INTRODUCT", "OPENVPN_CONFIG", "OPENVPN_CLIENT_PARA"]
+            });
+        })
+    </script>
+
+</body>
+
+</html>

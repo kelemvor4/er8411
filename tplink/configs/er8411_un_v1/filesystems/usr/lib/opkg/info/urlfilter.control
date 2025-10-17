@@ -1,0 +1,8 @@
+Package: urlfilter
+Version: 1-0.1
+Depends: libc, kmod-urlset, kmod-ipt_urlset_match, kmod-ipt_urlset_target
+Source: package/tplink/urlfilter
+Section: net
+Architecture: cn913x
+Installed-Size: 5222
+Description:  url filtering is a filewall module which depends on urlset urlsetmatch urlsettarget.

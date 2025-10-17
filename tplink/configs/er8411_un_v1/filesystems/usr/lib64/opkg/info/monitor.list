@@ -1,0 +1,6 @@
+/lib/monitor/get_temperature.sh
+/lib/monitor/get_rps.sh
+/lib/monitor/set_fan.sh
+/etc/init.d/monitor
+/usr/sbin/monitor
+/etc/init.d/fan

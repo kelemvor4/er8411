@@ -1,0 +1,8 @@
+Package: flood_defense
+Version: 1-0.1
+Depends: libc, kmod-ipt-flood
+Source: package/tplink/flood_defense
+Section: net
+Architecture: cn913x
+Installed-Size: 6296
+Description:  A user library in iptables-netfilter framework for flood defense module.

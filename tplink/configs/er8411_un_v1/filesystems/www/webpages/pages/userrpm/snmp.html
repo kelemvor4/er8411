@@ -1,0 +1,273 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+
+<title>Snmp</title>
+</head>
+
+<body>
+<div class="func-container">
+    <div id="snmp-setting">
+        <form id="snmp-form">
+            <input id="snmp_v1_v2_en" name="snmp_v1_v2_en" value=""/>
+            <input id="sys_contact" name="sys_contact" value=""/>
+            <input id="sys_name" name="sys_name" value=""/>
+            <input id="sys_location" name="sys_location" value=""/>
+            <input id="get_community" name="get_community" value=""/>
+            <input id="get_source" name="get_source" value=""/>
+            <input id="snmp_v3_en" name="snmp_v3_en" value="" />
+            <input id="username" name="username" value=""/>
+            <input id="password" name="password" value=""/>
+        </form>
+    </div>
+
+    <div id="snmp-help"></div>
+</div>
+
+<script type="text/javascript">
+
+//<![CDATA[
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+$(document).ready(function(e){
+
+    function setV3()
+    {
+	    var ver;
+		var en;
+
+	    ver = $("#snmp_version").checkbox("getValue");
+		en = $("#snmp_enable").checkbox("getValue");
+		
+		if ((ver == "snmp_version" || ver == "1") && (en == "snmp_enable" || en == "on"))
+	    {
+	        $("#username").textbox("show");
+	        $("#password").textbox("show");
+	        $("#username").textbox("enable");
+	        $("#password").textbox("enable");
+	        }
+        else
+        {
+	        $("#username").textbox("hide");
+	        $("#password").textbox("hide");
+	        $("#username").textbox("disable");
+	        $("#password").textbox("disable");
+        }
+		
+		if (en == "snmp_enable" || en == "on")
+		{
+			$("#snmp_version").checkbox("enable");
+		}
+		else
+		{
+			$("#snmp_version").checkbox("disable");
+		}
+    }
+
+    function setV1V2(enOrDis, showOrHide)
+    {
+        $("input#sys_contact").textbox(enOrDis);
+        $("input#sys_name").textbox(enOrDis);
+        $("input#sys_location").textbox(enOrDis);
+        $("input#get_community").textbox(enOrDis);
+        $("input#get_source").textbox(enOrDis);
+
+		$("input#sys_contact").textbox(showOrHide);
+		$("input#sys_name").textbox(showOrHide);
+		$("input#sys_location").textbox(showOrHide);
+		$("input#get_community").textbox(showOrHide);
+		$("input#get_source").textbox(showOrHide);
+    }
+
+    function setV3(enOrDis, showOrHide)
+    {
+	    $("#username").textbox(enOrDis);
+	    $("#password").textbox(enOrDis);
+	    $("#username").textbox(showOrHide);
+	    $("#password").textbox(showOrHide);
+    }
+
+    $("#snmp-setting").panel({
+        title: $.su.CHAR.SNMP.SNMP
+    });
+
+    $("#snmp_v1_v2_en").checkbox({
+    fieldLabel:$.su.CHAR.SNMP.VERSION_V1_V2C,
+        items: [
+            {boxlabel: $.su.CHAR.SNMP.ENABLE, uncheckedValue: "off", inputValue: "on", id: "chk_enable"}
+        ]
+    }).on("ev_change", function(e, oldValue, newValue){
+        var val = (newValue[0] == "snmp_v1_v2_en" || newValue[0] == "on") ? "on" : "off";
+        switch(val)
+        {
+            case "on":
+                setV1V2("enable", "show");
+                break;
+            case "off":
+                setV1V2("disable", "hide");
+                break;
+        }
+    });
+
+    $("#snmp_v3_en").checkbox({
+    fieldLabel:$.su.CHAR.SNMP.VERSION_V3,
+        items: [
+            {boxlabel: $.su.CHAR.SNMP.ENABLE, uncheckedValue: "off", inputValue: "on", id: "chk_enable"}
+        ]
+    }).on("ev_change", function(e, oldValue, newValue){
+		var val = (newValue[0] == "snmp_v3_en" || newValue[0] == "on") ? "on" : "off";
+	    switch(val)
+        {
+            case "on":
+                setV3("enable", "show");
+                break;
+            case "off":
+                setV3("disable", "hide");
+                break;
+        }
+    });
+
+    $("#username").textbox({
+        fieldLabel: $.su.CHAR.SNMP.USERNAME,
+        tips: "",
+        vtype: "string",
+        allowBlank:false,
+        maxLength: 30,
+        minLength: 1,
+		validator:function(val){
+			var namePattern = /^[A-Za-z0-9\_\-]{1,30}$/;
+			if(!namePattern.test(val))
+			{
+				return $.su.CHAR.SNMP.INVALID_NAME;
+			}
+			return true;
+		}
+    });
+
+    $("#password").textbox({
+        fieldLabel: $.su.CHAR.SNMP.PASSWORD,
+        tips: "",
+        vtype: "password",
+        allowBlank:false,
+        maxLength: 32,
+        minLength: 8,
+		validator:function(val){
+			var passwdPattern = /^[A-Za-z0-9\`\~\!\@\#\$\&\*\(\)\-\=\_\+\[\]\{\}\;\:\'\\\|\/\.\,\<\>\%\^\/\ ]+$/;
+			if((val.length < 8) || (val.length > 32))
+			{
+				return $.su.CHAR.SNMP.INVALID_PSW_LEN;
+			}
+
+			if(!passwdPattern.test(val))
+			{
+				return $.su.CHAR.SNMP.INVALID_PSW_CHAR;
+			}
+
+			return true;
+		}
+    });
+
+    $("#sys_contact").textbox({
+        fieldLabel: $.su.CHAR.SNMP.SYS_CONTACT,
+        tips: "",
+        vtype: "string",
+        maxLength: 64,
+        minLength: 0
+    });
+
+    $("#sys_name").textbox({
+        fieldLabel: $.su.CHAR.SNMP.SYS_NAME,
+        tips: "",
+        vtype: "string",
+        maxLength: 64,
+        minLength: 0
+    });
+
+    $("#sys_location").textbox({
+        fieldLabel: $.su.CHAR.SNMP.SYS_LOCATION,
+        tips: "",
+        vtype: "string",
+        maxLength: 64,
+        minLength: 0
+    });
+
+    $("#get_community").textbox({
+        fieldLabel: $.su.CHAR.SNMP.GET_COMMUNITY,
+        tips: "",
+        vtype: "string",
+        maxLength: 64,
+        minLength: 1,
+    allowBlank:false
+    });
+
+    $("#get_source").textbox({
+        allowBlank:false,
+        fieldLabel: $.su.CHAR.SNMP.GET_SOURCE,
+        tips: "",
+        vtype: {
+            vtype: 'ip',
+            disallowFirstZeroFlag:false,
+            allowAllZeroFlag:true
+        }
+    });
+
+    var snmpProxy = new $.su.Proxy({
+        url: $.su.url("/admin/snmp?form=snmp")
+    });
+
+
+    $("form#snmp-form").form({
+        proxy: snmpProxy,
+        fields: [
+                    {name: "snmp_v1_v2_en", mapping: "snmp_v1_v2_en"},
+                    {name: "sys_contact", mapping: "sys_contact"},
+                    {name: "sys_name", mapping: "sys_name"},
+                    {name: "sys_location", mapping: "sys_location"},
+                    {name: "get_community", mapping: "get_community"},
+                    {name: "get_source", mapping: "get_source"},
+                    {name: "snmp_v3_en", mapping: "snmp_v3_en"},
+                    {name: "username", mapping: "username"},
+                    {name: "password", mapping: "password"},
+                ],
+
+
+        autoLoad: true,
+        submitBtn: "default"
+        }).on("ev_loadData", function(e, data){
+            if(data.snmp_v1_v2_en == "on")
+            {
+				setV1V2("enable", "show");
+            }
+            else
+            {
+                setV1V2("disable", "hide");
+            }
+
+            if(data.snmp_v3_en == "on")
+            {
+				setV3("enable", "show");
+            }
+            else
+            {
+                setV3("disable", "hide");
+            }
+    });
+
+    $('#username').textbox("getContainer").hide();
+    $('#password').textbox("getContainer").hide();
+
+    var snmpHelp = new $.su.Help({
+        container: "div#snmp-help",
+        content: ["SNMP_INTRODUCT","SNMP_CONFIG","SNMP_PARA"]
+    });
+});
+
+//]]>
+</script>
+</body>
+
+</html>

@@ -1,0 +1,12 @@
+Package: kmod-ipt-nfqueue
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipt-core, kmod-nfnetlink-queue
+Source: package/kernel/linux
+License: GPLv2
+Section: kernel
+Status: unknown hold not-installed
+Architecture: cn913x
+Installed-Size: 2813
+Description:  Netfilter module for user-space packet queuing
+ Includes:
+ - NFQUEUE

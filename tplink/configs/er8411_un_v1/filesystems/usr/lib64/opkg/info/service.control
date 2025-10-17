@@ -1,0 +1,9 @@
+Package: service
+Version: 1-0.1
+Depends: libc, iptables
+Source: package/tplink/service
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 480
+Description:  UCI based service for OpenWrt

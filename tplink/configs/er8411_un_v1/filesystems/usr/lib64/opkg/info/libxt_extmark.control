@@ -1,0 +1,9 @@
+Package: libxt_EXTMARK
+Version: 1-0.1
+Depends: libc, iptables, kmod-ipt-conntrack, kmod-ipt-conntrack-extra, libxt_extmark
+Source: package/tplink/libxt_extmark_mt_tg
+Section: net
+Maintainer: luopei
+Architecture: all
+Installed-Size: 2436
+Description:  iptables's EXTMARK target.

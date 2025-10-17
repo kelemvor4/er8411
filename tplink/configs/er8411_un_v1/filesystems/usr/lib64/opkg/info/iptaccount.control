@@ -1,0 +1,10 @@
+Package: iptaccount
+Version: 2.15-1
+Depends: libc, iptables, iptables-mod-account
+Source: package/network/utils/xtables-addons
+License: GPL-2.0
+Section: net
+Maintainer: Jo-Philipp Wich <jo@mein.io>
+Architecture: cn913x
+Installed-Size: 5065
+Description:  iptables-mod-account control utility

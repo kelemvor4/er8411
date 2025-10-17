@@ -1,0 +1,358 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn authentication settings</title>
+	<style type="text/css">
+		div.widget-container.inline-block.search-input{
+			margin-left: 50px;
+		}
+		div.search-btn-wrap{
+			margin: 20px 0;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+	
+		<div id="vpn_ssl_auth_radius">
+			<input id="radius_search_list_name" name="" />
+			<input id="radius_search_content" name="" />
+			<input id="radius_search_type" name="" />
+
+			<div class="search-btn-wrap">
+				<button id="radius_search_reset_btn" type="button"></button>
+				<button id="radius_search_btn" type="button"></button>
+			</div>
+
+			<div id="vpn_ssl_auth_radius_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_ssl_radius_name" name="server_name" />
+			<input id="vpn_ssl_radius_address" name="server_addr" />
+			<input id="vpn_ssl_radius_auth_type" name="radius_auth_type" />
+			<input id="vpn_ssl_radius_auth_port" name="auth_port" />
+			<input id="vpn_ssl_radius_cost_port" name="account_port" />
+			<input id="vpn_ssl_radius_share_key" name="share_key" />
+			<input id="vpn_ssl_radius_repeat" name="retry_count" />
+			<input id="vpn_ssl_radius_timeout" name="retry_interval" />
+			<input id="vpn_ssl_radius_nas_ip" name="nas_ip" />
+		</div>
+		<div id="sslvpn-auth-radius-help"></div>
+	</div>
+		
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_SSL_AUTH_RADIUS = $.su.url("/admin/sslvpn_auth?form=radius");
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.RADIUS_SERVER,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_auth_radius').panel({
+		title: $.su.CHAR.SSL_VPN.RADIUS_SERVER,
+		collapsible: false
+	});
+	
+
+	var searchColumn = $("input#radius_search_list_name").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.LIST_NAME,
+		// cls: "inline-block",
+		// labelCls: "xxs",
+		items: [
+			{name: $.su.CHAR.SSL_VPN.NAME, value:"server_name", selected:true},
+			{name: $.su.CHAR.SSL_VPN.ADDRESS, value:"server_addr"},
+			{name: $.su.CHAR.SSL_VPN.AUTH_PORT, value:"auth_port"},
+			{name: $.su.CHAR.SSL_VPN.COST_PORT, value:"account_port"},
+			{name: $.su.CHAR.SSL_VPN.AUTH_METHOD, value:"radius_auth_type"}
+		]
+	});
+
+	var searchContent = $("input#radius_search_content").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.CONTENT,
+		cls: "search-input",
+		// labelCls: "xxs",
+		// inputCls: "xl",
+		// vtype: "name",
+		maxLength: 50,
+		allowBlank: false
+	});
+
+	var searchType = $("input#radius_search_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SEARCH_METHOD,
+		cls: "search-input",
+		// labelCls: "xxs",
+		items: [
+			{name: $.su.CHAR.SSL_VPN.SEARCH_IN_RESULT, value:"result", selected:true},
+			{name: $.su.CHAR.SSL_VPN.SEARCH_IN_ALL, value:"all"}
+		]
+	});
+	
+	$("#radius_search_reset_btn").button({
+        text: $.su.CHAR.SSL_VPN.RESET,
+		cls: "inline-block",
+        handler:function(){
+			$('#vpn_ssl_auth_radius_grid').find('tr').css('display', 'table-row');
+		}
+	});
+
+	$("#radius_search_btn").button({
+        text: $.su.CHAR.SSL_VPN.SEARCH,
+		cls: "inline-block",
+        handler:function(){
+			
+			var searchColumnVal = searchColumn.combobox('getValue')[0];
+			var searchContentVal = searchContent.textbox('getValue');
+			var searchTypeVal = searchType.combobox('getValue')[0];
+			
+			var allList = $('#vpn_ssl_auth_radius_grid').find('td[name='+searchColumnVal+']');
+
+			if(searchTypeVal=='all'){				
+				for(var i=0; i<allList.length; i++){
+
+					var stringA = $.su.func.escapeHtml($(allList[i]).find('span.content').text());
+					var stringB = $.su.func.escapeHtml(searchContentVal.trim());
+
+					if( stringA.search(stringB)>=0){
+						$(allList[i]).parents('tr').css('display', 'table-row');
+					}else{
+						$(allList[i]).parents('tr').css('display', 'none');
+					}
+				}
+			}else{
+				for(var i=0; i<allList.length; i++){					
+					var stringA = $.su.func.escapeHtml($(allList[i]).find('span.content').text());
+					var stringB = $.su.func.escapeHtml(searchContentVal.trim());
+
+					if( stringA.search(stringB)>=0 && $(allList[i]).parents('tr').css('display') == 'table-row'){
+						if($(allList[i]).parents('tr').css('display') == 'table-row'){
+							$(allList[i]).parents('tr').css('display', 'table-row');
+						}
+					}else{
+						$(allList[i]).parents('tr').css('display', 'none');
+					}
+				}
+			}
+        }
+    });
+
+	/////////////////////////////////////////////// for grid edit
+	var authRadiusNameInput = $("input#vpn_ssl_radius_name").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SERVER_NAME,
+		vtype: "name",
+		minLength: 1,
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+	
+	$("input#vpn_ssl_radius_address").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SERVER_ADDRESS,
+		// vtype: "name",
+        // inputCls:"long",
+		vtype: "ip",
+		allowBlank: false,
+		//tips: $.su.CHAR.SSL_VPN.SHARE_KEY_TIP
+	});
+	
+	$("input#vpn_ssl_radius_auth_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.AUTH_MODE,
+		items: [
+			{name:$.su.CHAR.SSL_VPN.PAP, value:'pap', selected:true},
+			{name:$.su.CHAR.SSL_VPN.CHAP, value:'chap'}
+
+		],
+		allowBlank: false
+	});	
+	
+	$("input#vpn_ssl_radius_auth_port").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.AUTH_PORT,
+		vtype: {
+			vtype: "number",
+			min: 1,
+			max: 65535
+		},
+		allowBlank: false,
+		tips: "(1-65535)"
+	});
+
+	$("input#vpn_ssl_radius_cost_port").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.COST_PORT,
+		vtype: {
+			vtype: "number",
+			min: 1,
+			max: 65535
+		}, 
+		allowBlank: false,
+		tips: "(1-65535)"
+	});
+	
+	$("input#vpn_ssl_radius_share_key").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SHARE_KEY,
+		vtype: "string_visible",
+		maxLength: 1,
+		maxLength: 120,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.SHARE_KEY_TIP
+	});
+	
+	$("input#vpn_ssl_radius_repeat").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.REPEAT_SEND,
+		vtype: {
+			vtype: "number",
+			min: 1,
+			max: 10
+		},
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.REPEAT_SEND_TIP
+	});
+	
+	$("input#vpn_ssl_radius_timeout").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.TIMEOUT_DURATION,
+		vtype: {
+			vtype: "number",
+			min: 1,
+			max: 60
+		},
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.TIMEOUT_DURATION_TIP
+	});
+	
+	$("input#vpn_ssl_radius_nas_ip").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.NAS_IP,
+		vtype: 'ip',
+		tips: $.su.CHAR.SSL_VPN.OPTIONAL
+	});
+	
+
+	var sslVpnAuthRadiusProxy = new $.su.Proxy({
+		url: URL_SSL_AUTH_RADIUS
+	});
+	
+	var authRadiusGrid = $("div#vpn_ssl_auth_radius_grid").grid({
+		store:{
+			proxy: sslVpnAuthRadiusProxy,
+			fields: [
+				{name: "server_name"},
+				{name: "server_addr"},
+				{name: "auth_port"},
+				{name: "account_port"},
+				{name: "radius_auth_type"},
+				{name: "share_key"},
+				{name: "retry_count"},
+				{name: "retry_interval"},
+				{name: "nas_ip"}
+			],
+			autoLoad: true
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = authRadiusGrid.grid("getEditor");
+                var store   = authRadiusGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_ssl_radius_name").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["server_name"] == name)
+                        {
+							$("input#vpn_ssl_radius_name").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // authRadiusGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+				}
+
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "server_name"},
+				{name: "server_addr"},
+				{name: "auth_port"},
+				{name: "account_port"},
+				{name: "radius_auth_type"},
+				{name: "share_key"},
+				{name: "retry_count"},
+				{name: "retry_interval"},
+				{name: "nas_ip"}
+			]			
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.NAME,
+				dataIndex: "server_name"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ADDRESS,
+				dataIndex: "server_addr"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.AUTH_PORT,
+				dataIndex: "auth_port"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.COST_PORT,
+				dataIndex: "account_port"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.AUTH_METHOD,
+				dataIndex: "radius_auth_type"
+			},
+			{
+				xtype: "settings"
+			}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+    var authRadiusGridEditor = $(authRadiusGrid.grid("getEditor"));
+
+	authRadiusGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			authRadiusNameInput.textbox('removeReadonly');
+		}else{
+			authRadiusNameInput.textbox('setReadonly');
+		}
+	});
+	
+	var helper = new $.su.Help({
+		container: "div#sslvpn-auth-radius-help",
+		content: ["SSLVPN_AUTH_RADIUS_SERVER_INTRO", "SSLVPN_AUTH_RADIUS_SERVER_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

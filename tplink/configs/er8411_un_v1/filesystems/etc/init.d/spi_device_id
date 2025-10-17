@@ -1,0 +1,10 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2008 OpenWrt.org
+
+START=01
+
+start() {
+	[ -e /sys/bus/spi/devices/spi1.0/device_id ] && {
+		cat /sys/bus/spi/devices/spi1.0/device_id > /tmp/spi_device_id
+	}
+}

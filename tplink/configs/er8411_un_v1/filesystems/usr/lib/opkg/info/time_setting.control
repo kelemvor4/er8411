@@ -1,0 +1,9 @@
+Package: time_setting
+Version: 1.0
+Depends: libc
+Source: package/tplink/time_setting
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 4226
+Description:  Time Setting

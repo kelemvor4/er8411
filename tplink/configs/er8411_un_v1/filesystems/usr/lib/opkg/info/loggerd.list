@@ -1,0 +1,5 @@
+/usr/sbin/logger_restore
+/etc/init.d/loggerd
+/usr/sbin/loggerd
+/usr/sbin/logger_read
+/etc/config/logger

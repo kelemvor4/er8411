@@ -1,0 +1,9 @@
+Package: open-luci
+Version: 1.0
+Depends: libc
+Source: package/tplink/open-luci
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 80026
+Description:  Luci main scripts for opensouce

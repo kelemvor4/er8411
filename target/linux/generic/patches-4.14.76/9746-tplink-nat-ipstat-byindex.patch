@@ -1,0 +1,78 @@
+diff --git a/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c b/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c
+index be21682..144ebe9 100644
+--- a/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c
++++ b/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c
+@@ -298,6 +298,9 @@ nf_nat_ipv4_fn(void *priv, struct sk_buff *skb,
+ 		return NF_ACCEPT;
+ 
+ 	nat = nfct_nat(ct);
++	if (!nat) {
++		nat = nf_ct_nat_ext_add(ct);
++	}
+ 
+ 	switch (ctinfo) {
+ 	case IP_CT_RELATED:
+diff --git a/net/netfilter/nf_conntrack_core.c b/net/netfilter/nf_conntrack_core.c
+index 77e2635..43a841e 100644
+--- a/net/netfilter/nf_conntrack_core.c
++++ b/net/netfilter/nf_conntrack_core.c
+@@ -87,6 +87,9 @@ void (*nf_conntrack_acct_notify)(struct nf_conn *ct, int packet, int len);
+ EXPORT_SYMBOL_GPL(nf_conntrack_acct_notify);
+ #endif
+ 
++void (*nf_conntrack_acct_notify_byindex)(int index, int packet, int len);
++EXPORT_SYMBOL_GPL(nf_conntrack_acct_notify_byindex);
++
+ struct hlist_nulls_head *nf_conntrack_hash __read_mostly;
+ EXPORT_SYMBOL_GPL(nf_conntrack_hash);
+ 
+diff --git a/net/netfilter/nf_nat_core.c b/net/netfilter/nf_nat_core.c
+index 7273b04..8d7d657 100644
+--- a/net/netfilter/nf_nat_core.c
++++ b/net/netfilter/nf_nat_core.c
+@@ -38,6 +38,8 @@
+ extern void (*nf_conntrack_acct_notify)(struct nf_conn *ct, int packet, int len);
+ #endif
+ 
++extern void (*nf_conntrack_acct_notify_byindex)(int index, int packet, int len);
++
+ static spinlock_t nf_nat_locks[CONNTRACK_LOCKS];
+ 
+ static DEFINE_MUTEX(nf_nat_proto_mutex);
+@@ -866,6 +868,17 @@ static void nf_nat_ipstat_conntrack_acct(struct nf_conn *ct, int packet, int len
+ 	}
+ }
+ 
++static void nf_nat_ipstat_conntrack_acct_byindex(int index, int packet, int len)
++{
++	struct nf_nat_ipstat_info *pstat = NULL;
++
++	spin_lock_bh(&nf_nat_ipstat_lock);
++	pstat = &nf_nat_ipstat[index - 1];
++	atomic64_add(packet, &pstat->packets);
++	atomic64_add(len, &pstat->bytes);
++	spin_unlock_bh(&nf_nat_ipstat_lock);
++}
++
+ static int nf_nat_ipstat_name_proc_show(struct seq_file *seq, void *v)
+ {
+ 	struct nf_nat_ipstat_info *pstat = NULL;
+@@ -1022,6 +1035,9 @@ static int __init nf_nat_init(void)
+ 	RCU_INIT_POINTER(nf_conntrack_acct_notify, nf_nat_ipstat_conntrack_acct);
+ #endif
+ 
++	BUG_ON(nf_conntrack_acct_notify_byindex != NULL);
++	RCU_INIT_POINTER(nf_conntrack_acct_notify_byindex, nf_nat_ipstat_conntrack_acct_byindex);
++
+ 	return 0;
+ }
+ 
+@@ -1039,7 +1055,7 @@ static void __exit nf_nat_cleanup(void)
+ 		remove_proc_entry(NF_NAT_IPSTAT_INDEX, init_net.proc_net);
+ 	}
+ #endif
+-
++	RCU_INIT_POINTER(nf_conntrack_acct_notify_byindex, NULL);
+ 	nf_ct_iterate_destroy(nf_nat_proto_clean, &clean);
+ 
+ 	nf_ct_extend_unregister(&nat_extend);

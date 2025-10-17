@@ -1,0 +1,9 @@
+Package: loggerd
+Version: 1.0
+Depends: libc, mtd, logger-lang, libuci, libiconv-full
+Source: package/tplink/logger
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 17716
+Description:  Logger

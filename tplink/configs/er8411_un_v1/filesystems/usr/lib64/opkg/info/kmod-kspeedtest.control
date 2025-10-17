@@ -1,0 +1,8 @@
+Package: kmod-kspeedtest
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391)
+Source: package/kernel/kspeedtest
+Section: kernel
+Architecture: cn913x
+Installed-Size: 5313
+Description:  Kernel module to register a custom char device to accelerate OOKLA speed test.

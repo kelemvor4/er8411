@@ -1,0 +1,13 @@
+--- a/iptunnel.c	2001-04-08 13:04:23.000000000 -0400
++++ b/iptunnel.c	2021-07-26 04:29:12.252178551 -0400
+@@ -26,7 +26,10 @@
+ #include <sys/socket.h>
+ #include <sys/ioctl.h>
+ #include <netinet/in.h>
++#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 1))
++#else
+ #include <netinet/ip.h>
++#endif
+ #include <arpa/inet.h>
+ #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 1))
+ #include <net/if.h>

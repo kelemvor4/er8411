@@ -1,0 +1,8 @@
+Package: client
+Version: 1-0.1
+Depends: libc, libnet1, librt, libuci, libubox
+Source: package/tplink/client
+Section: net
+Architecture: cn913x
+Installed-Size: 17741
+Description:  Client

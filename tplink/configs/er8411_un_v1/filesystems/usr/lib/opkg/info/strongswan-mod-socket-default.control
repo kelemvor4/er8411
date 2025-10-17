@@ -1,0 +1,8 @@
+Package: strongswan-mod-socket-default
+Version: 5.3.5-1
+Depends: libc, strongswan
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 5539
+Description:  StrongSwan default socket implementation for charon plugin

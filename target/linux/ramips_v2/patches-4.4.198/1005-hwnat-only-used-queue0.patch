@@ -1,0 +1,21 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-28 16:51:52.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-28 14:38:00.000000000 +0800
+@@ -1305,7 +1305,7 @@
+ 				entry.ipv4_hnapt.etype = htons(ETH_P_IP);
+ 
+ #if defined(CONFIG_NET_MEDIATEK_HW_QOS)
+-				entry.ipv4_hnapt.iblk2.qid = skb->mark & 0x7;
++				entry.ipv4_hnapt.iblk2.qid = 0; //skb->mark & 0x7;
+ 				if (IS_LAN(dev))
+ 					entry.ipv4_hnapt.iblk2.qid += 8;
+ 				entry.ipv4_hnapt.iblk2.fqos = 1;
+@@ -1401,7 +1401,7 @@
+ 		return 0;
+ 	}
+ 
+-	qid = skb->mark & (MTK_QDMA_TX_MASK);
++	qid = 0; //skb->mark & (MTK_QDMA_TX_MASK);
+ 
+ 	if (IS_IPV4_GRP(foe)) {
+ 		entry.ipv4_hnapt.iblk2.dp = gmac;

@@ -1,0 +1,56 @@
+--- a/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c	2021-04-12 14:51:59.000000000 +0800
++++ b/net/ipv4/netfilter/nf_nat_l3proto_ipv4.c	2022-04-07 19:50:28.557290900 +0800
+@@ -25,6 +25,8 @@
+ #include <net/netfilter/nf_nat_core.h>
+ #include <net/netfilter/nf_nat_l3proto.h>
+ #include <net/netfilter/nf_nat_l4proto.h>
++#include <linux/inetdevice.h>
++#include <linux/inet.h>
+ 
+ static const struct nf_nat_l3proto nf_nat_l3proto_ipv4;
+ 
+@@ -174,6 +176,35 @@ static const struct nf_nat_l3proto nf_na
+ #endif
+ };
+ 
++void nf_nat_icmp_unreach_fix(struct sk_buff *skb, unsigned int hooknum) 
++{
++	struct {
++		struct icmphdr	icmp;
++		struct iphdr	ip;
++	} *inside;
++	struct iphdr *iph;
++	unsigned int hdrlen = ip_hdrlen(skb);
++	__be32 dev_addr;
++	__be32 inner_addr;
++	const char inner_ip[] = "169.254.11.21";
++		
++	iph = ip_hdr(skb);
++	in4_pton(inner_ip, strlen(inner_ip), (u8*)&inner_addr, '\0', NULL);
++	if(NULL != skb->dev){
++		dev_addr = inet_select_addr(skb->dev, 0, RT_SCOPE_LINK);
++	}
++	
++	inside = (void *)skb->data + hdrlen;
++
++	if(inside->icmp.type == ICMP_DEST_UNREACH && (hooknum == NF_INET_POST_ROUTING) 
++			&& skb->dev && (dev_net(skb->dev) != &init_net) && iph && iph->saddr == inner_addr){
++		iph->saddr = dev_addr;
++		iph->check = 0;
++		iph->check = ip_fast_csum(iph, iph->ihl);
++	}
++
++}
++
+ int nf_nat_icmp_reply_translation(struct sk_buff *skb,
+ 				  struct nf_conn *ct,
+ 				  enum ip_conntrack_info ctinfo,
+@@ -205,6 +236,8 @@ int nf_nat_icmp_reply_translation(struct
+ 			return 0;
+ 	}
+ 
++	nf_nat_icmp_unreach_fix(skb, hooknum);
++	
+ 	if (manip == NF_NAT_MANIP_SRC)
+ 		statusbit = IPS_SRC_NAT;
+ 	else

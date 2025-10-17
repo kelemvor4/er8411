@@ -1,0 +1,51 @@
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-08 22:05:07.966996872 -0500
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-08 22:41:30.683950506 -0500
+@@ -1872,6 +1872,35 @@
+ }
+ 
+ static unsigned int
++mtk_hnat_ipv4_nf_local_in(void *priv, struct sk_buff *skb,
++			   const struct nf_hook_state *state)
++{
++	struct foe_entry *entry;
++	struct iphdr *iph;
++
++	if (!skb_hnat_is_hashed(skb))
++		return NF_ACCEPT;
++
++	if(!((IS_WAN(state->in) ) || IS_VNET_LAN(state->in) || (skb_hnat_iface(skb) == FOE_MAGIC_GE_VIRTUAL))) {
++		return NF_ACCEPT;
++	}
++
++	entry = &hnat_priv->foe_table_cpu[skb_hnat_entry(skb)];
++
++	/* Make the flow input local not be bound. */
++	iph = ip_hdr(skb);
++	if (iph->protocol == IPPROTO_IPV6) {
++		entry->udib1.pkt_type = IPV6_6RD;
++		hnat_set_head_frags(state, skb, 0, hnat_set_alg);
++	} else {
++		hnat_set_head_frags(state, skb, 1, hnat_set_alg);
++	}
++
++	return NF_ACCEPT;
++}
++
++
++static unsigned int
+ mtk_hnat_ipv4_nf_local_out(void *priv, struct sk_buff *skb,
+ 			   const struct nf_hook_state *state)
+ {
+@@ -1948,6 +1977,12 @@
+ 		.priority = NF_IP_PRI_LAST,
+ 	},
+ 	{
++		.hook = mtk_hnat_ipv4_nf_local_in,
++		.pf = NFPROTO_IPV4,
++		.hooknum = NF_INET_LOCAL_IN,
++		.priority = NF_IP_PRI_LAST,
++	},
++	{
+ 		.hook = mtk_hnat_ipv4_nf_local_out,
+ 		.pf = NFPROTO_IPV4,
+ 		.hooknum = NF_INET_LOCAL_OUT,

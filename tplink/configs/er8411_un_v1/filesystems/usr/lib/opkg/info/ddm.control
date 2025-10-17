@@ -1,0 +1,8 @@
+Package: ddm
+Version: 1-0.1
+Depends: libc
+Source: package/tplink/ddm
+Section: net
+Architecture: cn913x
+Installed-Size: 13743
+Description:  Ddm

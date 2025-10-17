@@ -1,0 +1,15 @@
+diff --git a/linux-ramips_v2_mt7621/linux-4.4.198/crypto/scatterwalk.c b/linux-ramips_v2_mt7621/linux-4.4.198/crypto/scatterwalk.c
+old mode 100644
+new mode 100755
+index bc769c44..16b0dcea
+--- a/crypto/scatterwalk.c
++++ b/crypto/scatterwalk.c
+@@ -115,6 +115,8 @@ void scatterwalk_map_and_copy(void *buf, struct scatterlist *sg,
+ 		return;
+ 
+ 	sg = scatterwalk_ffwd(tmp, sg, start);
++	if (!sg)
++		return;
+ 
+ 	if (sg_page(sg) == virt_to_page(buf) &&
+ 	    sg->offset == offset_in_page(buf))

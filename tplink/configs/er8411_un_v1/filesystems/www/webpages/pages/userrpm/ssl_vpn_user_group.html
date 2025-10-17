@@ -1,0 +1,305 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn user group</title>
+	<style type="text/css">
+		.user-grid-more{
+			display: inline-block;
+			margin: 5px;
+			color: #005564;
+			cursor: pointer;			
+		}
+		#group_member_msg {
+			min-width: 500px;
+			max-width: 700px;
+		}
+		#group_member_str{
+			line-height: 24px;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		<div id="vpn_ssl_user_group">
+			<div id="vpn_ssl_user_group_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_ssl_user_group_name" name="name" />
+			<input id="vpn_ssl_user_group_member" name="child_list" />
+			<input id="vpn_ssl_user_group_source" name="resource_group_list" />
+			<input id="vpn_ssl_user_radius" name="radius_ext_val" class="hidden" />
+		</div>
+	</div>
+
+	<div id="group_member_msg">
+		<p id="group_member_str"></p>
+	</div>
+	<div id="sslvpn-user-group-help"></div>
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_SSL_VPN_USER = $.su.url("/admin/sslvpn_usermngr?form=userlist");
+	var URL_SSL_VPN_USER_GROUP = $.su.url("/admin/usergroup?form=rule_group");
+	var URL_TUNNEL_GROUP = $.su.url("/admin/sslvpn_resource?form=resource_group");
+	
+	var userList = {};
+	var userComboData = [];
+	var sslVpnUserProxy = new $.su.Proxy({
+		url: URL_SSL_VPN_USER
+	});
+	
+
+	var tunnelGroupList = {};
+	var tunnelGroupComboData = [];
+	var sslVpnTunnelProxy = new $.su.Proxy({
+		url: URL_TUNNEL_GROUP
+		// async: false
+	});
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.USER_GROUP,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_user_group').panel({
+		title: $.su.CHAR.SSL_VPN.USER_GROUP_LIST,
+		collapsible: false
+	});
+	
+	var userGroupNameInput = $("input#vpn_ssl_user_group_name").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.GROUP_NAME,
+		vtype: "name",
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+	
+	var userCombo = $("input#vpn_ssl_user_group_member").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.MEMBER_LIST,
+		multiSelect: true,
+		items: [],
+		allowBlank: true
+	});
+	
+	var srcGroupCombo = $("input#vpn_ssl_user_group_source").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SOURCE_LIST,
+		multiSelect: true,
+		inputCls: "xxl",
+		items: [],
+		allowBlank: false
+	});
+	
+    $.su.func.execByModel("radiusExtension", function () {
+        $("input#vpn_ssl_user_radius").removeClass("hidden");
+        $("input#vpn_ssl_user_radius").textbox({
+            fieldLabel: $.su.CHAR.SSL_VPN.RADIUS_EXTEND_VAL,
+            tips: $.su.CHAR.SSL_VPN.OPTIONAL
+        });
+    });
+
+	var sslVpnUserGroupProxy = new $.su.Proxy({
+		url: URL_SSL_VPN_USER_GROUP
+	});
+	
+	var userGroupGrid = $("div#vpn_ssl_user_group_grid").grid({
+		store:{
+			proxy: sslVpnUserGroupProxy,
+			fields: [
+				{name: "name"},
+				{name: "entry_id"},
+				{name: "child_list"},
+				{name: "resource_group_list"},
+				{name: "flag"},
+				{name: "ref"},
+                {name: "radius_ext_val"}
+			],
+			autoLoad: false
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = userGroupGrid.grid("getEditor");
+                var store   = userGroupGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_ssl_user_group_name").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["name"] == name)
+                        {
+							$("input#vpn_ssl_user_group_name").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // userGroupGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+                }
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "name"},
+				{name: "entry_id"},
+				{name: "child_list"},
+				{name: "resource_group_list"},
+				{name: "flag"},
+				{name: "ref"},
+                {name: "radius_ext_val"}
+			]			
+		},
+		paging: {},
+		columns: $.su.func.handleDataByModel("radiusExtension", [
+			{
+				xtype: "checkcolumn",
+				dataIndex: 'entry_id',
+				renderer: function(val){
+					return '---';
+				}
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.GROUP_NAME,
+				dataIndex: "name"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.MEMBER_LIST,
+				dataIndex: "child_list",
+				renderer: function(val){
+					var str = '';
+					for(var i=0; i<val.length; i++){
+						if(userList[val[i].slice(1)] != undefined){
+							str += userList[val[i].slice(1)];
+							str += ', ';
+						}
+					}
+					str = str.slice(0, str.length-2);
+
+					if(str.length > 20){
+						return str.slice(0, 20) + ' ...' + '<span class="user-grid-more" data-all="'+str+'">'+ $.su.CHAR.SSL_VPN.MORE +'</span>';
+					}
+					return str;
+				}
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.SOURCE_LIST,
+				dataIndex: "resource_group_list",
+				renderer: function(val){
+					if(val == '---') return '---';
+					var str = '';
+					for(var i=0; i<val.length; i++){
+						str += tunnelGroupList[val[i]];
+						str += ', ';
+					}
+					str = str.slice(0, str.length-2);
+					return str;
+				}
+			},
+			{
+				xtype: "settings"
+			}
+		], function (columns) {
+            columns.splice(columns.length - 1, 0, {
+				text: $.su.CHAR.SSL_VPN.RADIUS_EXTEND_VAL,
+				dataIndex: "radius_ext_val"
+			});
+            return columns;
+        }),
+		operation: "prompt|add|delete"
+	}).on("ev_update", function () {
+        userGroupGrid.grid("getStore").load();
+    }).on("ev_insert", function () {
+        userGroupGrid.grid("getStore").load();
+    }).on("ev_remove", function () {
+        userGroupGrid.grid("getStore").load();
+    });
+	
+    var userGroupGridEditor = $(userGroupGrid.grid("getEditor"));
+
+	userGroupGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			userGroupNameInput.textbox('removeReadonly');
+		}else{
+			userGroupNameInput.textbox('setReadonly');
+		}
+	});
+
+
+	sslVpnUserProxy.read({}, function(data){
+		for(var i=0; i<data.length; i++){
+			if(userList[data[i].entry_id] == undefined){
+				userList[data[i].entry_id] = data[i].username;
+				userComboData.push({
+					name: data[i].username,
+					value: 'u'+data[i].entry_id
+				});
+			}
+		}
+    userGroupGrid.grid('load');
+		userCombo.combobox('loadData', userComboData);
+	});
+
+
+    var memberNameMsg = $("#group_member_msg").msg({
+        _title: $.su.CHAR.SSL_VPN.MEMBER_LIST,
+        cls: 'warning',
+        type: "alert",
+        closeBtn: false,
+        // yesText: $.su.CHAR.SSL_VPN.OK_GO,
+        okHandler:function(){
+			// $("[name='ssl_status']")[0].click();
+        },
+        noHandler:function(){}
+	});
+	
+	sslVpnTunnelProxy.read({}, function(data){
+		for(var i=0; i<data.length; i++){
+			var name = data[i]['.name'];
+			tunnelGroupList[name] = data[i]['name'];
+
+			tunnelGroupComboData.push({
+				name: data[i]['name'],
+				value: data[i]['.name']
+			});
+			srcGroupCombo.combobox('loadData', tunnelGroupComboData);
+		}
+		userGroupGrid.grid('getStore').load();
+	});
+
+	$('#vpn_ssl_user_group_grid').delegate('.user-grid-more', 'click', function(){
+		var allNameStr = $(this).attr('data-all');
+		$('#group_member_str').text(allNameStr);
+		memberNameMsg.msg('show');
+	});
+	
+	var helper = new $.su.Help({
+		container: "div#sslvpn-user-group-help",
+		content: ["SSLVPN_USERGROUP_INTRO", "SSLVPN_USERGROUP_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

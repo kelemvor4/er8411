@@ -1,0 +1,13 @@
+--- a/src/option.c	2021-11-24 14:32:38.335866800 +0800
++++ b/src/option.c	2021-11-24 14:48:19.203252892 +0800
+@@ -2884,8 +2884,8 @@ static int one_opt(int option, char *arg
+ 			    new->lease_time = atoi(a[leasepos]) * fac;
+ 			    /* Leases of a minute or less confuse
+ 			       some clients, notably Apple's */
+-			    if (new->lease_time < 120)
+-			      new->lease_time = 120;
++			    if (new->lease_time < 60)
++			      new->lease_time = 60;
+ 				sprintf(tmp,"lease_time=%d",new->lease_time);
+ 				print(tmp);
+ 			  }

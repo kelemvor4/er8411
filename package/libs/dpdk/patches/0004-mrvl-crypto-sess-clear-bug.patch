@@ -1,0 +1,11 @@
+--- a/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c	2021-04-12 14:51:39.000000000 +0800
++++ b/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c	2022-03-21 12:46:03.341864617 +0800
+@@ -805,7 +805,7 @@
+ 			MRVL_LOG(ERR, "Error while destroying session!");
+ 		}
+ 
+-		memset(sess, 0, sizeof(struct mrvl_crypto_session));
++		memset(mrvl_sess, 0, sizeof(struct mrvl_crypto_session));
+ 		struct rte_mempool *sess_mp = rte_mempool_from_obj(sess_priv);
+ 		set_sym_session_private_data(sess, index, NULL);
+ 		rte_mempool_put(sess_mp, sess_priv);

@@ -1,0 +1,29 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [{
+        "allow_user": "1",            
+        "expire_time": "2021/12/31",  
+        "user_type": "admin", 
+        "enable": "on",
+        "username": "www",
+        "entry_id": "1",
+        "telephone": "",
+        "password": "www",
+        "usergroup_id": "1"
+    },
+    {
+        "allow_user": "1",
+        "expire_time": "2021/12/31",
+        "user_type": "admin",
+        "enable": "on",
+        "username": "qqq",
+        "entry_id": "2",
+        "telephone": "",
+        "password": "qqq",
+        "usergroup_id": "1"
+    }], 
+    "error_code": "0"
+}

@@ -1,0 +1,8 @@
+Package: pppox-tplink
+Version: 0.1-1
+Depends: libc
+Source: package/tplink/pppox-tplink
+Section: base
+Architecture: cn913x
+Installed-Size: 13495
+Description:  pppox(l2tp pptp pppoe) common files

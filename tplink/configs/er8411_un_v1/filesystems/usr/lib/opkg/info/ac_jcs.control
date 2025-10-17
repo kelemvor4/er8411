@@ -1,0 +1,8 @@
+Package: ac_jcs
+Version: 1
+Depends: libc, ac_base, liblua, jcs-cjson
+Source: package/tplink/ac_jcs
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 2779
+Description:  Json communication system

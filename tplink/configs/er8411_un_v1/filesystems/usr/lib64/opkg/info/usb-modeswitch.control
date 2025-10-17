@@ -1,0 +1,8 @@
+Package: usb-modeswitch
+Version: 2.2.1
+Depends: libc, libubox, libblobmsg-json, libusb-1.0
+Source: package/tplink/usb-modeswitch
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 18201
+Description:  USB mode switching utility(community)

@@ -1,0 +1,117 @@
+--- a/drivers/crypto/mvsam/rte_mrvl_pmd.c	2022-07-23 09:08:07.643986579 -0400
++++ b/drivers/crypto/mvsam/rte_mrvl_pmd.c	2022-07-25 21:32:41.718916170 -0400
+@@ -747,6 +747,7 @@
+ 	 * If we landed here it means that digest pointer is
+ 	 * at different than expected place.
+ 	 */
++	MRVL_LOG(ERR, "digest pointer is at different than expected place!!");
+ 	return -1;
+ }
+ 
+@@ -873,7 +874,6 @@
+ 	uint16_t iter_ops = 0;
+ 	uint16_t to_enq_crp = 0;
+ 	uint16_t to_enq_sec = 0;
+-	uint16_t consumed = 0;
+ 	int ret;
+ 	struct sam_cio_op_params requests_crp[nb_ops];
+ 	struct sam_cio_ipsec_params requests_sec[nb_ops];
+@@ -911,12 +911,6 @@
+ 				qp->stats.enqueue_err_count++;
+ 				ops[iter_ops]->status =
+ 					RTE_CRYPTO_OP_STATUS_ERROR;
+-				/*
+-				 * Number of handled ops is increased
+-				 * (even if the result of handling is error).
+-				 */
+-				++consumed;
+-
+ 				break;
+ 			}
+ 			/* Increase the number of ops to enqueue. */
+@@ -933,12 +927,6 @@
+ 				qp->stats.enqueue_err_count++;
+ 				ops[iter_ops]->status =
+ 					RTE_CRYPTO_OP_STATUS_ERROR;
+-				/*
+-				 * Number of handled ops is increased
+-				 * (even if the result of handling is error).
+-				 */
+-				++consumed;
+-
+ 				break;
+ 			}
+ 			/* Increase the number of ops to enqueue. */
+@@ -953,37 +941,29 @@
+ 	if (to_enq_crp > 0) {
+ 		/* Send the burst */
+ 		ret = sam_cio_enq(qp->cio, requests_crp, &to_enq_crp);
+-		consumed += to_enq_crp;
+ 		if (ret < 0) {
+ 			/*
+ 			 * Trust SAM that in this case returned value will be at
+ 			 * some point correct (now it is returned unmodified).
+ 			 */
+-			qp->stats.enqueue_err_count += to_enq_crp;
+-			for (int iter = 0; iter < to_enq_crp; ++iter)
+-				ops[indx_map_crp[iter]]->status =
+-					RTE_CRYPTO_OP_STATUS_ERROR;
++			qp->stats.enqueue_err_count++;
+ 		}
+ 	}
+ 
+ 	if (to_enq_sec > 0) {
+ 		/* Send the burst */
+ 		ret = sam_cio_enq_ipsec(qp->cio, requests_sec, &to_enq_sec);
+-		consumed += to_enq_sec;
+ 		if (ret < 0) {
+ 			/*
+ 			 * Trust SAM that in this case returned value will be at
+ 			 * some point correct (now it is returned unmodified).
+ 			 */
+-			qp->stats.enqueue_err_count += to_enq_sec;
+-			for (int iter = 0; iter < to_enq_crp; ++iter)
+-				ops[indx_map_sec[iter]]->status =
+-					RTE_CRYPTO_OP_STATUS_ERROR;
++			qp->stats.enqueue_err_count++;
+ 		}
+ 	}
+ 
+ 	qp->stats.enqueued_count += to_enq_sec + to_enq_crp;
+-	return consumed;
++	return to_enq_sec + to_enq_crp;
+ }
+ 
+ /**
+@@ -1008,6 +988,8 @@
+ 
+ 	ret = sam_cio_deq(cio, results, &nb_ops);
+ 	if (ret < 0) {
++		MRVL_LOG(DEBUG, "CIO returned err:%d.", ret);
++
+ 		/* Count all dequeued as error. */
+ 		qp->stats.dequeue_err_count += nb_ops;
+ 
+@@ -1036,11 +1018,11 @@
+ 			}
+ 			break;
+ 		case SAM_CIO_ERR_ICV:
+-			MRVL_LOG(DEBUG, "CIO returned SAM_CIO_ERR_ICV.");
++			MRVL_LOG(DEBUG, "CIO returned SAM_CIO_ERR_ICV.");
+ 			ops[i]->status = RTE_CRYPTO_OP_STATUS_AUTH_FAILED;
+ 			break;
+ 		default:
+-			MRVL_LOG(DEBUG,
++			MRVL_LOG(DEBUG,
+ 				"CIO returned Error: %d.", results[i].status);
+ 			ops[i]->status = RTE_CRYPTO_OP_STATUS_ERROR;
+ 			break;
+@@ -1203,7 +1185,7 @@
+ 		ret = rte_kvargs_process(kvlist,
+ 					 MRVL_PMD_MAX_NB_SESS_ARG,
+ 					 &parse_integer_arg,
+-					 params);
++					 &params->max_nb_sessions);
+ 		if (ret < 0)
+ 			goto free_kvlist;
+ 

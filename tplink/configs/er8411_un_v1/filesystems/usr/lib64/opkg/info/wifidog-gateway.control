@@ -1,0 +1,8 @@
+Package: wifidog-gateway
+Version: 1.2.1
+Depends: libc, iptables-mod-extra, iptables-mod-ipopt, iptables-mod-nat-extra, libpthread, libsqlite3, libcomm, libdnsq, librt
+Source: package/tplink/wifidog-gateway-1.2.1
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 58398
+Description:  A wireless captive portal solution

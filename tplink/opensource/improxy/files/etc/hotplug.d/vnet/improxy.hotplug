@@ -1,0 +1,14 @@
+#!/bin/sh
+
+. /lib/functions.sh 
+
+[ -n "$VNET_BOOTING" ] && exit 0
+
+[ -z "$INTERFACE" ] && exit 0
+
+/etc/init.d/improxy enabled && [ "$ACTION" = "add" ] || [ "$ACTION" = "delete" ] || [ "$ACTION" = "notify" ] && {
+	[ -z "$DELAY_COMMIT" ] && /etc/init.d/improxy restart
+}
+/etc/init.d/improxy enabled && [ "$ACTION" = "commit" ] && {
+	/etc/init.d/improxy restart
+}

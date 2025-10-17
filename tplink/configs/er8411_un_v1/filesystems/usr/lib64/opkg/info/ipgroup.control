@@ -1,0 +1,9 @@
+Package: ipgroup
+Version: 1-0.1
+Depends: libc, ipset-tplink
+Source: package/tplink/ipgroup
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 5221
+Description:  UCI based ipgroup for OpenWrt

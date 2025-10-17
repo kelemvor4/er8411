@@ -1,0 +1,8 @@
+/etc/hotplug.d/iface/96-phddns.sh
+/etc/hotplug.d/bridgescripts/96-phddns.sh
+/usr/sbin/phddnsd
+/etc/init.d/phddns
+/etc/hotplug.d/vpnhook/96-phddns.sh
+/etc/config/phddns
+/etc/hotplug.d/wanhook/96-phddns.sh
+/etc/hotplug.d/vpniface/96-phddns.sh

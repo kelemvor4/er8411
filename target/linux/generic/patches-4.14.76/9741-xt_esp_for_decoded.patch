@@ -1,0 +1,79 @@
+--- a/net/netfilter/xt_esp.c	2022-04-09 00:38:44.153424080 -0400
++++ b/net/netfilter/xt_esp.c	2022-04-16 08:34:42.475773516 -0400
+@@ -41,27 +41,46 @@
+ 	const struct ip_esp_hdr *eh;
+ 	struct ip_esp_hdr _esp;
+ 	const struct xt_esp *espinfo = par->matchinfo;
++	u_int32_t spi;
+ 
+ 	/* Must not be a fragment. */
+ 	if (par->fragoff != 0)
+ 		return false;
+ 
+-	eh = skb_header_pointer(skb, par->thoff, sizeof(_esp), &_esp);
+-	if (eh == NULL) {
+-		/* We've been asked to examine this packet, and we
+-		 * can't.  Hence, no choice but to drop.
+-		 */
+-		pr_debug("Dropping evil ESP tinygram.\n");
+-		par->hotdrop = true;
+-		return false;
++	if (skb->sp && (skb->sp->len > 0)) {
++		/* esp header removed by kctrl */
++		eh = NULL;
++		spi = skb->sp->xvec[0]->id.spi;
++	}
++	else {
++		if (ip_hdr(skb)->protocol != IPPROTO_ESP) {
++			return false;
++		}
++
++		eh = skb_header_pointer(skb, par->thoff, sizeof(_esp), &_esp);
++		if (eh == NULL) {
++			/* We've been asked to examine this packet, and we
++			 * can't.  Hence, no choice but to drop.
++			 */
++			pr_debug("Dropping evil ESP tinygram.\n");
++			par->hotdrop = true;
++			return false;
++		}
++		spi = eh->spi;
+ 	}
+ 
+ 	if ((espinfo->spis[0] > 0) || (espinfo->spis[1]> 0))
+-		return spi_match(espinfo->spis[0], espinfo->spis[1], ntohl(eh->spi),
++		return spi_match(espinfo->spis[0], espinfo->spis[1], ntohl(spi),
+ 			 !!(espinfo->invflags & XT_ESP_INV_SPI));
+-	else
+-		return !!xfrm_state_lookup(dev_net(skb->dev), skb->mark, (const xfrm_address_t *)&ip_hdr(skb)->daddr,
+-			eh->spi, ip_hdr(skb)->protocol, xt_family(par));
++	else {
++		struct xfrm_state *xstate = NULL;
++		xstate = xfrm_state_lookup(dev_net(skb->dev), skb->mark, (const xfrm_address_t *)&ip_hdr(skb)->daddr,
++			spi, ip_hdr(skb)->protocol, xt_family(par));
++		if (xstate) {
++			xfrm_state_put(xstate);
++		}
++		return !!xstate;
++	}
+ }
+ 
+ static int esp_mt_check(const struct xt_mtchk_param *par)
+@@ -83,7 +102,7 @@
+ 		.checkentry	= esp_mt_check,
+ 		.match		= esp_mt,
+ 		.matchsize	= sizeof(struct xt_esp),
+-		.proto		= IPPROTO_ESP,
++		//.proto		= IPPROTO_ESP,
+ 		.me		= THIS_MODULE,
+ 	},
+ 	{
+@@ -92,7 +111,7 @@
+ 		.checkentry	= esp_mt_check,
+ 		.match		= esp_mt,
+ 		.matchsize	= sizeof(struct xt_esp),
+-		.proto		= IPPROTO_ESP,
++		//.proto		= IPPROTO_ESP,
+ 		.me		= THIS_MODULE,
+ 	},
+ };

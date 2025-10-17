@@ -1,0 +1,9 @@
+Package: phddns
+Version: 1.0
+Depends: libc, libuci, libpthread, libcomm, librt, liblogger
+Source: package/tplink/phddns
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 37979
+Description:  Phddns

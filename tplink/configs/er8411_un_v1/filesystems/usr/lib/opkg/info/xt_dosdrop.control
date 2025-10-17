@@ -1,0 +1,8 @@
+Package: xt_dosdrop
+Version: 1
+Depends: libc, iptables
+Source: package/tplink/xt_dosdrop
+Section: net
+Architecture: all
+Installed-Size: 3211
+Description:  TPLINK ratelimit extention, kmod and lib

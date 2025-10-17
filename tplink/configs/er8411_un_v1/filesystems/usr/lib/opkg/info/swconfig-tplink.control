@@ -1,0 +1,8 @@
+Package: swconfig-tplink
+Version: 10
+Depends: libc, libubox, libuci, libnl-tiny
+Source: package/tplink/swconfig-tplink
+Section: base
+Architecture: cn913x
+Installed-Size: 9483
+Description:  Switch configuration utility for @TPLINK version@

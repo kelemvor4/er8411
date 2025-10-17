@@ -1,0 +1,5 @@
+/lib/modules/4.14.76/musdk_cma.ko
+/lib/modules/4.14.76/mv_sam_uio.ko
+/lib/modules/4.14.76/uio_pdrv_genirq.ko
+/lib/modules/4.14.76/crypto_safexcel.ko
+/lib/modules/4.14.76/mv_dmax2_uio.ko

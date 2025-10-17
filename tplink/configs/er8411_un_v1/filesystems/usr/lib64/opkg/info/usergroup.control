@@ -1,0 +1,9 @@
+Package: usergroup
+Version: 1-0.1
+Depends: libc, ipset
+Source: package/tplink/usergroup
+Section: net
+Maintainer: WangJing 
+Architecture: all
+Installed-Size: 4318
+Description:  UCI based usergroup for OpenWrt

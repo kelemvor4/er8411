@@ -1,0 +1,18 @@
+#!/bin/sh
+# bind network interface from vnet to init net.
+VNET_LIBDIR=/lib/vnet
+
+. $VNET_LIBDIR/vnet.sh
+
+usage()
+{
+	echo "Invalid interface name list."
+	echo "Usage:$1 {IFNAME LIST}"
+}
+
+[ $# -ne 0 ] && {
+	vnet_bind_to_dnet "$@"
+	exit $?
+}
+
+usage "$0"

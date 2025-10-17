@@ -1,0 +1,8 @@
+Package: omada_server
+Version: 0.1-1
+Depends: libc, libuci, libubus, libubox, libopenssl, libcurl, libstdcpp, liblzo2, lrt
+Source: package/tplink/omada_server
+Section: base
+Architecture: cn913x
+Installed-Size: 338420
+Description:  omada server for controller

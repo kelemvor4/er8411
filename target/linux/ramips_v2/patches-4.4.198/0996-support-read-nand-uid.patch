@@ -1,0 +1,109 @@
+diff -Nuar a/drivers/mtd/nand/nand_base.c b/drivers/mtd/nand/nand_base.c
+--- a/drivers/mtd/nand/nand_base.c	2021-07-02 18:32:41.000000000 +0800
++++ b/drivers/mtd/nand/nand_base.c	2021-07-12 09:28:17.078367453 +0800
+@@ -47,6 +47,9 @@
+ #include <linux/io.h>
+ #include <linux/mtd/partitions.h>
+ #include <linux/of_mtd.h>
++#include <linux/proc_fs.h>
++
++struct nand_chip *first_chip = NULL;
+ 
+ static int nand_get_device(struct mtd_info *mtd, int new_state);
+ 
+@@ -4123,6 +4126,9 @@
+ 	chip->numchips = i;
+ 	mtd->size = i * chip->chipsize;
+ 
++	if(first_chip == NULL) {
++		first_chip = chip;
++	}
+ 	return 0;
+ }
+ EXPORT_SYMBOL(nand_scan_ident);
+@@ -4534,18 +4540,85 @@
+ 	if (chip->badblock_pattern && chip->badblock_pattern->options
+ 			& NAND_BBT_DYNAMICSTRUCT)
+ 		kfree(chip->badblock_pattern);
++
++	if(first_chip == chip) {
++		first_chip = NULL;
++	}
+ }
+ EXPORT_SYMBOL_GPL(nand_release);
+ 
++
++#ifdef CONFIG_PROC_FS
++static int nand_uid_proc_show(struct seq_file *m, void *v)
++{
++    int i = 0;
++    u8 nand_uid[32];
++    struct nand_chip *chip = NULL;
++    struct mtd_info *mtd = NULL;
++
++    if(first_chip == NULL) {
++        return 0;
++    }
++
++    chip = first_chip;
++    mtd = nand_to_mtd(first_chip);
++    nand_get_device(mtd, FL_READING);
++
++    /* Select the device */
++    chip->select_chip(mtd, 0);
++
++    /* read uid The first 16 bytes are unique ID */
++    chip->cmdfunc(mtd, NAND_CMD_RESET, -1, -1);
++    chip->cmdfunc(mtd, 0xED, 0x00, -1);
++    for (i = 0; i < 32; i++)
++        nand_uid[i] = chip->read_byte(mtd);
++
++    /* check uid the second 16 bytes are the complement of the first 16 bytes of 0XFF */
++    for (i = 0; i < 16; i++) {
++        if ((nand_uid[i] | nand_uid[i+16]) != 0xFF){
++            nand_release_device(mtd);
++            return 0;
++        }
++    }
++
++    for(i = 0; i < 16; i++) {
++        seq_printf(m, "%02x", nand_uid[i]);
++    }
++
++    nand_release_device(mtd);
++    return 0;
++}
++
++static int nand_uid_proc_open(struct inode *inode, struct file *file)
++{
++	return single_open(file, nand_uid_proc_show, NULL);
++}
++
++static const struct file_operations nand_uid_proc_ops = {
++	.open		= nand_uid_proc_open,
++	.read		= seq_read,
++	.llseek		= seq_lseek,
++	.release	= single_release,
++};
++#endif /* CONFIG_PROC_FS */
++
+ static int __init nand_base_init(void)
+ {
+ 	led_trigger_register_simple("nand-disk", &nand_led_trigger);
++    
++#ifdef CONFIG_PROC_FS
++	proc_create("nand_uid", 0, NULL, &nand_uid_proc_ops);
++#endif
+ 	return 0;
+ }
+ 
+ static void __exit nand_base_exit(void)
+ {
+ 	led_trigger_unregister_simple(nand_led_trigger);
++   
++#ifdef CONFIG_PROC_FS
++	remove_proc_entry("nand_uid", NULL);
++#endif
+ }
+ 
+ module_init(nand_base_init);

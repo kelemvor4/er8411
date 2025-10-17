@@ -1,0 +1,56 @@
+#!/bin/sh
+
+# parameters
+local script=""
+local ifname=""
+local devnam=""
+local strspeed="0"
+local strlocal=""
+local strremote=""
+local ipparam=""
+local wlabel=""
+
+while [ -n "$1" ];
+do
+	case "$1" in
+		"ipv6-up-script" )
+			shift; script="$1"; shift
+			;;
+		"ipparam" )
+			shift; ipparam="$1"; shift
+			;;
+		* )
+			[ "${1::3}" = "nic" ] && wlabel="${1:4-}"
+			shift
+			;;
+	esac
+done
+
+# set environment variables
+local envs=""
+while read line
+do
+	eval "$line"
+	envs="$envs $line"
+done < /tmp/.pppv6-share.${wlabel}
+
+# parameters
+ifname="$IFNAME"
+devnam="$DEVICE"
+strspeed="0"
+strlocal="$LLLOCAL"
+strremote="$LLREMOTE"
+
+export PPP_SHARE_CMD=1
+
+# exec script
+[ -n "$script" ] || exit 1
+env ${envs} ${script} ${ifname} ${devnam} ${strspeed} ${strlocal} ${strremote} ${ipparam}
+
+# infinite loop
+while true ;
+do
+	sleep 3600s
+done
+
+exit 0

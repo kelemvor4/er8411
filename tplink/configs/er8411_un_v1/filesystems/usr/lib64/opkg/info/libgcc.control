@@ -1,0 +1,10 @@
+Package: libgcc
+Version: -1
+Source: package/libs/toolchain
+Section: libs
+Status: unknown hold not-installed
+Essential: yes
+Maintainer: Felix Fietkau <nbd@openwrt.org>
+Architecture: cn913x
+Installed-Size: 38934
+Description:  GCC support library

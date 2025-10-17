@@ -1,0 +1,10 @@
+menu "Configuration"
+	depends on PACKAGE_sfe
+
+config SFE_SUPPORT_IPSEC
+	bool "Support sfe for ipsec"
+	default n
+	help
+		ipsec packets can be accelerated by sfe if enabled.
+
+endmenu

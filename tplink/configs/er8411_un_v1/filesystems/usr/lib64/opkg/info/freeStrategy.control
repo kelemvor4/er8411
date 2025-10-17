@@ -1,0 +1,9 @@
+Package: freeStrategy
+Version: 1-0.1
+Depends: libc, iptables
+Source: package/tplink/freeStrategy
+Section: net
+Maintainer: Luopei 
+Architecture: all
+Installed-Size: 5573
+Description:  freeStrategy for Wechat or web authorization

@@ -1,0 +1,60 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2021-09-06 21:32:18.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2021-09-07 11:05:04.581959172 +0800
+@@ -32,6 +32,8 @@
+ #include "mtk_hnat/nf_hnat_mtk.h"
+ #endif
+ 
++#define TPLINK_RESERVE_PPP_LEN 128
++
+ static int mtk_msg_level = -1;
+ module_param_named(msg_level, mtk_msg_level, int, 0);
+ MODULE_PARM_DESC(msg_level, "Message level (-1=defaults,0=none,...,16=all)");
+@@ -618,7 +620,7 @@
+ 
+ static inline int mtk_max_buf_size(int frag_size)
+ {
+-	int buf_size = frag_size - NET_SKB_PAD - NET_IP_ALIGN -
++	int buf_size = frag_size - NET_SKB_PAD - TPLINK_RESERVE_PPP_LEN - NET_IP_ALIGN -
+ 		       SKB_DATA_ALIGN(sizeof(struct skb_shared_info));
+ 
+ 	WARN_ON(buf_size < MTK_MAX_RX_LENGTH);
+@@ -1064,7 +1066,7 @@
+ 			goto release_desc;
+ 		}
+ 		dma_addr = dma_map_single(eth->dev,
+-					  new_data + NET_SKB_PAD,
++					  new_data + NET_SKB_PAD + TPLINK_RESERVE_PPP_LEN,
+ 					  ring->buf_size,
+ 					  DMA_FROM_DEVICE);
+ 		if (unlikely(dma_mapping_error(eth->dev, dma_addr))) {
+@@ -1080,7 +1082,7 @@
+ 			netdev->stats.rx_dropped++;
+ 			goto release_desc;
+ 		}
+-		skb_reserve(skb, NET_SKB_PAD + NET_IP_ALIGN);
++		skb_reserve(skb, NET_SKB_PAD + TPLINK_RESERVE_PPP_LEN + NET_IP_ALIGN);
+ 
+ 		dma_unmap_single(eth->dev, trxd.rxd1,
+ 				 ring->buf_size, DMA_FROM_DEVICE);
+@@ -1399,7 +1401,7 @@
+ 
+ 	for (i = 0; i < rx_dma_size; i++) {
+ 		dma_addr_t dma_addr = dma_map_single(eth->dev,
+-				ring->data[i] + NET_SKB_PAD,
++				ring->data[i] + NET_SKB_PAD + TPLINK_RESERVE_PPP_LEN,
+ 				ring->buf_size,
+ 				DMA_FROM_DEVICE);
+ 		if (unlikely(dma_mapping_error(eth->dev, dma_addr)))
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2021-09-06 21:32:18.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2021-09-07 11:05:10.764042467 +0800
+@@ -27,7 +27,7 @@
+ #define MTK_NAPI_WEIGHT		64
+ #define MTK_MAC_COUNT		2
+ #define MTK_RX_ETH_HLEN		(VLAN_ETH_HLEN + VLAN_HLEN + ETH_FCS_LEN)
+-#define MTK_RX_HLEN		(NET_SKB_PAD + MTK_RX_ETH_HLEN + NET_IP_ALIGN)
++#define MTK_RX_HLEN		(NET_SKB_PAD + TPLINK_RESERVE_PPP_LEN + MTK_RX_ETH_HLEN + NET_IP_ALIGN)
+ #define MTK_DMA_DUMMY_DESC	0xffffffff
+ #define MTK_DEFAULT_MSG_ENABLE	(NETIF_MSG_DRV | \
+ 				 NETIF_MSG_PROBE | \

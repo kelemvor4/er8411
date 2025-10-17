@@ -1,0 +1,4 @@
+/etc/hotplug.d/iface/65-iptv
+/lib/modules/4.14.76/iptvx.ko
+/etc/init.d/iptv
+/etc/config/iptv

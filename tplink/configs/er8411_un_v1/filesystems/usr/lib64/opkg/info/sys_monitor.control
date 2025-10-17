@@ -1,0 +1,9 @@
+Package: sys_monitor
+Version: 1-0.0
+Depends: libc
+Source: package/tplink/sys_monitor
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 1230
+Description:  sys_monitor monitor for processes

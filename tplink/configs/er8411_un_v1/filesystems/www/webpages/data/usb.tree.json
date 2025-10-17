@@ -1,0 +1,49 @@
+{
+    "id": 1, 
+    "others": {
+        "totalNum": 1, 
+        "pageSize": "10", 
+        "max_rules": 16
+    }, 
+    "result": [
+	{ 
+		"uuid": "0008BF2A00021ABC", 
+		"name": "picture", 
+		"path": "N:/picture", 
+		"branches": [ {
+			"path": "N:/picture/BMP", 
+			"name": "BMP", 
+			"hasBranch": true 
+		}, { 
+			"path": "N:/picture/JPEG_LRG – DMPr, +PR1+, +PR2+ Testing", 
+			"name": "JPEG_LRG – DMPr, +PR1+, +PR2+ Testing", 
+			"hasBranch": true 
+		}, { 
+			"path": "N:/picture/JPEG_LRG – over 5MB – DMPr, +PR1+, +PR2+ Testing", 
+			"name": "JPEG_LRG – over 5MB – DMPr, +PR1+, +PR2+ Testing", 
+			"hasBranch": true 
+		}], 
+		"expanded": true, 
+		"hasBranch": true 
+	}, { 
+		"uuid": "0008BF2A00021ABD", 
+		"name": "usb device2", 
+		"path": "D:/picture", 
+		"branches": [ { 
+			"path": "N:/picture/BMP", 
+			"name": "disk1", 
+			"hasBranch": true 
+		}, { 
+			"path": "N:/picture/JPEG_LRG – DMPr, +PR1+, +PR2+ Testing", 
+			"name": "JPEG_LRG – DMPr, +PR1+, +PR2+ Testing", 
+			"hasBranch": true 
+		}, { 
+			"path": "N:/picture/JPEG_LRG – over 5MB – DMPr, +PR1+, +PR2+ Testing", 
+			"name": "JPEG_LRG – over 5MB – DMPr, +PR1+, +PR2+ Testing", 
+			"hasBranch": true 
+		}], 
+		"expanded": true, 
+		"hasBranch": true 
+	}], 
+    "error_code": "0"
+}

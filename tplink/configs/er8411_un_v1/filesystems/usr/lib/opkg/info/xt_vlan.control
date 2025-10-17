@@ -1,0 +1,8 @@
+Package: xt_vlan
+Version: 1
+Depends: libc, iptables
+Source: package/tplink/xt_vlan
+Section: net
+Architecture: all
+Installed-Size: 2466
+Description:  TPLINK ratelimit extention, kmod and lib

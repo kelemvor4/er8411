@@ -1,0 +1,24 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": {        
+        "enable": "on",
+        "service_if": "GE1",
+        "ippool": "ljljlj",
+        "first_dns_server": "8.8.8.8",
+        "second_dns_server": "114.114.114.114",
+        "port": "1194",
+        "auth_type": "local",
+        "username_lock_enable": "on",
+        "username_error_time": "10",
+        "username_expire_time": "3600",
+        "ip_lock_enable": "on",
+        "ip_error_time": "10",
+        "ip_expire_time": "3600",
+        "idle_time": "0",
+        "vpn_redirect": "off"
+    }, 
+    "error_code": "0"
+}

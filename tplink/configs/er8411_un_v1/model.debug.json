@@ -1,0 +1,251 @@
+{
+  "build_config": {
+    "build_folder": ".",
+    "software_version": "1.0.2",
+    "firmware_format": "debug"
+  },
+  "partition-layout": [{
+    "disk-label": "nor",
+    "disk-size": "0x00400000",
+    "partition-table": [
+	  {
+        "name": "bootloader-factory",
+        "base": "0x00000000",
+        "size": "0x00200000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": "../../tplink/u-boot/bootloader_er8411_un_v1_factory_debug.bin"
+	  },
+	  {
+        "name": "bootloader-recover",
+        "base": "0x00200000",
+        "size": "0x00200000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": "../../tplink/u-boot/bootloader_er8411_un_v1_recover.bin"
+	  }
+	]
+  },
+  {
+	"disk-label": "nand",
+    "disk-size": "0x10000000",
+	"disk-align": "0x20000",
+    "partition-table": [
+      {
+        "name": "partition-table",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "general-header",
+        "file_path": "partition-table.json"
+      },
+      {
+        "name": "support-list",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "general-header",
+        "file_path": "support-list.json"
+      },
+      {
+        "name": "kernel",
+        "base": "0x00000000",
+        "size": "0x00800000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": "openwrt-cn913x-vmlinux.lzma.bin"
+      },
+      {
+        "name": "rootfs",
+        "base": "0x00000000",
+        "size": "0x02000000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": "openwrt-cn913x-root.squashfs"
+      },
+      {
+        "name": "firmware-info",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "general-header",
+        "file_path": "firmware-info.json"
+      },
+      {
+        "name": "rootfs_data",
+        "base": "0x00000000",
+        "size": "0x00a00000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "kernel.b",
+        "base": "0x00000000",
+        "size": "0x00800000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "raw",
+        "file_path": "openwrt-cn913x-vmlinux.lzma.bin"
+      },
+      {
+        "name": "rootfs.b",
+        "base": "0x00000000",
+        "size": "0x02000000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "raw",
+        "file_path": "openwrt-cn913x-root.squashfs"
+      },
+      {
+        "name": "firmware-info.b",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "general-header",
+        "file_path": "firmware-info.json"
+      },
+      {
+        "name": "rootfs_data.b",
+        "base": "0x00000000",
+        "size": "0x00a00000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "log",
+        "base": "0x00000000",
+        "size": "0x00200000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "log.b",
+        "base": "0x00000000",
+        "size": "0x00200000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "extra-para",
+        "base": "0x00000000",
+        "size": "0x00040000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "general-header",
+        "file_path": "extra-para.json"
+      },
+      {
+        "name": "extra-para.b",
+        "base": "0x00000000",
+        "size": "0x00040000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "general-header",
+        "file_path": "extra-para.b.json"
+      },
+      {
+        "name": "device-info",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "general-header",
+        "file_path": "device_info.json"
+      },
+      {
+        "name": "device-info.b",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "general-header",
+        "file_path": "device_info.json"
+      },
+      {
+        "name": "tddp",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "tddp.b",
+        "base": "0x00000000",
+        "size": "0x00020000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "firmware",
+        "base": "0x00000000",
+        "size": "0x07e00000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "ubi",
+        "file_path": "firmware.img",
+        "volume-table": "partition-table support-list #kernel #rootfs #firmware-info rootfs_data #kernel.b #rootfs.b #firmware-info.b rootfs_data.b log log.b extra-para extra-para.b device-info device-info.b tddp tddp.b,-p 128KiB -m 2048"
+      },
+      {
+        "name": "panic-oops",
+        "base": "0x0fc00000",
+        "size": "0x00400000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": false,
+        "encap_type": "raw",
+        "file_path": ""
+      },
+      {
+        "name": "bootloader-factory",
+        "base": "0x00000000",
+        "size": "0x00200000",
+        "attr": "0x22222222",
+        "write_to_flash": false,
+        "write_to_up": true,
+        "encap_type": "raw",
+        "file_path": "../../tplink/u-boot/bootloader_er8411_un_v1_factory_debug.bin"
+      }
+    ]
+  }]
+}

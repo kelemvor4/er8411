@@ -1,0 +1,11 @@
+Package: libmbedtls
+Version: 2.4.0-2
+Depends: libc
+Source: package/libs/mbedtls
+License: GPL-2.0+
+Section: libs
+Architecture: cn913x
+Installed-Size: 226486
+Description:  The aim of the mbedtls project is to provide a quality, open-source
+ cryptographic library written in C and targeted at embedded systems.
+ This package contains the mbedtls library.

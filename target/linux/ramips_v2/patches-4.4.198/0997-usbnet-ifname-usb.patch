@@ -1,0 +1,38 @@
+--- a/drivers/net/usb/usbnet.c
++++ b/drivers/net/usb/usbnet.c
+@@ -48,6 +48,7 @@
+ #include <linux/pm_runtime.h>
+ 
+ #define DRIVER_VERSION		"22-Aug-2005"
++#define IFNAME_FORCE_USB0	1
+ 
+ 
+ /*-------------------------------------------------------------------------*/
+@@ -1694,13 +1695,25 @@
+ 		if ((dev->driver_info->flags & FLAG_ETHER) != 0 &&
+ 		    ((dev->driver_info->flags & FLAG_POINTTOPOINT) == 0 ||
+ 		     (net->dev_addr [0] & 0x02) == 0))
+-			strcpy (net->name, "eth%d");
++		    #if IFNAME_FORCE_USB0
++			strcpy(net->name, "usb%d");
++			#else
++ 			strcpy (net->name, "eth%d");
++			#endif
+ 		/* WLAN devices should always be named "wlan%d" */
+ 		if ((dev->driver_info->flags & FLAG_WLAN) != 0)
+-			strcpy(net->name, "wlan%d");
++			#if IFNAME_FORCE_USB0
++			strcpy(net->name, "usb%d");
++			#else
++ 			strcpy (net->name, "wlan%d");
++			#endif
+ 		/* WWAN devices should always be named "wwan%d" */
+ 		if ((dev->driver_info->flags & FLAG_WWAN) != 0)
++			#if IFNAME_FORCE_USB0
++			strcpy(net->name, "usb%d");
++			#else
+ 			strcpy(net->name, "wwan%d");
++			#endif
+ 
+ 		/* devices that cannot do ARP */
+ 		if ((dev->driver_info->flags & FLAG_NOARP) != 0)

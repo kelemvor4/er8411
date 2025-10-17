@@ -1,0 +1,38 @@
+--- a/fs/proc/generic.c
++++ b/fs/proc/generic.c
+@@ -640,3 +640,35 @@ void *PDE_DATA(const struct inode *inode)
+ 	return __PDE_DATA(inode);
+ }
+ EXPORT_SYMBOL(PDE_DATA);
++
++struct proc_dir_entry *dpdk_subdir_find(const char *name, struct proc_dir_entry *parent)
++{
++	struct proc_dir_entry *de = NULL;
++	const char *fn = name;
++	unsigned int len;
++
++	if (xlate_proc_name(name, &parent, &fn) != 0) {
++		return NULL;
++	}
++	len = strlen(fn);
++	read_lock(&proc_subdir_lock);
++	de = pde_subdir_find(parent, fn, len);
++	read_unlock(&proc_subdir_lock);
++	if (!de) {
++		WARN(1, "name '%s'\n", name);
++		return NULL;
++	}
++	return de;
++}
++EXPORT_SYMBOL(dpdk_subdir_find);
++
++int dpdk_proc_fops_set(struct proc_dir_entry *de, struct file_operations *new_fops)
++{
++	if (!de || !new_fops) {
++		return -ENOENT;
++	}
++	de->proc_fops = new_fops;
++	return 0;
++}
++EXPORT_SYMBOL(dpdk_proc_fops_set);
++

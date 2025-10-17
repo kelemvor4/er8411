@@ -1,0 +1,8 @@
+/etc/config/cli_server
+/etc/verify_pub.key
+/usr/lib/libcli_api.so
+/usr/sbin/cli_server
+/etc/cli_cmd.tree
+/etc/cli_base_cmd.tree
+/etc/inittab
+/etc/cli_extra_cmd.tree

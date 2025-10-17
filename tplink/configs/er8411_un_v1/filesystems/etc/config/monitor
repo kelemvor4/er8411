@@ -1,0 +1,16 @@
+config monitor fan
+		option speed1 '86'
+		option speed2 '87'
+		option standard_sfp1 '62'
+		option standard_sfp2 '66'
+		option standard_chip1 '80'
+		option standard_chip2 '95'
+		option standard_switch1 '90'
+		option standard_switch2 '105'
+		option threshold '2'
+		
+config monitor temp_cpu
+		option part1 '/sys/class/thermal/thermal_zone'
+		option part2 '/temp'
+		option accuracy '1000'
+		option number_max '7'

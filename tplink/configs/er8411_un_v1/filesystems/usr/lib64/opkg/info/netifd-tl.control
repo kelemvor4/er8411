@@ -1,0 +1,9 @@
+Package: netifd-tl
+Version: 1.0-1
+Depends: libc
+Source: package/tplink/netifd-tl
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 4515
+Description:  Network Interface Configuration Daemon for TP-LINK

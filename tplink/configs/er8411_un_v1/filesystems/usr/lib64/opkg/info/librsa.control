@@ -1,0 +1,8 @@
+Package: librsa
+Version: 1
+Depends: libc, libopenssl
+Source: package/tplink/librsa
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 2802
+Description:  RSA lib for lua (depends on libopenssl)

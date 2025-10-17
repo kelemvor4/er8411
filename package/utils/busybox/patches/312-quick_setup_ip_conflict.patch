@@ -1,0 +1,158 @@
+diff -Nuar a/networking/udhcp/dhcpc.c b/networking/udhcp/dhcpc.c
+--- a/networking/udhcp/dhcpc.c	2021-08-18 10:14:26.164006200 +0800
++++ b/networking/udhcp/dhcpc.c	2021-09-02 10:59:54.409486900 +0800
+@@ -29,6 +29,7 @@
+ #include <linux/filter.h>
+ #include <linux/if_packet.h>
+ 
++
+ #include "logger.h"
+ /* "struct client_config_t client_config" is in bb_common_bufsiz1 */
+ 
+@@ -47,7 +48,6 @@
+ 
+ #define DHCP_CLIENT_LOGGER_REG(info_id,...)			\
+ 	logger_reg(LOGGER_MODULE_ID_DHCP_CLIENT,info_id,##__VA_ARGS__)
+-	
+ 
+ #include <stdio.h>
+ #include <string.h>
+@@ -59,6 +59,7 @@
+ #include <arpa/inet.h>
+ #include <malloc.h>
+ 
++
+ struct interface_ip_mask {
+ 	char name[IFNAMSIZ];
+ 	struct in_addr addr;
+@@ -275,7 +276,7 @@
+ 	return 0;
+ }
+ 
+-static int check_ip_available_v2(uint32_t requested_ip, uint32_t requested_mask)
++static int check_ip_available_v2(uint32_t requested_ip, uint32_t requested_mask,char * conflict_ip_name)
+ {
+ 	get_interface_ip_v2();
+ 	if (all_ifnum <= 0 || all_ifs == NULL) {
+@@ -296,11 +297,13 @@
+ 
+ 	while (pos < all_ifnum) {
+ 		if (strcmp(all_ifs[pos].name, client_config.interface) && (ntohl(all_ifs[pos].addr.s_addr) == requested_ip)) {
++			snprintf(conflict_ip_name, IFNAMSIZ, "%s", all_ifs[pos].zone);
+ 			return -2;
+ 		}
+ 		
+ 		if (all_ifs[pos].lan) {
+ 			if ((ntohl(all_ifs[pos].addr.s_addr) & ntohl(all_ifs[pos].mask.s_addr)) == (requested_ip & ntohl(all_ifs[pos].mask.s_addr))) {
++				snprintf(conflict_ip_name, IFNAMSIZ, "%s", all_ifs[pos].zone);
+ 				return -2;
+ 			}
+ 		}
+@@ -1543,7 +1546,9 @@
+ //usage:     "\nSignals:"
+ //usage:     "\n	USR1	Renew lease"
+ //usage:     "\n	USR2	Release lease"
+-
++#define QUICK_SETUP_LOCK_FILE "/var/run/ip_conflict.lock"
++#define IP_FILE_CREATE "/tmp/ip_conflict_file/%s" 
++#define IP_CONFLICT_PATH "/tmp/ip_conflict_file"
+ 
+ int udhcpc_main(int argc, char **argv) MAIN_EXTERNALLY_VISIBLE;
+ int udhcpc_main(int argc UNUSED_PARAM, char **argv)
+@@ -2042,8 +2047,9 @@
+ 					}
+ 				}
+ 				addr_failed = 0;
+-				if (((addr_failed = check_ip_available_v2(ntohl(requested_ip), ntohl(requested_mask))) != 0)
+-				     || (requested_gw && ((addr_failed = check_ip_available_v2(ntohl(requested_gw), ntohl(requested_mask))) != 0))) {
++				char conflict_name[IFNAMSIZ] = {0};
++				if (((addr_failed = check_ip_available_v2(ntohl(requested_ip), ntohl(requested_mask),conflict_name)) != 0)
++				     || (requested_gw && ((addr_failed = check_ip_available_v2(ntohl(requested_gw), ntohl(requested_mask),conflict_name)) != 0))) {
+ 					send_decline(/*xid,*/ server_addr, packet.yiaddr);
+ 
+ 					state = INIT_SELECTING;
+@@ -2057,12 +2063,34 @@
+ 							strncpy(subnet_x, tmp, 31);
+ 						}
+ 					}
+-
+ 					if (addr_failed == -1) {
+ 						DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_ADDRESS_FAILED_SPECIAL,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
+ 					}
+ 					else if (addr_failed == -2) {
++						int fdLock = -1;
++						char ip_conflict_filename[64];
+ 						DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_ADDRESS_FAILED_CONFLICT,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
++						char ip_conflict_path[] = IP_CONFLICT_PATH;
++						if(access(ip_conflict_path, 0) == -1)
++						{
++							mkdir(ip_conflict_path,0777);
++						}
++						fdLock = open(QUICK_SETUP_LOCK_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++						snprintf(ip_conflict_filename,64,IP_FILE_CREATE,zone_namex);
++						if(fdLock>=0)
++						{
++							if(lockf(fdLock, F_LOCK, 0)>=0)
++							{
++								FILE* fp4 = fopen(ip_conflict_filename,"w+");
++								if(fp4)
++								{
++									fprintf(fp4,"%s\n",conflict_name);
++									fclose(fp4);
++								}
++								lockf(fdLock, F_ULOCK, 0);							
++							}
++						 	close(fdLock);
++						}
+ 					}
+ 					DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_SET_FAIL,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
+ 					sleep(5);
+@@ -2111,8 +2139,9 @@
+ 					}
+ 				}
+ 				addr_failed = 0;
+-				if (((addr_failed = check_ip_available_v2(ntohl(requested_ip), ntohl(requested_mask))) != 0)
+-				     || (requested_gw && ((addr_failed = check_ip_available_v2(ntohl(requested_gw), ntohl(requested_mask))) != 0))) {
++				char conflict_name[IFNAMSIZ] = {0};
++				if (((addr_failed = check_ip_available_v2(ntohl(requested_ip), ntohl(requested_mask),conflict_name)) != 0)
++				     || (requested_gw && ((addr_failed = check_ip_available_v2(ntohl(requested_gw), ntohl(requested_mask),conflict_name)) != 0))) {
+ 					send_decline(/*xid,*/ server_addr, packet.yiaddr);
+ 					if (state != REQUESTING)
+ 						udhcp_run_script(NULL, "deconfig");
+@@ -2134,12 +2163,35 @@
+ 							strncpy(subnet_x, tmp, 31);
+ 						}
+ 					}
+-
++					
+ 					if (addr_failed == -1) {
+ 						DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_ADDRESS_FAILED_SPECIAL,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
+ 					}
+ 					else if (addr_failed == -2) {
++						int fdLock = -1;
++						char ip_conflict_filename[64];
+ 						DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_ADDRESS_FAILED_CONFLICT,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
++						char ip_conflict_path[] = IP_CONFLICT_PATH;
++						if(access(ip_conflict_path, 0) == -1)
++						{
++							mkdir(ip_conflict_path,0777);
++						}
++						fdLock = open(QUICK_SETUP_LOCK_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++						snprintf(ip_conflict_filename,64,IP_FILE_CREATE,zone_namex);
++						if(fdLock>=0)
++						{
++							if(lockf(fdLock, F_LOCK, 0)>=0)
++							{
++								FILE* fp4 = fopen(ip_conflict_filename,"w+");
++								if(fp4)
++								{
++									fprintf(fp4,"%s\n",conflict_name);
++									fclose(fp4);
++								}
++								lockf(fdLock, F_ULOCK, 0);							
++							}
++						 	close(fdLock);
++						}
+ 					}
+ 					DHCP_CLIENT_LOGGER_REG(DHCP_CLIENT_SET_FAIL,LOGGER_PARAM_STRING,zone_namex/*client_config.interface*/,LOGGER_PARAM_IPV4,ntohl(requested_ip), LOGGER_PARAM_STRING, subnet_x, LOGGER_PARAM_STRING, router_x);
+ 					sleep(5);

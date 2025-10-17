@@ -1,0 +1,14 @@
+--- a/src/include/drivers/mv_pp2_ppio.h	2021-10-13 01:05:40.376155565 -0400
++++ b/src/include/drivers/mv_pp2_ppio.h	2021-10-13 01:05:58.935765513 -0400
+@@ -922,6 +922,11 @@
+ 	return ((u16)(desc->cmds[2] & RXD_FLOW_ID_MASK));
+ }
+ 
++static inline u32 pp2_ppio_inq_desc_get_key_hash(struct pp2_ppio_desc *desc)
++{
++	return ((u32)(((desc)->cmds[5] & RXD_KEY_HASH_MASK) >> 8));
++}
++
+ /**
+  * Get the packet color information from an inq packet descriptor.
+  *

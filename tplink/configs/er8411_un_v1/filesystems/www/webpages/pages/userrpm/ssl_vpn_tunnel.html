@@ -1,0 +1,255 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn tunnel</title>
+	<style type="text/css">
+	</style>
+</head>
+
+<body>
+	<div class="func-container">
+		<div id="vpn_ssl_tunnel">
+			<div id="vpn_ssl_tunnel_grid" class="">
+			</div>
+		</div>
+		
+		<div id="own_editor">
+			<input id="vpn_tunnel_name" name="name" />
+			<input id="vpn_tunnel_type" name="type" />
+			<input id="vpn_tunnel_ip" name="scope" />
+			<input id="vpn_tunnel_domain" name="url" />
+			<input id="vpn_tunnel_svr_type" name="service_type" />
+		</div>
+		<div id="sslvpn-tunnel-help"></div>
+	</div>
+		
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_TUNNEL = $.su.url("/admin/sslvpn_resource?form=resource");
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.TUNNEL,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#vpn_ssl_tunnel').panel({
+		title: $.su.CHAR.SSL_VPN.TUNNEL,
+		collapsible: false
+	});
+	
+	var tunnelName = $("input#vpn_tunnel_name").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.TUNNEL_NAME,
+		vtype: "name",
+		maxLength: 20,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.NAME_LIMIT_TIP
+	});
+
+	var tunnelTypeCombo = $("input#vpn_tunnel_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.TUNNEL_TYPE,
+		inputCls: "l",
+		items: [
+			{value: "tunnel_ip", name: $.su.CHAR.SSL_VPN.IP_ADDR, selected:"selected"},
+			{value: "tunnel_url", name: $.su.CHAR.SSL_VPN.DOMAIN}
+		],
+		allowBlank: false
+	}).on('ev_change', function(e, oldValue, newValue){
+		if(newValue[0] == 'tunnel_ip'){
+			tunnelDomainInput.textbox('disable');
+			tunnelDomainInput.textbox('hide');
+			tunnelIpInput.textbox('enable');
+			tunnelIpInput.textbox('show');
+			tunnelSvrType.combobox('enable');
+			tunnelSvrType.combobox('show');
+		}else{
+			tunnelDomainInput.textbox('enable');
+			tunnelDomainInput.textbox('show');
+			tunnelIpInput.textbox('disable');
+			tunnelIpInput.textbox('hide');
+			tunnelSvrType.combobox('disable');
+			tunnelSvrType.combobox('hide');
+		}
+	});
+
+	var tunnelIpInput = $("input#vpn_tunnel_ip").subnet({
+		fieldLabel: $.su.CHAR.SSL_VPN.IP_MASK,
+		editor:
+		{
+			xtype: "subnet",				
+			allowBlank: false 
+		}
+	});
+	
+	var tunnelDomainInput = $("input#vpn_tunnel_domain").textbox({
+		fieldLabel: $.su.CHAR.SSL_VPN.DOMAIN,
+		vtype: "domain",
+		maxLength: 120,
+		allowBlank: false,
+		tips: $.su.CHAR.SSL_VPN.DOMAIN_TIP
+	});
+	
+	var tunnelSvrType = $("input#vpn_tunnel_svr_type").combobox({
+		fieldLabel: $.su.CHAR.SSL_VPN.SERVICE_TYPE,
+		inputCls: "l",
+		allowBlank: false,
+		items: []
+	});
+
+	var sslVpnTunnelProxy = new $.su.Proxy({
+		url: URL_TUNNEL
+	});
+
+	
+    var serviceProxy = new $.su.Proxy({
+        url: $.su.url('/admin/service?form=service'),
+        async: false
+    });
+	
+	var tunnelGrid = $("div#vpn_ssl_tunnel_grid").grid({
+		store:{
+			proxy: sslVpnTunnelProxy,
+			fields: [
+				{name: "name"},
+				{name: "type"},
+				{name: "scope"},
+				{name: "url"},
+				{name: "group"},
+				{name: "service_name"},
+				{name: "service_type"},
+				{name: "ref"},
+				{name: "scope"},
+				{name: "url"}
+			],
+			autoLoad: false
+		},
+		editor: {
+			validator:function()
+			{
+				var editor = tunnelGrid.grid("getEditor");
+                var store   = tunnelGrid.grid("getStore");
+                var keyProperty = store.keyProperty;
+				var grid_array  = store.data;
+                var editingId = editor.editingId; 
+				var name = $("input#vpn_tunnel_name").textbox('getValue');
+
+				
+                if($.isArray(grid_array) && grid_array.length > 0)
+                {
+                    for(var k = 0; k < grid_array.length;k++)
+                    {
+                        var data = grid_array[k];
+                        if(data[keyProperty] == editingId)
+                        {
+                            continue;
+                        }
+                        else if(data["name"] == name)
+                        {
+							$("input#vpn_tunnel_name").textbox('setError', $.su.CHAR.SSL_VPN.WARN)
+                            // tunnelGrid.form('setError', $.su.CHAR.SSL_VPN.WARN);
+                            return false;
+                        }
+                    }
+                }
+				return true;
+			},
+			content: "#own_editor",
+			fields: [
+				{name: "name"},
+				{name: "type"},
+				{name: "scope"},
+				{name: "url"},
+				{name: "group"},
+				{name: "service_name"},
+				{name: "service_type"},
+				{name: "ref"}
+			]			
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.TUNNEL_NAME,
+				// width: 80,
+				dataIndex: "name"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.DOMAIN_IP,
+				dataIndex: "scope",
+				renderer: function(e, val, item){
+					return item.type=='tunnel_ip'?item.scope:item.url;
+				}
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.SOURCE_GROUP,
+				dataIndex: "group"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.SERVICE_TYPE,
+				dataIndex: "service_type"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.PORT_RANGE,
+				dataIndex: "port",
+				renderer: function(e, val, item){
+					return serviceObj[item.service_type].dport;
+				}
+			},
+			{
+				xtype: "settings"
+			}
+		],
+		operation: "prompt|add|delete"
+	});
+	
+    var tunnelGridEditor = $(tunnelGrid.grid("getEditor"));
+
+	tunnelGridEditor.on("ev_startEdit", function(e, index, key){
+		if(index=='add'){
+			tunnelTypeCombo.combobox('removeReadonly');
+			tunnelName.textbox('removeReadonly');
+		}else{
+			tunnelTypeCombo.combobox('setReadonly');
+			tunnelName.textbox('setReadonly');
+		}
+	});
+
+	var serviceItem = [];
+	var serviceObj = {};
+	serviceProxy.read({}, function(data){                     
+		var i;
+		//serviceItem.push({name:$.su.CHAR.ACCESS_CONTROL.ALL_SERVICE,value:"ALL"});
+		for (i=0; i<data.length; i++){
+			serviceItem.push({name:data[i].name, value:data[i].name});
+			serviceObj[data[i].name] = {
+				name: data[i].name,
+				dport: data[i].dport
+			}
+		}
+		tunnelSvrType.combobox('loadData', serviceItem);
+		tunnelGrid.grid('getStore').load();
+	});
+	
+	var helper = new $.su.Help({
+		container: "div#sslvpn-tunnel-help",
+		content: ["RSRC_MNGT_TUNNEL_INTRO", "RSRC_MNGT_TUNNEL_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

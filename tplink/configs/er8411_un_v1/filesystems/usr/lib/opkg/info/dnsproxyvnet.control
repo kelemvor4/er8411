@@ -1,0 +1,9 @@
+Package: dnsproxyvnet
+Version: 1.0
+Depends: libc, libuci, libpthread, libcomm, librt
+Source: package/tplink/dnsproxy
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 531
+Description:  Vnet DNS Proxy Daemon

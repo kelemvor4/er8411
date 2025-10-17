@@ -1,0 +1,2 @@
+/lib/modules/4.14.76/url_dns_match.ko
+/etc/modules.d/98-ipt_url_dns_match

@@ -1,0 +1,4 @@
+/lib/netifd/proto/lanv6.sh
+/etc/hotplug.d/vnet/05-vnet-lanv6
+/etc/hotplug.d/iface/05-lanv6
+/lib/ipv6/lanv6_server.sh

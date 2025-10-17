@@ -1,0 +1,29 @@
+--- a/net/netfilter/nf_conntrack_core.c	2021-06-03 03:07:41.352656834 -0400
++++ b/net/netfilter/nf_conntrack_core.c	2021-06-03 04:18:21.626518954 -0400
+@@ -58,6 +58,13 @@
+ 
+ #define NF_CONNTRACK_VERSION	"0.5.0"
+ 
++#ifdef CONFIG_NF_FASTPATH_NAT_HOOK
++int (*fastpath_nat_forward_hook)(struct sk_buff *skb, struct nf_conn *ct, enum ip_conntrack_dir dir) __rcu __read_mostly;
++EXPORT_SYMBOL_GPL(fastpath_nat_forward_hook);
++int (*fastpath_nat_forward_on)(void) __rcu __read_mostly;
++EXPORT_SYMBOL_GPL(fastpath_nat_forward_on);
++#endif
++
+ int (*nfnetlink_parse_nat_setup_hook)(struct nf_conn *ct,
+ 				      enum nf_nat_manip_type manip,
+ 				      const struct nlattr *attr) __read_mostly;
+--- a/net/netfilter/Kconfig	2021-06-03 03:07:41.350656783 -0400
++++ b/net/netfilter/Kconfig	2021-06-03 04:18:46.988262783 -0400
+@@ -9,6 +9,10 @@
+ 	  This allows you to classify packets from ingress using the Netfilter
+ 	  infrastructure.
+ 
++config NF_FASTPATH_NAT_HOOK
++	bool "Netfilter fastpath nat hook"
++	default n
++
+ config NETFILTER_NETLINK
+ 	tristate "Netfilter NFNETLINK interface"
+ 

@@ -1,0 +1,9 @@
+Package: monitor
+Version: 1.0
+Depends: libc, libpthread, libcomm, librt, libubox, libubus
+Source: package/tplink/monitor
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 10199
+Description:  System monitor Daemon

@@ -1,0 +1,67 @@
+--- a/include/mcast.h	2009-09-01 04:11:32.000000000 -0400
++++ b/include/mcast.h	2021-06-06 23:29:25.881754190 -0400
+@@ -4,6 +4,7 @@
+ #include <stdint.h>
+ #include <netinet/in.h>
+ #include <net/if.h>
++#include <sys/select.h>
+ 
+ struct mcast_conf {
+ 	int ipproto;
+--- a/include/udp.h	2009-09-01 04:11:32.000000000 -0400
++++ b/include/udp.h	2021-06-06 23:32:46.794005874 -0400
+@@ -3,6 +3,7 @@
+ 
+ #include <stdint.h>
+ #include <netinet/in.h>
++#include <sys/select.h>
+ 
+ struct udp_conf {
+ 	int ipproto;
+--- a/src/filter.c	2010-06-12 14:15:34.000000000 -0400
++++ b/src/filter.c	2021-06-06 23:44:23.077217101 -0400
+@@ -16,6 +16,11 @@
+  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+  */
+ 
++#include <libnetfilter_conntrack/libnetfilter_conntrack.h>
++#include <stdlib.h>
++#include <string.h>
++#include <errno.h>
++#include <limits.h>
+ #include "filter.h"
+ #include "bitops.h"
+ #include "jhash.h"
+@@ -24,12 +29,6 @@
+ #include "conntrackd.h"
+ #include "log.h"
+ 
+-#include <libnetfilter_conntrack/libnetfilter_conntrack.h>
+-#include <stdlib.h>
+-#include <string.h>
+-#include <errno.h>
+-#include <limits.h>
+-
+ struct ct_filter {
+ 	int logic[CT_FILTER_MAX];
+ 	u_int32_t l4protomap[IPPROTO_MAX/32];
+--- a/include/fds.h	2009-09-01 04:11:32.000000000 -0400
++++ b/include/fds.h	2021-06-06 23:49:42.967583809 -0400
+@@ -1,6 +1,7 @@
+ #ifndef _FDS_H_
+ #define _FDS_H_
+ 
++#include <sys/select.h>
+ #include "linux_list.h"
+ 
+ struct fds {
+--- a/include/tcp.h	2009-12-29 14:04:52.000000000 -0500
++++ b/include/tcp.h	2021-06-06 23:51:24.229232298 -0400
+@@ -1,6 +1,7 @@
+ #ifndef _TCP_H_
+ #define _TCP_H_
+ 
++#include <sys/select.h>
+ #include <stdint.h>
+ #include <netinet/in.h>
+ 

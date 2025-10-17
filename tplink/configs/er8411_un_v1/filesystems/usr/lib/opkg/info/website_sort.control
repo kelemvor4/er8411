@@ -1,0 +1,9 @@
+Package: website_sort
+Version: 1-0.1
+Depends: libc, iptables, ipset-tplink, kmod-urlset
+Source: package/tplink/website_sort
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 1871
+Description:  UCI based website_sort for OpenWrt

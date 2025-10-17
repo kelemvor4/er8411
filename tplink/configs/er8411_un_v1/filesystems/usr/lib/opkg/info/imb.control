@@ -1,0 +1,8 @@
+Package: imb
+Version: 1-0.1
+Depends: libc, ipset-tplink, net-tools-arp, libuci, libjson
+Source: package/tplink/imb
+Section: net
+Architecture: cn913x
+Installed-Size: 13692
+Description:  IP MAC Binding is a filewall module which depends on IPset.

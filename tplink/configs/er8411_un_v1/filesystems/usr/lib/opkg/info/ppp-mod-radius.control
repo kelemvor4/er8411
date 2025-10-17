@@ -1,0 +1,10 @@
+Package: ppp-mod-radius
+Version: 2.4.7-2
+Depends: libc
+Source: package/tplink/ppp-tplink
+Section: net
+Maintainer: Jo-Philipp Wich <xm@subsignal.org>
+Architecture: cn913x
+Installed-Size: 23035
+Description:  This package contains a RADIUS (Remote Authentication Dial-In User Service)
+ plugin for ppp.

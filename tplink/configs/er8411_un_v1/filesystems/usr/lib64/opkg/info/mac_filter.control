@@ -1,0 +1,8 @@
+Package: mac_filter
+Version: 1-0.1
+Depends: libc, ipset-tplink
+Source: package/tplink/mac_filter
+Section: net
+Architecture: cn913x
+Installed-Size: 3523
+Description:  Mac filter is a filewall module which depends on IPset.

@@ -1,0 +1,56 @@
+{
+    "id": 1,
+    "result": {
+        "ports": [
+            1, 2,4, 5
+        ],
+        "rate_control": [
+            {
+                "port": 1,
+                "egress_rate": "1000",
+                "ingress_mode": "all",
+                "ingress_state": "on",
+                "egress_state": "off",
+                "ingress_rate": "1000",
+                "max_speed":"100M"
+            },
+            {
+                "port": 2,
+                "egress_rate": "2",
+                "ingress_mode": "all",
+                "ingress_state": "off",
+                "egress_state": "off",
+                "ingress_rate": "1000",
+                "max_speed":"200M"
+            },
+            {
+                "port": 3,
+                "egress_rate": "3",
+                "ingress_mode": "all",
+                "ingress_state": "on",
+                "egress_state": "off",
+                "ingress_rate": "1000",
+                "max_speed":"200M"
+            },
+            {
+                "port": 4,
+                "egress_rate": "4",
+                "ingress_mode": "all",
+                "ingress_state": "off",
+                "egress_state": "off",
+                "ingress_rate": "1000",
+                "max_speed":"100M"
+            },
+            {
+                "port": 5,
+                "egress_rate": "5",
+                "ingress_mode": "all",
+                "ingress_state": "on",
+                "egress_state": "on",
+                "ingress_rate": "1000",
+                "max_speed":"100M"
+            }
+        ]
+    },
+    "error_code": "0"
+}

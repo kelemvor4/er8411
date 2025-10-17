@@ -1,0 +1,11 @@
+/lib/webfilter/core_rule.sh
+/lib/webfilter/webfilter_func.sh
+/lib/webfilter/time.sh
+/lib/webfilter/find_target.lua
+/etc/config/webfilter
+/lib/webfilter/config.sh
+/lib/webfilter/attach_timeobj.lua
+/lib/webfilter/detach_timeobj.lua
+/etc/init.d/webfilter
+/etc/tmngtd.d/webfilter
+/etc/config/webfilter_global

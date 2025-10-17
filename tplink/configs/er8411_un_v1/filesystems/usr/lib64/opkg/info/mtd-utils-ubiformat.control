@@ -1,0 +1,8 @@
+Package: mtd-utils-ubiformat
+Version: 2.1.2-1
+Depends: libc, mtd-utils, librt
+Source: feeds/oldpackages/utils/mtd-utils
+Section: utils
+Architecture: cn913x
+Installed-Size: 29779
+Description:  ubiformat package from mtd-utils

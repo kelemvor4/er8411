@@ -1,0 +1,2 @@
+/etc/modules.d/99-ipt_TRIGGER
+/lib/modules/4.14.76/ipt_TRIGGER.ko

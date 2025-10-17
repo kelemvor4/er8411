@@ -1,0 +1,8 @@
+/etc/hotplug.d/iface/29-static_route
+/etc/init.d/static_route
+/etc/config/static_route
+/etc/hotplug.d/vnet/29-static_route
+/etc/hotplug.d/vpniface/29-static_route
+/usr/sbin/static_route
+/lib/route/route_api.sh
+/etc/hotplug.d/wanhook/97-route.sh

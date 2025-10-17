@@ -1,0 +1,243 @@
+/*
+ * Copyright (C) 2019 Marvell International Ltd.
+ *
+ * SPDX-License-Identifier:    GPL-2.0
+ * https://spdx.org/licenses
+ */
+
+#include "cn9130-db.dtsi"
+#include "cn9131-db.dtsi"
+#include <dt-bindings/input/input.h>
+
+/ {
+	model = "Model: Marvell CN9130 development board (CP NOR) setup(B)";
+	compatible = "marvell,cn9130-db-B";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		i2c0 = &cp0_i2c0;
+		ethernet0 = &cp0_eth0;
+		ethernet1 = &cp0_eth1;
+		ethernet2 = &cp0_eth2;
+		serial2 = &cp0_uart2;
+	};
+	
+	gpio-keys-polled {
+		compatible = "gpio-keys-polled";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&cp0_gpio1 4 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+		};
+	};
+	gpio-leds {
+		compatible = "gpio-leds";
+
+		sys-led {
+			label = "SYS_LED";
+			gpios = <&cp0_gpio2 30 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+			linux,default-trigger = "none";
+			retain-state-suspended;
+		};
+		lan-led {
+			label = "LAN_LED_0";
+			gpios = <&cp1_gpio1 0 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+			linux,default-trigger = "none";
+			retain-state-suspended;
+		};
+		lan-led1 {
+			label = "LAN_LED_1";
+			gpios = <&cp1_gpio1 11 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+			linux,default-trigger = "none";
+			retain-state-suspended;
+		};
+		
+		usb-storage-led {
+			label = "USB_STORAGE_LED";
+			gpios = <&cp0_gpio1 2 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+		};
+		
+		fan-error-led {
+			label = "FAN_ERROR_LED";
+			gpios = <&cp0_gpio1 10 GPIO_ACTIVE_LOW>;
+			default-state = "keep";
+		};
+	};
+	memory@00000000 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x80000000>;
+	};
+};
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pins>;
+	status = "okay";
+};
+
+/* on-board eMMC - U9 */
+&ap_sdhci0 {
+	pinctrl-names = "default";
+	bus-width = <8>;
+	status = "disabled";
+	mmc-ddr-1_8v;
+	mmc-hs400-1_8v;
+	vqmmc-supply = <&ap0_reg_sd_vccq>;
+};
+
+/*
+ * CP related configuration
+ */
+&cp0_i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_i2c0_pins>;
+	status = "disabled";
+	clock-frequency = <100000>;
+};
+
+&cp0_i2c1 {
+	status = "okay";
+};
+
+/* CON 28 */
+&cp0_sdhci0 {
+	status = "disabled";
+};
+/* U54 */
+&cp0_nand_controller {
+	pinctrl-names = "default";
+	pinctrl-0 = <&nand_pins &nand_rb>;
+	status = "okay";
+
+	nand@0 {
+		reg = <0>;
+		label = "main-storage";
+		nand-rb = <0>;
+		nand-ecc-mode = "hw";
+		nand-on-flash-bbt;
+		nand-ecc-strength = <4>;
+		nand-ecc-step-size = <512>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "firmware";
+				reg = <0 0xFC00000>;
+			};
+			partition@FC00000 {
+				label = "panic-oops";
+				reg = <0xFC00000 0x400000>;
+			};
+		};
+	};
+};
+
+/* SLM-1521-V2, CON6 */
+&cp0_pcie0 {
+	status = "disabled";
+	num-lanes = <4>;
+	num-viewport = <8>;
+	/* Generic PHY, providing serdes lanes */
+	phys = <&cp0_comphy0 0
+		&cp0_comphy1 0
+		&cp0_comphy2 0
+		&cp0_comphy3 0>;
+	iommu-map =
+		<0x0   &smmu 0x480 0x20>,
+		<0x100 &smmu 0x4a0 0x20>,
+		<0x200 &smmu 0x4c0 0x20>;
+	iommu-map-mask = <0x031f>;
+};
+
+&cp0_sata0 {
+	status = "disabled";
+	/* SLM-1521-V2, CON2 */
+	sata-port@1 {
+		status = "okay";
+		/* Generic PHY, providing serdes lanes */
+		phys = <&cp0_comphy5 1>;
+	};
+};
+
+&cp0_mdio {
+	status = "okay";
+//	phy0: ethernet-phy@0 {
+//		reg = <0>;
+//	};
+//	phy1: ethernet-phy@1 {
+//		reg = <1>;
+//	};
+	mvsw6193: switch@0{
+		compatible = "marvell,88e6193";
+		status = "okay";
+
+		cpu-port-0 = <9>;
+		reg = <0>;
+	};
+};
+
+&cp0_ethernet {
+	status = "okay";
+};
+
+/* SLM-1521-V2, CON9 */
+&cp0_eth0 {
+	status = "okay";
+	phy-mode = "10gbase-kr";
+	dev-name = "dpdk0";
+	/* Generic PHY, providing serdes lanes */
+	phys = <&cp0_comphy4 0>;
+	//managed = "in-band-status";
+	/* sfp = <&cp0_sfp_eth0>; */
+	phy = <&mvsw6193>;
+	fixed-link {
+		speed = <10000>;
+		full-duplex;
+	};
+};
+
+/* CON56 */
+&cp0_eth1 {
+	status = "okay";
+	phy-mode = "2500base-x";
+	/* Generic PHY, providing serdes lanes */
+	phys = <&cp0_comphy0 1>;
+	managed = "in-band-status";
+	/* sfp = <&cp0_sfp_eth0>; */
+	dev-name = "dpdk2";
+};
+
+/* CON57 */
+&cp0_eth2 {
+	status = "okay";
+	phy-mode = "2500base-x";
+	/* Generic PHY, providing serdes lanes */
+	phys = <&cp0_comphy1 2>;
+	managed = "in-band-status";
+	/* sfp = <&cp0_sfp_eth0>; */
+	dev-name = "kern0";
+};
+
+&cp0_uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_uart2_pins>;
+	status = "okay";
+};
+
+&cp0_crypto {
+	status = "okay";
+};

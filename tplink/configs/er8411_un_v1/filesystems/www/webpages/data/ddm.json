@@ -1,0 +1,19 @@
+{
+    "id": 1,
+    "result": [
+			{
+			"port":2,
+			"biasCurrent":6.678000,
+			"dataReady":0,
+			"lossOfSignal":0,
+			"rxPower":0.085000,
+			"temperature":32.500000,
+			"transmitFault":0,
+			"txPower":0.457600,
+			"transmitFault":0,
+			"voltage":3.707300
+			}
+		]
+    "error_code": "0"
+}
+

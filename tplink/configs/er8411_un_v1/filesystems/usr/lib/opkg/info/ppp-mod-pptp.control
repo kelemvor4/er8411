@@ -1,0 +1,9 @@
+Package: ppp-mod-pptp
+Version: 2.4.7-2
+Depends: libc, kmod-pptp, kmod-mppe, resolveip, libuci, liblogger, libdnsq
+Source: package/tplink/ppp-tplink
+Section: net
+Maintainer: Jo-Philipp Wich <xm@subsignal.org>
+Architecture: cn913x
+Installed-Size: 19914
+Description:  This package contains a PPtP plugin for ppp.

@@ -1,0 +1,8 @@
+/etc/hotplug.d/bridgescripts/60-mac_filter.sh
+/lib/mac_filter/config.sh
+/lib/mac_filter/core_global.sh
+/lib/mac_filter/core.sh
+/etc/init.d/mac_filter
+/etc/config/mac_filter
+/lib/mac_filter/add_delete.sh
+/lib/mac_filter/core_log.sh

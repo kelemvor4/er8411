@@ -1,0 +1,77 @@
+--- a/drivers/net/phy/mtk/mt753x/mt753x_common.c	2021-11-21 23:34:32.554466962 -0500
++++ b/drivers/net/phy/mtk/mt753x/mt753x_common.c	2021-11-22 05:14:04.466590985 -0500
+@@ -31,6 +31,47 @@
+ 	mt753x_reg_write(gsw, SYS_INT_EN, val);
+ }
+ 
++static void port_link_down_clear(struct gsw_mt753x *gsw, u32 port)
++{
++	int i, j, value, mac, mac2, value2;
++
++	mt753x_reg_write(gsw, MAC_ATC, 0x8004);
++
++	for (i = 0; i < 0x800; i++) {
++		while(1) {
++			value = mt753x_reg_read(gsw, MAC_ATC);
++			if (value & (0x1 << 13)) { //search_rdy
++				value2 = mt753x_reg_read(gsw, MAC_ATRD);
++				j = (value2 >> 4) & 0xff;//r_port_map
++				if (!(j & (1 << port))) {
++					break;
++				}
++				
++				mac2 = mt753x_reg_read(gsw, MAC_TSRA2);
++				mac = mt753x_reg_read(gsw, MAC_TSRA1);
++				mt753x_reg_write(gsw, MAC_ATA1, mac);
++				mac2 |= 1 << 15;
++				mt753x_reg_write(gsw, MAC_ATA2, mac2);
++				value2 = 0; //STATUS=0, delete mac
++				mt753x_reg_write(gsw, MAC_ATWD, value2);
++				value2 = 0x8001;  //w_mac_cmd
++				mt753x_reg_write(gsw, MAC_ATC, value2);
++
++				if (value & 0x4000) {
++					return;
++				}
++				break;
++			}
++			else if (value & 0x4000) { //at_table_end
++				return;
++			}
++			udelay(5000);
++		}
++		mt753x_reg_write(gsw, MAC_ATC, 0x8005); //search for next address
++		udelay(5000);
++	}
++}
++
+ static void display_port_link_status(struct gsw_mt753x *gsw, u32 port)
+ {
+ 	u32 pmsr, speed_bits;
+@@ -60,6 +101,7 @@
+ 		 port, speed, (pmsr & MAC_DPX_STS) ? "Full" : "Half");
+ 	} else {
+ 		dev_info(gsw->dev, "Port %d Link is Down\n", port);
++		port_link_down_clear(gsw, port);
+ 	}
+ }
+ 
+--- a/drivers/net/phy/mtk/mt753x/mt753x_regs.h	2021-11-22 06:04:19.293519028 -0500
++++ b/drivers/net/phy/mtk/mt753x/mt753x_regs.h	2021-11-22 06:05:09.634267211 -0500
+@@ -212,6 +212,16 @@
+ #define IPG_96BIT_WITH_SHORT_IPG	1
+ #define IPG_64BIT			2
+ 
++/* Values of MAC table control */
++#define MAC_ATA1	0x74
++#define MAC_ATA2	0x78
++#define MAC_ATWD	0x7C
++#define MAC_ATC		0x80
++					
++#define MAC_TSRA1	0x84
++#define MAC_TSRA2	0x88
++#define MAC_ATRD	0x8C
++
+ #define MIB_COUNTER_BASE		0x4000
+ #define MIB_COUNTER_PORT_OFFSET		0x100
+ #define MIB_COUNTER_REG(p, r)		(MIB_COUNTER_BASE + \

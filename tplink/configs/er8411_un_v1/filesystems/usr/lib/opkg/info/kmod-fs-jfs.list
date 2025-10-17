@@ -1,0 +1,3 @@
+/etc/modules.d/30-fs-jfs
+/lib/modules/4.14.76/jfs.ko
+/etc/modules-boot.d/30-fs-jfs

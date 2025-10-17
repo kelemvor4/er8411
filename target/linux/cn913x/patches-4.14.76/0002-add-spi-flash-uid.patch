@@ -1,0 +1,100 @@
+--- a/drivers/spi/spi.c
++++ b/drivers/spi/spi.c
+@@ -61,6 +61,89 @@ static void spidev_release(struct device
+ }
+ 
+ static ssize_t
++device_id_show(struct device *dev, struct device_attribute *a, char *buf)
++{
++	const struct spi_device	*spi = to_spi_device(dev);
++	int			tmp = 0;
++	int			i = 0;
++	u8			code[4];
++	u8			id[20];
++	char 		tmpStr[4] = {0};
++	int			count = 0;
++	int			ret = 0;
++	
++	memset(code, 0, sizeof(code));
++	memset(id, 0, sizeof(id));
++	code[0] = 0x9f; /* OPCODE_RDID */
++	tmp = spi_write_then_read(spi, &code, 1, id, 20);
++	if (tmp < 0) {
++		return sprintf(buf, "none\n");
++	}
++	
++	if(0x1c == id[0]) {
++		/* EON */
++		memset(code, 0, sizeof(code));
++		memset(id, 0, sizeof(id));
++		code[0] = 0x5a;
++		code[1] = 0;
++		code[2] = 0;
++		code[3] = 0x80;
++		tmp = spi_write_then_read(spi, &code, 4, id, 20);
++		if (tmp < 0) {
++			return sprintf(buf, "none\n");
++		}
++		
++		/* id[0] is dummy, id[1]~id[12] is uid */
++		for(i = 1; i <= 12; i++)
++		{
++			count = sprintf(tmpStr, "%02x", id[i]);
++			memcpy(buf+2*(i-1), tmpStr, 2);
++			ret += count;
++		}
++	} else if(0xef == id[0]) {
++		/* Winbond */
++		memset(code, 0, sizeof(code));
++		memset(id, 0, sizeof(id));
++		code[0] = 0x4b;
++		tmp = spi_write_then_read(spi, &code, 1, id, 20);
++		if (tmp < 0) {
++			return sprintf(buf, "none\n");
++		}
++		
++		/* id[0]~id[3] is dummy, id[4]~id[11] is uid */
++		for(i = 4; i <= 11; i++)
++		{
++			count = sprintf(tmpStr, "%02x", id[i]);
++			memcpy(buf+2*(i-4), tmpStr, 2);
++			ret += count;
++		}
++	} else if(0xc8 == id[0]) {
++		/* GigaDevice */
++		memset(code, 0, sizeof(code));
++		memset(id, 0, sizeof(id));
++		code[0] = 0x4b;
++		code[1] = 0;
++		code[2] = 0;
++		code[3] = 0;
++		tmp = spi_write_then_read(spi, &code, 4, id, 20);
++		if (tmp < 0) {
++			return sprintf(buf, "none\n");
++		}
++		
++		/* id[0] is dummy, id[1]~id[16] is uid */
++		for(i = 1; i <= 16; i++)
++		{
++			count = sprintf(tmpStr, "%02x", id[i]);
++			memcpy(buf+2*(i-1), tmpStr, 2);
++			ret += count;
++		}
++	}
++	
++	return ret;
++}
++static DEVICE_ATTR_RO(device_id);
++
++static ssize_t
+ modalias_show(struct device *dev, struct device_attribute *a, char *buf)
+ {
+ 	const struct spi_device	*spi = to_spi_device(dev);
+@@ -155,6 +238,7 @@ SPI_STATISTICS_SHOW(transfers_split_maxs
+ 
+ static struct attribute *spi_dev_attrs[] = {
+ 	&dev_attr_modalias.attr,
++	&dev_attr_device_id.attr,
+ 	NULL,
+ };
+ 

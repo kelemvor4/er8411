@@ -1,0 +1,164 @@
+--- a/include/linux/skbuff.h	2021-06-08 03:04:48.782023205 -0400
++++ b/include/linux/skbuff.h	2021-06-08 21:36:02.264052434 -0400
+@@ -648,6 +648,7 @@
+ 	__u8			inner_protocol_type:1;
+ 	__u8			remcsum_offload:1;
+ 	__u8			gro_skip:1;
++	__u8			fast_forwarded:1;
+ 	/* 2 or 4 bit hole */
+ 
+ #ifdef CONFIG_NET_SCHED
+--- a/net/netfilter/nf_conntrack_proto_tcp.c	2021-06-08 03:04:48.671020318 -0400
++++ b/net/netfilter/nf_conntrack_proto_tcp.c	2021-06-08 21:55:46.206965019 -0400
+@@ -36,12 +36,14 @@
+ #include <net/netfilter/ipv6/nf_conntrack_ipv6.h>
+ 
+ /* Do not check the TCP window for incoming packets  */
+-static int nf_ct_tcp_no_window_check __read_mostly = 1;
++int nf_ct_tcp_no_window_check __read_mostly = 1;
++EXPORT_SYMBOL_GPL(nf_ct_tcp_no_window_check);
+ 
+ /* "Be conservative in what you do,
+     be liberal in what you accept from others."
+     If it's non-zero, we mark only out of window RST segments as INVALID. */
+-static int nf_ct_tcp_be_liberal __read_mostly = 0;
++int nf_ct_tcp_be_liberal __read_mostly = 0;
++EXPORT_SYMBOL_GPL(nf_ct_tcp_be_liberal);
+ 
+ /* If it is set to zero, we disable picking up already established
+    connections. */
+--- a/net/core/dev.c	2021-06-08 03:04:48.826024349 -0400
++++ b/net/core/dev.c	2021-06-08 22:02:58.139239654 -0400
+@@ -2794,9 +2794,14 @@
+ 	unsigned int len;
+ 	int rc;
+ 
+-	if (!list_empty(&ptype_all) || !list_empty(&dev->ptype_all))
+-		dev_queue_xmit_nit(skb, dev);
+-
++	/*
++	 * If this skb has been fast forwarded then we don't want it to
++	 * go to any taps (by definition we're trying to bypass them).
++	 */
++	if (unlikely(!skb->fast_forwarded)) {
++		if (!list_empty(&ptype_all) || !list_empty(&dev->ptype_all))
++			dev_queue_xmit_nit(skb, dev);
++	}
+ 	len = skb->len;
+ 	trace_net_dev_start_xmit(skb, dev);
+ 	rc = netdev_start_xmit(skb, dev, txq, more);
+@@ -3922,6 +3927,8 @@
+ 	return 0;
+ }
+ 
++int (*athrs_fast_nat_recv)(struct sk_buff *skb) __rcu __read_mostly;
++EXPORT_SYMBOL_GPL(athrs_fast_nat_recv);
+ static int __netif_receive_skb_core(struct sk_buff *skb, bool pfmemalloc)
+ {
+ 	struct packet_type *ptype, *pt_prev;
+@@ -3930,6 +3937,7 @@
+ 	bool deliver_exact = false;
+ 	int ret = NET_RX_DROP;
+ 	__be16 type;
++	int (*fast_recv)(struct sk_buff *skb);
+ 
+ 	net_timestamp_check(!netdev_tstamp_prequeue, skb);
+ 
+@@ -3956,6 +3964,14 @@
+ 			goto out;
+ 	}
+ 
++	fast_recv = rcu_dereference(athrs_fast_nat_recv);
++	if (fast_recv) {
++		if (fast_recv(skb)) {
++			ret = NET_RX_SUCCESS;
++			goto out;
++		}
++	}
++
+ #ifdef CONFIG_NET_CLS_ACT
+ 	if (skb->tc_verd & TC_NCLS) {
+ 		skb->tc_verd = CLR_TC_NCLS(skb->tc_verd);
+--- a/net/bridge/br_if.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/bridge/br_if.c	2021-06-08 22:15:10.938384274 -0400
+@@ -596,3 +596,69 @@
+ 	if (mask & BR_AUTO_MASK)
+ 		nbp_update_port_count(br);
+ }
++
++/* Update bridge statistics for bridge packets processed by offload engines */
++void br_dev_update_stats(struct net_device *dev, struct rtnl_link_stats64 *nlstats)
++{
++	struct net_bridge *br;
++	struct pcpu_sw_netstats *stats;
++
++	/*
++	 * Is this a bridge?
++	 */
++	if (!(dev->priv_flags & IFF_EBRIDGE))
++		return;
++
++	br = netdev_priv(dev);
++	stats = per_cpu_ptr(br->stats, 0);
++
++	u64_stats_update_begin(&stats->syncp);
++	stats->rx_packets += nlstats->rx_packets;
++	stats->rx_bytes += nlstats->rx_bytes;
++	stats->tx_packets += nlstats->tx_packets;
++	stats->tx_bytes += nlstats->tx_bytes;
++	u64_stats_update_end(&stats->syncp);
++}
++EXPORT_SYMBOL_GPL(br_dev_update_stats);
++
++/*
++ * br_port_dev_get()
++ *	Using the given addr, identify the port to which it is reachable,
++ * 	returing a reference to the net device associated with that port.
++ *
++ * NOTE: Return NULL if given dev is not a bridge or the mac has no associated port
++ */
++struct net_device *br_port_dev_get(struct net_device *dev, unsigned char *addr)
++{
++	struct net_bridge_fdb_entry *fdbe;
++	struct net_bridge *br;
++	struct net_device *pdev;
++
++	/*
++	 * Is this a bridge?
++	 */
++	if (!(dev->priv_flags & IFF_EBRIDGE)) {
++		return NULL;
++	}
++
++	/*
++	 * Lookup the fdb entry
++	 */
++	br = netdev_priv(dev);
++	rcu_read_lock();
++	fdbe = __br_fdb_get(br, addr, 0);
++	if (!fdbe) {
++		rcu_read_unlock();
++		return NULL;
++	}
++
++	/*
++	 * Get reference to the port dev
++	 */
++	pdev = fdbe->dst->dev;
++	dev_hold(pdev);
++	rcu_read_unlock();
++
++	return pdev;
++}
++EXPORT_SYMBOL_GPL(br_port_dev_get);
+--- a/include/linux/if_bridge.h	2021-06-08 03:04:48.570017691 -0400
++++ b/include/linux/if_bridge.h	2021-06-08 22:15:35.669030418 -0400
+@@ -51,7 +51,7 @@
+ #define BR_DEFAULT_AGEING_TIME	(300 * HZ)
+ 
+ extern void brioctl_set(int (*ioctl_hook)(struct net *, unsigned int, void __user *));
+-
++extern struct net_device *br_port_dev_get(struct net_device *dev, unsigned char *addr);
+ typedef int br_should_route_hook_t(struct sk_buff *skb);
+ extern br_should_route_hook_t __rcu *br_should_route_hook;
+ 

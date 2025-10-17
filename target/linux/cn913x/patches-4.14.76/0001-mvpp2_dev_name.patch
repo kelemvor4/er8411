@@ -1,0 +1,41 @@
+--- a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2021-10-29 06:21:20.790185437 -0400
++++ b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c	2021-10-29 06:24:59.590700592 -0400
+@@ -6555,6 +6555,18 @@
+ 	return NOTIFY_DONE;
+ }
+ 
++static const char *mvpp2_get_dev_name(struct fwnode_handle *fwnode)
++{
++	const char *pm;
++	int err;
++
++	err = fwnode_property_read_string(fwnode, "dev-name", &pm);
++	if (err < 0)
++		return NULL;
++
++	return pm;
++}
++
+ /* Ports initialization */
+ static int mvpp2_port_probe(struct platform_device *pdev,
+ 			    struct fwnode_handle *port_fwnode,
+@@ -6577,6 +6589,7 @@
+ 	int phy_mode;
+ 	int err, i;
+ 	int cpu;
++	const char *devname;
+ 
+ 	has_tx_irqs = mvpp2_port_has_irqs(priv, port_node, &flags);
+ 	if (!has_tx_irqs && queue_mode == MVPP2_QDIST_MULTI_MODE) {
+@@ -6604,6 +6617,11 @@
+ 	if (!dev)
+ 		return -ENOMEM;
+ 
++	devname = mvpp2_get_dev_name(port_fwnode);
++	if (devname) {
++		strcpy(dev->name, devname);
++	}
++
+ 	/* XPS mapping queues to 0..N cpus (may be less than ntxqs) */
+ 	for_each_online_cpu(cpu)
+ 		netif_set_xps_queue(dev, cpumask_of(cpu), cpu);

@@ -1,0 +1,9 @@
+{
+    "id": 1, 
+    "result": {
+        "deviceName": "G:/picture/BMP", 
+        "config": "on", 
+        "log": "off"
+    }, 
+    "error_code": "0"
+}

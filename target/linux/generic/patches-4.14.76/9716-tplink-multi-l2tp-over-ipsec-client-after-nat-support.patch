@@ -1,0 +1,123 @@
+--- a/net/ipv4/ip_output.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/ipv4/ip_output.c	2021-06-03 21:35:55.101530137 -0400
+@@ -392,6 +392,10 @@
+ 	struct iphdr *iph;
+ 	int res;
+ 
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++	struct dst_entry *old_dst;
++#endif
++
+ 	/* Skip all of this if the packet is already routed,
+ 	 * f.e. by something like SCTP.
+ 	 */
+@@ -399,6 +403,22 @@
+ 	inet_opt = rcu_dereference(inet->inet_opt);
+ 	fl4 = &fl->u.ip4;
+ 	rt = skb_rtable(skb);
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++	if( rt != NULL && sk->sk_mark != 0 && skb_dst(skb)->xfrm == 0 )
++	{
++		skb_dst_drop(skb);
++		old_dst = sk_dst_get(sk);
++
++		if(old_dst)
++		{
++			sk_dst_reset(sk);
++			dst_release(old_dst);
++		}
++
++		rt = skb_rtable(skb);
++		/*printk(KERN_ERR "ip_queue_xmit,the sk->sk_mark is %u, the rt != NULL , so skb_dst_drop. \n",sk->sk_mark);*/
++	}
++#endif
+ 	if (rt)
+ 		goto packet_routed;
+ 
+--- a/net/xfrm/Kconfig	2020-06-03 22:45:20.000000000 -0400
++++ b/net/xfrm/Kconfig	2021-06-03 21:41:44.090299574 -0400
+@@ -30,6 +30,14 @@
+ 
+ 	  If unsure, say N.
+ 
++config XFRM_MULTI_L2TP_CLIENT_SUPPORT
++	bool "Multiple l2tp over IPSec clients after nat support"
++	depends on XFRM
++	---help---
++	  Support Multiple l2tp over IPSec clients which after the same nat device to connect the server at the same time.
++
++	  If unsure, say N.
++
+ config XFRM_MIGRATE
+ 	bool "Transformation migrate database"
+ 	depends on XFRM
+--- a/net/ipv4/udp.c	2021-07-28 05:08:22.120540710 -0400
++++ b/net/ipv4/udp.c	2021-07-28 05:44:24.999587488 -0400
+@@ -133,6 +133,7 @@
+ 
+ #define MAX_UDP_PORTS 65536
+ #define PORTS_PER_CHAIN (MAX_UDP_PORTS / UDP_HTABLE_SIZE_MIN)
++#define IPSEC_MARK_MASK 0x0ff80000
+ 
+ /* IPCB reference means this can not be used from early demux */
+ static bool udp_lib_exact_dif_match(struct net *net, struct sk_buff *skb)
+@@ -375,10 +376,17 @@
+ 	return udp_lib_get_port(sk, snum, hash2_nulladdr);
+ }
+ 
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++static int compute_score(struct sock *sk, struct net *net,
++			 __be32 saddr, __be16 sport,
++			 __be32 daddr, unsigned short hnum,
++			 int dif, int sdif, bool exact_dif, unsigned int mark)
++#else
+ static int compute_score(struct sock *sk, struct net *net,
+ 			 __be32 saddr, __be16 sport,
+ 			 __be32 daddr, unsigned short hnum,
+ 			 int dif, int sdif, bool exact_dif)
++#endif
+ {
+ 	int score;
+ 	struct inet_sock *inet;
+@@ -391,6 +399,13 @@
+ 	score = (sk->sk_family == PF_INET) ? 2 : 1;
+ 	inet = inet_sk(sk);
+ 
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++	if ( sk->sk_mark && mark ){
++		if(sk->sk_mark == mark)
++			score +=4;
++	}
++#endif
++
+ 	if (inet->inet_rcv_saddr) {
+ 		if (inet->inet_rcv_saddr != daddr)
+ 			return -1;
+@@ -451,8 +466,13 @@
+ 	result = NULL;
+ 	badness = 0;
+ 	udp_portaddr_for_each_entry_rcu(sk, &hslot2->head) {
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++		score = compute_score(sk, net, saddr, sport,
++				      daddr, hnum, dif, sdif, exact_dif, skb ? ((skb->mark)&IPSEC_MARK_MASK) : 0);
++#else
+ 		score = compute_score(sk, net, saddr, sport,
+ 				      daddr, hnum, dif, sdif, exact_dif);
++#endif
+ 		if (score > badness) {
+ 			reuseport = sk->sk_reuseport;
+ 			if (reuseport) {
+@@ -523,8 +543,13 @@
+ 	result = NULL;
+ 	badness = 0;
+ 	sk_for_each_rcu(sk, &hslot->head) {
++#ifdef CONFIG_XFRM_MULTI_L2TP_CLIENT_SUPPORT
++		score = compute_score(sk, net, saddr, sport,
++				      daddr, hnum, dif, sdif, exact_dif, skb ? ((skb->mark)&IPSEC_MARK_MASK) : 0);
++#else
+ 		score = compute_score(sk, net, saddr, sport,
+ 				      daddr, hnum, dif, sdif, exact_dif);
++#endif
+ 		if (score > badness) {
+ 			reuseport = sk->sk_reuseport;
+ 			if (reuseport) {

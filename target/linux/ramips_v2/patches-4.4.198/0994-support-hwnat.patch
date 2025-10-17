@@ -1,0 +1,183 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c	2020-06-04 10:45:18.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c	2021-07-01 16:17:47.882921617 +0800
+@@ -297,6 +297,7 @@
+ 	pr_info("                               (0:invalid; 1:unbind; 2:bind; 3:fin)\n");
+ 	pr_info("              2   <entry_idx>  Show specific foe entry info. of assigned <entry_idx>\n");
+ 	pr_info("              3   <entry_idx>  Delete specific foe entry of assigned <entry_idx>\n");
++	pr_info("              4       0        Delete all foe entries\n");
+ 
+ 	return 0;
+ }
+@@ -480,6 +481,34 @@
+ }
+ EXPORT_SYMBOL(entry_delete);
+ 
++int entry_del_all(int unused)
++{
++	struct mtk_hnat *h = hnat_priv;
++	struct foe_entry *entry, *end;
++	int hash_index;
++	int cnt;
++
++	hash_index = 0;
++	cnt = 0;
++	entry = h->foe_table_cpu;
++	end = h->foe_table_cpu + hnat_priv->foe_etry_num;
++
++	while (entry < end) {
++		if (entry->bfib1.state == BIND) {
++			cnt++;
++			memset(entry, 0, sizeof(struct foe_entry));
++		}
++		hash_index++;
++		entry++;
++	}
++
++	/* clear HWNAT cache */
++	hnat_cache_ebl(1);
++
++	return 0;
++}
++EXPORT_SYMBOL(entry_del_all);
++
+ int cr_set_usage(int level)
+ {
+ 	debug_level = level;
+@@ -571,6 +600,7 @@
+ 	[1] = entry_set_state,
+ 	[2] = entry_detail,
+ 	[3] = entry_delete,
++	[4] = entry_del_all,
+ };
+ 
+ static const debugfs_write_func cr_set_func[] = {
+@@ -1087,6 +1117,8 @@
+ 	case 1:
+ 	case 2:
+ 	case 3:
++	case 4:
++
+ 		p_token = strsep(&p_buf, p_delimiter);
+ 		if (!p_token)
+ 			arg1 = 0;
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h	2020-06-04 10:45:18.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h	2021-06-30 18:32:04.000000000 +0800
+@@ -484,9 +484,9 @@
+ /* If user wants to change default FOE entry number, both DEF_ETRY_NUM and
+  * DEF_ETRY_NUM_CFG need to be modified.
+  */
+-#define DEF_ETRY_NUM		8192
++#define DEF_ETRY_NUM		16384
+ /* feasible values : 16384, 8192, 4096, 2048, 1024 */
+-#define DEF_ETRY_NUM_CFG	TABLE_8K
++#define DEF_ETRY_NUM_CFG	TABLE_16K
+ /* corresponding values : TABLE_16K, TABLE_8K, TABLE_4K, TABLE_2K, TABLE_1K */
+ #define MAX_EXT_DEVS		(0x3fU)
+ #define MAX_IF_NUM		64
+@@ -694,8 +694,14 @@
+ #else
+ #define LAN_DEV_NAME hnat_priv->lan
+ #endif
+-#define IS_LAN(dev) (!strncmp(dev->name, LAN_DEV_NAME, strlen(LAN_DEV_NAME)))
+-#define IS_WAN(dev) (!strcmp(dev->name, hnat_priv->wan))
++
++#define HNAT_NO_ACCERLATE_MARK         (0x4)
++#define HNAT_IS_DEV(d, n) (!strncmp((d)->name, n, strlen(n)))
++#define HNAT_IS_DFT_NET(d) (net_eq(dev_net(d), &init_net))
++#define IS_LAN(dev) (HNAT_IS_DEV(dev, "veth0"))
++#define IS_WAN(dev) (HNAT_IS_DEV(dev, "eth1."))
++#define IS_VNET_LAN(dev) (HNAT_IS_DEV(dev, "eth0.") && (!net_eq(dev_net(dev), &init_net)))
++
+ #define IS_BR(dev) (!strncmp(dev->name, "br", 2))
+ #define IS_WHNAT(dev)							       \
+ 	((hnat_priv->data->version == MTK_HNAT_V2 &&			       \
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2020-06-04 10:45:18.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-07-01 11:27:18.454855803 +0800
+@@ -520,6 +520,10 @@
+ static inline void hnat_set_iif(const struct nf_hook_state *state,
+ 				struct sk_buff *skb, int val)
+ {
++    /* 只在默认协议栈中设置接口 */
++    if(!HNAT_IS_DFT_NET(state->in))
++        return;
++
+ 	if (IS_LAN(state->in)) {
+ 		skb_hnat_iface(skb) = FOE_MAGIC_GE_LAN;
+ 	} else if (IS_EXT(state->in)) {
+@@ -657,7 +661,7 @@
+ mtk_hnat_ipv6_nf_pre_routing(void *priv, struct sk_buff *skb,
+ 			     const struct nf_hook_state *state)
+ {
+-	if (!is_ppe_support_type(skb)) {
++	if ((skb->extmark & HNAT_NO_ACCERLATE_MARK) || (!is_ppe_support_type(skb))) {
+ 		hnat_set_head_frags(state, skb, 1, hnat_set_alg);
+ 		return NF_ACCEPT;
+ 	}
+@@ -711,13 +715,17 @@
+ mtk_hnat_ipv4_nf_pre_routing(void *priv, struct sk_buff *skb,
+ 			     const struct nf_hook_state *state)
+ {
+-	if (!is_ppe_support_type(skb)) {
++	if ((skb->extmark & HNAT_NO_ACCERLATE_MARK) || (!is_ppe_support_type(skb))) {
+ 		hnat_set_head_frags(state, skb, 1, hnat_set_alg);
+ 		return NF_ACCEPT;
+ 	}
+ 
+ 	hnat_set_head_frags(state, skb, -1, hnat_set_iif);
+ 
++    /* 没有ext设备接口，无需处理 */
++	return NF_ACCEPT;
++
++#if 0
+ 	pre_routing_print(skb, state->in, state->out, __func__);
+ 
+ 	/* packets from external devices -> xxx ,step 1 , learning stage & bound stage*/
+@@ -748,6 +756,7 @@
+ 				skb_hnat_alg(skb));
+ 
+ 	return NF_DROP;
++#endif
+ }
+ 
+ static unsigned int
+@@ -1360,7 +1369,7 @@
+ 	/* Fill Info Blk*/
+ 	entry = ppe_fill_info_blk(eth, entry, hw_path);
+ 
+-	if (IS_LAN(dev)) {
++	if (IS_VNET_LAN(dev)) {
+ 		gmac = NR_GMAC1_PORT;
+ 	} else if (IS_WAN(dev)) {
+ 		if (mape_toggle && mape == 1) {
+@@ -1645,6 +1654,9 @@
+ 	struct hnat_hw_path hw_path = { .real_dev = out, .virt_dev = out };
+ 	const struct net_device *arp_dev = out;
+ 
++    if (skb->extmark & HNAT_NO_ACCERLATE_MARK)
++        return 0;
++
+ 	if (skb_hnat_alg(skb) || unlikely(!is_magic_tag_valid(skb) ||
+ 					  !IS_SPACE_AVAILABLE_HEAD(skb)))
+ 		return 0;
+@@ -1655,11 +1667,15 @@
+ 	if (out->netdev_ops->ndo_hnat_check) {
+ 		if (out->netdev_ops->ndo_hnat_check(&hw_path))
+ 			return 0;
+-		out = (IS_GMAC1_MODE) ? hw_path.virt_dev : hw_path.real_dev;
++		out = (IS_GMAC1_MODE) ? hw_path.real_dev : hw_path.virt_dev;
+ 	}
+ 
+-	if (!IS_LAN(out) && !IS_WAN(out) && !IS_EXT(out))
+-		return 0;
++    /* 这里必须走完协议栈，所以：
++     * lan->wan方向，需要判断是否默认协议栈的wan口
++     * wan->lan方向，需要判断是否是新协议栈的lan口
++     */
++    if(!((IS_WAN(out) ) || IS_VNET_LAN(out)))
++        return 0;
+ 
+ 	trace_printk("[%s] case hit, %x-->%s, reason=%x\n", __func__,
+ 		     skb_hnat_iface(skb), out->name, skb_hnat_reason(skb));

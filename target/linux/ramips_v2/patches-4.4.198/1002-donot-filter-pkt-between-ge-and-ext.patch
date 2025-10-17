@@ -1,0 +1,14 @@
+diff -Nuar a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-01 09:39:32.000000000 +0800
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-06 16:52:31.000000000 +0800
+@@ -1813,7 +1813,10 @@
+ {
+ #if defined(CONFIG_NET_MEDIATEK_HW_QOS)
+ 	struct vlan_ethhdr *veth = (struct vlan_ethhdr *)skb_mac_header(skb);
++#endif
+ 
++	return NF_ACCEPT;
++#if defined(CONFIG_NET_MEDIATEK_HW_QOS)
+ 	if (eth_hdr(skb)->h_proto == HQOS_MAGIC_TAG) {
+ 		skb_hnat_entry(skb) = ntohs(veth->h_vlan_TCI) & 0x3fff;
+ 		skb_hnat_reason(skb) = HIT_BIND_FORCE_TO_CPU;

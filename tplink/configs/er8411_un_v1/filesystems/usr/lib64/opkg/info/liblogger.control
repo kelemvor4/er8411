@@ -1,0 +1,9 @@
+Package: liblogger
+Version: 1.0
+Depends: libc, libuci, libiconv-full
+Source: package/tplink/logger
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 2146
+Description:  Sytem Log libs

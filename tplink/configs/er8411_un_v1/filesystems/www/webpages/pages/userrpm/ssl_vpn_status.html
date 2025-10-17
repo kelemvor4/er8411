@@ -1,0 +1,273 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl status</title>
+	<style type="text/css">
+	</style>
+</head>
+<body>
+	<div class="func-container">
+		<div id="online_user">
+			<div id="online_user_grid" class="">
+			</div>
+		</div>
+		<!-- <div id="online_user_help"></div> -->
+	</div>
+
+	<div id="block_confirm_msg">
+		<p id="block_confirm_tip"></p>
+	</div>
+
+	<div id="block_jump_msg">
+		<p id="block_jump_tip"></p>
+	</div>
+
+	<div id="disconn_confirm_msg">
+		<p id="disconn_confirm_tip"></p>
+	</div>
+	<div id="ssl-vpn-status-help"></div>
+<script type="text/javascript">
+		//<![CDATA[
+try{
+	$
+}catch(e){
+	location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_USERMNGR = $.su.url("/admin/sslvpn_status?form=client_list");
+	var URL_GLOBAL_SSL_CONFIG = $.su.url("/admin/sslvpnserver_global?form=sslvpn_server_config");
+
+	$("div.func-container").page({
+		title: $.su.CHAR.SSL_VPN.ONLINE_USER,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#online_user').panel({
+		title: $.su.CHAR.SSL_VPN.ONLINE_USER,
+		collapsible: false
+	});
+
+	$('#block_jump_tip').html($.su.CHAR.SSL_VPN.BLOCK_JUMP);
+
+	var editingItemKey = -1;
+	var usermngrProxy = new $.su.Proxy({
+		url: URL_USERMNGR
+	});
+	var sslGlobalProxy = new $.su.Proxy({
+		url: URL_GLOBAL_SSL_CONFIG
+	});
+	var onlineUserGrid = $("div#online_user_grid").grid({
+		store:{
+			proxy: usermngrProxy,
+			fields: [
+				{name: "username"},
+				{name: "remote_ip"},
+				{name: "virtual_ip"},
+				{name: "online_timestamp"},
+				{name: "port"},
+				{name: "tx_traffic"},
+				//{name: "tx_rate"},
+				{name: "rx_traffic"}
+				//{name: "rx_rate"}
+				// {name: "username_lock"},
+				// {name: "ip_lock"}
+			],
+			autoLoad: true
+		},
+		paging: {},
+		columns: [
+			{
+				xtype: "checkcolumn"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.ID,
+				xtype: "rownumberer"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.USERNAME,
+				// width: 80,
+				dataIndex: "username"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.LOGIN_IP,
+				width: 120,
+				dataIndex: "remote_ip"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.VIRTUAL_IP,
+				width: 120,
+				dataIndex: "virtual_ip"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.LOGIN_TIME,
+				width: 150,
+				dataIndex: "online_timestamp",
+				renderer: function(val){
+					return new Date(val).Format("yyyy-MM-dd hh:mm:ss");
+				}
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.UPLOAD_FLOW,
+				width: 60,
+				dataIndex: "tx_traffic"
+			},
+			{
+				text: $.su.CHAR.SSL_VPN.DOWNLOAD,
+				width: 60,
+				dataIndex: "rx_traffic"
+			},
+            {
+                width: 80,
+                text: $.su.CHAR.GRID.OPERATION,
+                dataIndex: "bind",
+                renderer: function(dd, index, data){
+                    var inHTML="<div class=\"button-container interface-operation\" style=\"text-align:center\">";
+					
+					inHTML +=   "<a href=\"javascript:void(0);\" data-index=\""+index+"\" data-key=\""+index+"\" title=\""+ $.su.CHAR.OPERATION.BLOCK +"\" class=\"grid-content-btn btn-block\">";
+					inHTML +=       "<span class=\"icon\"></span>";
+					inHTML +=       "<span class=\"text\">"+$.su.CHAR.OPERATION.BLOCK+"</span>";
+					inHTML +=   "</a>";
+					
+					inHTML +=   "<a href=\"javascript:void(0);\" data-index=\""+index+"\" data-key=\""+index+"\" title=\""+ $.su.CHAR.OPERATION.DISCONNECT +"\" class=\"grid-content-btn btn-disconn\">";
+					inHTML +=       "<span class=\"icon\"></span>";
+					inHTML +=       "<span class=\"text\">"+$.su.CHAR.OPERATION.DISCONNECT+"</span>";
+					inHTML +=   "</a>";
+					
+                    inHTML +="</div>";
+                    return inHTML;
+                }
+            }
+		]
+	}).delegate("a.grid-content-btn.btn-block", "click", function(e){
+		e.preventDefault();
+		e.stopPropagation();
+
+		/* var btn = $(this),
+			tr = btn.closest("tr.grid-content-tr");
+		if (tr.hasClass("disabled")){
+			return;
+		}; */
+
+		var index = $(this).attr("data-key")
+		var rowdata = $("div#online_user_grid").get(0).store.getDataByIndex(index);
+		editingItemKey = rowdata.key;
+
+		sslGlobalProxy.read({}, function(data){
+			if(data.username_lock_enable=='on' || data.ip_lock_enable=='on'){
+				$('#block_confirm_tip').html( $.su.CHAR.SSL_VPN.BLOCK_CONFIRM.replace('%username%', rowdata.username) );
+				blockConfirmMsg.msg('show');
+			}else{
+				blockJumpMsg.msg('show');
+			}
+		});
+
+		// if(rowdata.username_lock==true || rowdata.ip_lock==true){
+		// 	$('#block_confirm_tip').html( $.su.CHAR.SSL_VPN.BLOCK_CONFIRM.replace('%username%', rowdata.username) );
+		// 	blockConfirmMsg.msg('show');
+		// }else{
+			// blockJumpMsg.msg('show');
+		// }
+	}).delegate("a.grid-content-btn.btn-disconn", "click", function(e){
+		e.preventDefault();
+		e.stopPropagation();
+
+		var index = $(this).attr("data-key")
+		var rowdata = $("div#online_user_grid").get(0).store.getDataByIndex(index);
+		editingItemKey = rowdata.key;
+
+		$('#disconn_confirm_tip').html( $.su.CHAR.SSL_VPN.DISCONN_CONFIRM.replace('%username%', rowdata.username) );
+		disconnConfirmMsg.msg('show');
+	});
+	
+
+	var blockConfirmMsg = $("#block_confirm_msg").msg({
+        // _title: $.su.CHAR.USB.SELECT_FOLDERS,
+        cls: 'warning',
+        type: "confirm",
+        closeBtn: false,
+        // yesText: $.su.CHAR.USB.RESTORE,
+        okHandler:function(){
+			var index = $("div#online_user_grid").get(0).store.getIndex(editingItemKey);
+			var item = $("div#online_user_grid").get(0).store.getDataByIndex(index);
+			
+			usermngrProxy.write({
+				method: "add",
+				params:$.extend({"index": 0}, {
+					"old": "add",
+					"new": {
+						"remote_ip": item.remote_ip,
+						"virtual_ip": item.virtual_ip,
+						"port": item.port,
+						"username": item.username
+					},
+				}, {"key": "add"})
+			}, function(){
+				onlineUserGrid.grid("prompt", true);
+				onlineUserGrid.grid("getStore").load();
+			}, function(){
+				onlineUserGrid.grid("prompt", false);
+			}, function(){
+				onlineUserGrid.grid("prompt", false);
+			});
+        },
+        noHandler:function(){}
+	});
+	
+	var blockJumpMsg = $("#block_jump_msg").msg({
+        // _title: $.su.CHAR.USB.SELECT_FOLDERS,
+        cls: 'warning',
+        type: "confirm",
+        closeBtn: false,
+        yesText: $.su.CHAR.SSL_VPN.OK_GO,
+        okHandler:function(){
+			$("[name='ssl_server']")[0].click();
+        },
+        noHandler:function(){}
+	});
+	
+	var disconnConfirmMsg = $("#disconn_confirm_msg").msg({
+        // _title: $.su.CHAR.USB.SELECT_FOLDERS,
+        cls: 'warning',
+        type: "confirm",
+        closeBtn: false,
+        okHandler:function(){
+			// $("div#online_user_grid").get(0).store.remove(editingItemKey);
+			var index = $("div#online_user_grid").get(0).store.getIndex(editingItemKey);
+			var item = $("div#online_user_grid").get(0).store.getDataByIndex(index);
+			
+			usermngrProxy.write({
+				method: "delete",
+				params:$.extend({"index": 0}, {
+					"old": "add",
+					"new": {
+						"remote_ip": item.remote_ip,
+						"virtual_ip": item.virtual_ip,
+						"port": item.port,
+						"username": item.username
+					},
+				}, {"key": "delete"})
+			}, function(){
+				onlineUserGrid.grid("prompt", true);
+				onlineUserGrid.grid("getStore").load();
+			}, function(){
+				onlineUserGrid.grid("prompt", false);
+			}, function(){
+				onlineUserGrid.grid("prompt", false);
+			});
+        },
+        noHandler:function(){}
+    });
+
+		
+	var helper = new $.su.Help({
+		container: "div#ssl-vpn-status-help",
+		content: ["SSLVPN_STATUS_CONNECTION_INFO", "SSLVPN_STATUS_CONNECTION_PARAMS"]
+	});
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": {
+        "username": "dynamic", 
+        "remote_ip": "192.168.1.100", 
+        "virtual_ip": "192.168.1.111", 
+        "online_timestamp": "Tue Nov 02 2021 15:27:45", 
+        "port": 1194,        
+        "rx_traffic": "123123",
+        "tx_traffic": "123123",
+        "rx_rate": "123",
+        "tx_rate": "123"
+    }, 
+    "error_code": "0"
+}

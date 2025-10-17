@@ -1,0 +1,12 @@
+Package: musdk
+Version: 10.3.6.0-1
+Depends: libc, kmod-musdk
+Source: package/marvell/musdk
+Section: libs
+Architecture: cn913x
+Installed-Size: 105
+Description:  Marvell User-Space SDK (MUSDK) is a light-weight user-space
+ I/O driver for Marvell's Embedded Networking SoC's. The
+ MUSDK library provides a simple and direct access to
+ Marvell's SoC blocks to networking applications and
+ networking infrastructure.

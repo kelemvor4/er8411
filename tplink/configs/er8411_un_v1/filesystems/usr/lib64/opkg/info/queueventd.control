@@ -1,0 +1,8 @@
+Package: queueventd
+Version: 1.0.0-1
+Depends: libc, libubox
+Source: package/tplink/queueventd
+Section: utils
+Architecture: cn913x
+Installed-Size: 6237
+Description:  queueventd -- queue interface up/down events

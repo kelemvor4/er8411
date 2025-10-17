@@ -1,0 +1,9 @@
+/etc/hotplug.d/vnet/20-upnp
+/etc/hotplug.d/nat/97-upnp.sh
+/etc/hotplug.d/vpnhook/97-upnp.sh
+/etc/hotplug.d/wanhook/97-upnp.sh
+/usr/sbin/upnpd
+/lib/upnp/upnp_api.sh
+/etc/hotplug.d/iface/97-upnp.sh
+/etc/init.d/upnp
+/etc/config/upnp

@@ -1,0 +1,10 @@
+Package: kmod-usb2-pci
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-usb2, kmod-usb-core
+Source: package/kernel/linux
+License: GPLv2
+Section: kernel
+Status: unknown hold not-installed
+Architecture: cn913x
+Installed-Size: 3459
+Description:  Kernel support for PCI USB2 (EHCI) controllers

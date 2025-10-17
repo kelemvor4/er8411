@@ -1,0 +1,9 @@
+Package: usbshare
+Version: 1
+Depends: libc, libblkid, libuuid, libuci, libubus, liblogger, libubox, libiconv, libsqlite3, libjson-c
+Source: package/tplink/usbshare
+Section: base
+Maintainer: Zhu Xianfeng<zhuxianfeng@tp-link.net>
+Architecture: cn913x
+Installed-Size: 25446
+Description:  USB Directory Share Config Management

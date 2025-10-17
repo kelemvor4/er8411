@@ -1,0 +1,8 @@
+Package: ipset-tplink
+Version: 6.34-2
+Depends: libc, libmnl, kmod-ipt-ipset-tplink
+Source: package/tplink/ipset-tplink
+Section: net
+Architecture: cn913x
+Installed-Size: 80842
+Description:  add 'hash:ip,mac' to ipset-6.29

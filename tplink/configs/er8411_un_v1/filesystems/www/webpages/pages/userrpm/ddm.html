@@ -1,0 +1,126 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>Switch DDM</title>
+</head>
+
+<body>
+<div class="func-container">
+
+	<div id="ddm_panel">
+		<div id="ddmGrid"></div>	
+	</div>    		
+
+	 <!-- <div id="switchStatus_help"></div> -->
+</div>
+
+<script type="text/javascript">
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+
+$(document).ready(function(e){
+	var URL_DDM = $.su.url("/admin/ddm?form=ddm_status");
+	var ddmProxy = new $.su.Proxy({
+		url: URL_DDM
+	});
+	
+	$("div.func-container").page({
+		title: $.su.CHAR.DDM.DDM_STATUS,
+		help: ""	//可能是个调用的id 也可能是个url
+	});
+
+	$('div#ddm_panel').panel({
+		title: $.su.CHAR.DDM.DDM_STATUS,
+		collapsible: false
+	});
+
+	$("div#ddmGrid").grid({
+		store:{
+			proxy: ddmProxy,
+			fields: [
+				{name: "port"},
+				{name: "temperature"},
+				{name: "voltage"},
+				{name: "biasCurrent"},
+				{name: "txPower"},
+				{name: "rxPower"},
+				{name: "transmitFault"},
+				{name: "lossOfSignal"},
+				{name: "dataReady"}
+			],
+			autoLoad: true
+		},
+		paging: {},
+		columns: [
+			{
+				text: $.su.CHAR.DDM.PORT,
+				dataIndex: "port",
+				renderer: function(val){
+					return $.su.CHAR.DDM.PORT + ' ' + val;
+				}
+			},
+			{
+				text: $.su.CHAR.DDM.TEMPERATURE,
+				dataIndex: "temperature"
+			},
+			{
+				text: $.su.CHAR.DDM.VLOTAGE,
+				dataIndex: "voltage"
+			},
+			{
+				text: $.su.CHAR.DDM.BIAS_CURRENT,
+				dataIndex: "biasCurrent"
+			},
+			{
+				text: $.su.CHAR.DDM.TX_POWER,
+				dataIndex: "txPower"
+			},
+			{
+				text: $.su.CHAR.DDM.RX_POWER,
+				dataIndex: "rxPower"
+			},
+			{
+				text: $.su.CHAR.DDM.TRANSMIT_FAULT,
+				dataIndex: "transmitFault",
+				renderer: function(val){
+					return val===1?$.su.CHAR.DDM.TRUE:$.su.CHAR.DDM.FALSE;
+				}
+			},
+			{
+				text: $.su.CHAR.DDM.LOSS_SIGNAL,
+				dataIndex: "lossOfSignal",
+				renderer: function(val){
+					return val===1?$.su.CHAR.DDM.TRUE:$.su.CHAR.DDM.FALSE;
+				}
+			},
+			{
+				text: $.su.CHAR.DDM.DATA_READY,
+				dataIndex: "dataReady",
+				renderer: function(val){
+					return val===1?$.su.CHAR.DDM.TRUE:$.su.CHAR.DDM.FALSE;
+				}
+			},
+		],
+		operation: [{
+			xtype: "totalCount",
+			fieldLabel: $.su.CHAR.OPERATION.TOTAL,
+			cls: "left"
+		}]
+	});  
+    
+
+	/* var switchParameter_help = new $.su.Help({
+		container: "div#switchStatus_help",
+		content: ["SWITCH_MONITOR_INTRODUCT","SWITCH_STATUS"]
+	}); */
+});
+</script>
+</body>
+
+</html>
+
+			

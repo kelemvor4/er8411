@@ -1,0 +1,8 @@
+Package: webfilter
+Version: 1-0.1
+Depends: libc, kmod-urlset, kmod-ipt_urlset_match, kmod-ipt_urlset_target
+Source: package/tplink/webfilter
+Section: net
+Architecture: cn913x
+Installed-Size: 5212
+Description:  webfilter filtering is a filewall module which depends on urlset urlsetmatch urlsettarget.

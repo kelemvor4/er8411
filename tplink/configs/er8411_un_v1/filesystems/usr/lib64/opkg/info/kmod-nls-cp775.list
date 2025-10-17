@@ -1,0 +1,2 @@
+/etc/modules.d/25-nls-cp775
+/lib/modules/4.14.76/nls_cp775.ko

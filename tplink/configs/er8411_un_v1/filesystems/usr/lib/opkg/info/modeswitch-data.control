@@ -1,0 +1,8 @@
+Package: modeswitch-data
+Version: 1.0
+Depends: libc
+Source: package/tplink/modeswitch-data
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 15818
+Description:  mode-switch-data for usb_modeswitch

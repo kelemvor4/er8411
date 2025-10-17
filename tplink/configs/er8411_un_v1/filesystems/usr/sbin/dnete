@@ -1,0 +1,14 @@
+#!/bin/sh
+# execute command in default namespace environment.
+usage()
+{
+	echo "Invalid command and parameters."
+	echo "Usage:$1 {COMMAND ...}"
+}
+
+[ $# -ne 0 ] && {
+	exec ip netns exec default "$@"
+	exit $?
+}
+
+usage "$0"

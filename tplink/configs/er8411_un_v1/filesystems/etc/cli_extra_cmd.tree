@@ -1,0 +1,47 @@
+{
+	"show":
+	{
+		"___help":"Display system information",
+		"port":
+		{
+			"___help":"Display the port status",
+			"service":
+			{
+				"___help":"Display the status of ports that connect MPU and LPU",
+				"___priv":2,
+				"___mode":1
+			},
+			"bsc":
+			{
+				"___help":"Display the status of ports that connect MPU and MPU",
+				"___priv":2,
+				"___mode":1
+			}
+		}
+	},
+	"debug":
+	{
+		"___help":"Enter debug mode",
+		"___priv":2,
+		"___mode":2
+	},
+	"fan":
+	{
+		"___help":"Fan operation",
+		"reset":
+		{
+			"___help":"Reset fan",
+			"___priv":2,
+			"___mode":2
+		},
+		"speed":
+		{
+			"___help":"Set fan speed",
+			"___priv":2,
+			"___mode":2,
+			"___para":[
+				["speed","",1,1,"550-1000","fan speed"]
+			]
+		}
+	}
+}

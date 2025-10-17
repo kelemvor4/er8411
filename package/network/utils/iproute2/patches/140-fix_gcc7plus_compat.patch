@@ -1,0 +1,12 @@
+--- a/tc/tc_core.c	2016-01-11 11:33:03.000000000 -0500
++++ b/tc/tc_core.c	2021-07-28 20:14:41.245807736 -0400
+@@ -20,6 +20,9 @@
+ #include <netinet/in.h>
+ #include <arpa/inet.h>
+ #include <string.h>
++#if defined(__GNUC__) && (__GNUC__ >= 7)
++#include <stdint.h>
++#endif
+ 
+ #include "tc_core.h"
+ #include <linux/atm.h>

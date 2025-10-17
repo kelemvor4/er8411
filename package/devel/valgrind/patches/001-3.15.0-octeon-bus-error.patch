@@ -1,0 +1,54 @@
+--- a/coregrind/m_syswrap/syswrap-linux.c	2021-11-19 04:17:16.504444421 -0500
++++ b/coregrind/m_syswrap/syswrap-linux.c	2021-11-19 04:22:50.931620631 -0500
+@@ -538,7 +538,7 @@
+    ML_(x86_setup_LDT_GDT)(child, parent);
+ #endif
+ }
+-
++#define _MIPS_ARCH_OCTEON { (VEX_PRID_COMP_CAVIUM == VG_(get_machine_model))}
+ static SysRes setup_child_tls (ThreadId ctid, Addr tlsaddr)
+ {
+    static const Bool debug = False;
+@@ -576,7 +576,11 @@
+    ctst->arch.vex.guest_TPIDRURO = tlsaddr;
+ #elif defined(VGP_mips64_linux)
+    ctst->arch.vex.guest_ULR = tlsaddr;
++#if defined(_MIPS_ARCH_OCTEON)
++   ctst->arch.vex.guest_r26 = tlsaddr; /* Cavium OCTEON */
++#else
+    ctst->arch.vex.guest_r27 = tlsaddr;
++#endif
+ #elif defined(VGP_mips32_linux)
+    ctst->arch.vex.guest_ULR = tlsaddr;
+    ctst->arch.vex.guest_r27 = tlsaddr;
+--- a/coregrind/m_syswrap/syswrap-mips64-linux.c	2021-11-19 04:17:09.955272988 -0500
++++ b/coregrind/m_syswrap/syswrap-mips64-linux.c	2021-11-19 04:20:33.735803951 -0500
+@@ -135,6 +135,7 @@
+ 
+ #define __NR_CLONE        __NR_clone
+ #define __NR_EXIT         __NR_exit
++#define _MIPS_ARCH_OCTEON { (VEX_PRID_COMP_CAVIUM == VG_(get_machine_model))}
+ 
+ // See priv_syswrap-linux.h for arg profile.
+ asm(
+@@ -171,6 +172,9 @@
+ "   nop\n"
+ 
+ "   ld $25,0($29)\n"
++#if defined(_MIPS_ARCH_OCTEON)
++    "move    $k0, $5\n"
++#endif
+ "   jalr $25\n"
+ "   ld $4,8($29)\n"
+ 
+@@ -202,6 +206,10 @@
+ SysRes sys_set_tls ( ThreadId tid, Addr tlsptr )
+ {
+    VG_(threads)[tid].arch.vex.guest_ULR = tlsptr;
++#if defined(_MIPS_ARCH_OCTEON)
++   VG_(threads)[tid].arch.vex.guest_r26 = tlsptr; /* Cavium OCTEON */
++#endif
++
+    return VG_(mk_SysRes_Success)( 0 );
+ }
+ 

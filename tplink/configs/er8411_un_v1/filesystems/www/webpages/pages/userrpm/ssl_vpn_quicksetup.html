@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>ssl vpn quicksetup</title>
+    <style type="text/css">
+        #ssl_qs_intro_title{
+            margin: 20px 0;
+        }
+        #ssl_qs_intro_note_wrap p{
+            line-height: 25px;
+        }
+        #ssl_qs_intro_note{
+            font-weight: bold;
+        }
+        /* #ssl_qs_intro_edit{
+            margin: 30px 0;
+            font-weight: bold;
+        } */
+        #vpn_server_note{
+            margin-top: 20px;
+            padding-top: 20px;
+            line-height: 20px;
+            border-top: 1px solid #ccc;
+        }
+        #vpn_server_note_title{
+            line-height: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        #warning_tip_box{
+          position: relative;
+          margin: 10px 0;
+          border: 1px solid gray;
+          border-radius: 5px;
+        }
+	</style>
+</head>
+<body>
+<div id="vpn_server_settings">
+
+    <div id="ssl_qs_step_0">
+        <p id="ssl_qs_intro_title"></p>
+
+        <div id="ssl_qs_intro_note_wrap">
+            <p id="ssl_qs_intro_note"></p>
+            <p id="ssl_qs_intro_note_1"></p>
+            <p id="ssl_qs_intro_note_2"></p>
+        </div>
+
+        <!-- <p id="ssl_qs_intro_edit"></p> -->
+    </div>
+
+    <div id="ssl_qs_step_1" class="hidden">
+        <form id="vpn_server_form">
+            <input id="vpn_server" name="enable"/>
+            <input id="vpn_server_port" name="service_if" />
+            <input id="vpn_virtual_ip_pool" name="ippool"/>
+            <input id="vpn_pri_dns" name="first_dns_server" />
+            <input id="vpn_snd_dns" name="second_dns_server" />
+            <input id="vpn_listening_port" name="port" />
+            <button id="export_certificate"></button>
+        </form>
+        
+        <div id="vpn_server_note">
+            <p id="vpn_server_note_title"></p>
+            <p id="vpn_server_note_1"></p>
+            <p id="vpn_server_note_2"></p>
+            <p id="vpn_server_note_3"></p>
+            <p id="vpn_server_note_4"></p>
+        </div>     
+    </div>
+
+    <div id="ssl_qs_step_2" class="hidden"></div>
+    <div id="ssl_qs_step_3" class="hidden"></div>
+    <div id="ssl_qs_step_4" class="hidden"></div>
+    <div id="ssl_qs_step_5" class="hidden"></div>
+
+    <div id="ssl_qs_btn_wrap">
+        <button id="ssl_qs_back_btn"></button>
+        <button id="ssl_qs_next_btn"></button>
+        <button id="ssl_qs_finish_btn"></button>
+    </div>
+    <div id="vpn_export_msg">
+        <div id="warning_tip_box">
+            <div id="sslvpn_warning_tip_text"></div>
+        </div>
+        <form id="export_cert_form" enctype="multipart/form-data">
+            <input id="wan_port" name="wan_port">
+            <input id="wan_ip" name="wan">
+        </form>
+    </div>
+    <div id="quicksetup-help"></div>
+</div>
+
+<div id="finish_msg">
+    <p id="finish_tip"></p>
+</div>
+
+
+
+<script type="application/javascript">
+    //<![CDATA[
+    try {
+        $
+    } catch (e) {
+        location.href = "/";
+    };
+
+$(document).ready(function (e) {
+    
+	$('div#locked_user').panel({
+		title: $.su.CHAR.SSL_VPN.LOCKED_USER_LIST,
+		collapsible: false
+    });
+
+    var stepFlag = 0;
+    
+    var interfaceProxy = new $.su.Proxy({
+		url: $.su.url('/admin/interface?form=status2'),
+		async: false
+    });	
+    
+    /////////////////////////////////////////////////////////////// server form
+
+	$('div#ssl_qs_step_0').panel({
+		title: $.su.CHAR.SSL_VPN.QS_WELCOME_TITLE,
+		collapsible: false
+	});
+
+    $('#ssl_qs_intro_title').html($.su.CHAR.SSL_VPN.QS_WELCOME_P);
+    $('#ssl_qs_intro_note').html($.su.CHAR.SSL_VPN.QS_WELCOME_NOTE);
+    $('#ssl_qs_intro_note_1').html($.su.CHAR.SSL_VPN.QS_WELCOME_NOTE_1);
+    $('#ssl_qs_intro_note_2').html($.su.CHAR.SSL_VPN.QS_WELCOME_NOTE_2);
+    // $('#ssl_qs_intro_edit').html($.su.CHAR.SSL_VPN.QS_WELCOME_NEXT);
+    $('#finish_tip').html($.su.CHAR.SSL_VPN.FINISH_TIP);
+
+    ///////////////////////////////////////////////////////////////// server form
+	$('div#ssl_qs_step_1').panel({
+		title: $.su.CHAR.SSL_VPN.GENERAL,
+		collapsible: false
+    });
+
+    var URL_INTERFACE = $.su.url("/admin/sslvpnserver_global?form=sslvpn_server_config");
+	  var URL_EXPORT_CERT = $.su.url("/admin/sslvpnserver_global?form=cert_get");
+    var vpnServerProxy = new $.su.Proxy({
+        url: URL_INTERFACE,
+        autoLoad: false
+    });
+    var exportProxy = new $.su.Proxy({
+        url: URL_EXPORT_CERT
+    });
+	$("#vpn_server_note_title").html($.su.CHAR.SSL_VPN.NOTE);
+	$("#vpn_server_note_1").html($.su.CHAR.SSL_VPN.VPN_SERVER_NOTE_1);
+	$("#vpn_server_note_2").html($.su.CHAR.SSL_VPN.VPN_SERVER_NOTE_2);
+	$("#vpn_server_note_3").html($.su.CHAR.SSL_VPN.VPN_SERVER_NOTE_3);
+	$("#vpn_server_note_4").html($.su.CHAR.SSL_VPN.VPN_SERVER_NOTE_4);
+    
+	$("input#vpn_server").checkbox({
+		fieldLabel:  $.su.CHAR.SSL_VPN.SSL_VPN_SERVER,
+		items: [
+			{boxlabel: $.su.CHAR.SSL_VPN.ENABLE, inputValue:'on', uncheckedValue:'off'}
+		]
+    });
+
+    var serverPortCombo = $('#vpn_server_port').combobox({
+        fieldLabel: $.su.CHAR.SSL_VPN.SERVER_PORT,
+        // alwaysTrigger: false,
+        // allowBlank: false,
+        items:[]
+    });
+
+    var ipPoolCombo = $('#vpn_virtual_ip_pool').combobox({
+        fieldLabel: $.su.CHAR.SSL_VPN.VIRTUAL_IP_POOL,
+        allowBlank: false,
+        items:[]
+    });
+    
+    $("#vpn_pri_dns").textbox({
+        fieldLabel: $.su.CHAR.SSL_VPN.PRIMARY_DNS,
+        allowBlank: false,
+        // allowBlank:false,
+        vtype: "ip"
+    });
+    
+    $("#vpn_snd_dns").textbox({
+        fieldLabel: $.su.CHAR.SSL_VPN.SECOND_DNS,
+        vtype: "ip",
+        tips: $.su.CHAR.SSL_VPN.OPTIONAL
+    });
+
+    $("#vpn_listening_port").textbox({
+        fieldLabel: $.su.CHAR.SSL_VPN.LISTENING_PORT,
+        vtype: {
+            vtype: 'number',
+            min: 1,
+            max: 65535
+        },
+        allowBlank: false,
+        tips: '(1-65535)'
+    });
+
+    $("#export_certificate").button({
+        text: $.su.CHAR.SSL_VPN.EXPORT_CERTIFICATE,
+        cls: '',
+        handler: function(e) {
+            const servicePort = $("input#vpn_server_port").combobox('getValue')
+            interfaceStatuses.forEach(function(status) {
+                if(status.t_name === (servicePort && servicePort[0])) {
+                    wanIpInput.textbox('setValue', status.ipaddr || '')
+                }
+            })
+            $("input#wan_port").textbox('setValue', servicePort)
+            $export_msg.msg('show')
+        }
+    })
+
+    var setting_form = $("#vpn_server_form").form({
+        // submitBtn: "default",
+        submitBtn: null,
+        proxy: vpnServerProxy,
+        autoLoad: false,
+        fields: [
+            {name: "enable"},
+            {name: "service_if"},
+            {name: "ippool"},
+            {name: "first_dns_server"},
+            {name: "second_dns_server"},
+            {name: "port"},
+        ]
+    }).on("ev_loadData", function(e, data){
+    });
+
+
+    /* var submit_btn = $("#submit_btn").button({
+        text:$.su.CHAR.OPERATION.SAVE,//"设置",
+        cls:"submit",
+        handler:function(e){
+        }
+    }); */
+    var interfaceStatuses = []
+    interfaceProxy.read({}, function(data){
+        var interfaceItem = [];
+        IP_ARR = [];
+
+        for(var i = 0; i < data.normal.length; i++){
+            /* var interface_obj = {};
+            interface_obj.ipaddr = data.normal[i].ipaddr;
+            interface_obj.netmask = data.normal[i].netmask;
+            interface_obj.iface = data.normal[i].t_name;
+            if(interface_obj.ipaddr){
+                IP_ARR.push(interface_obj);
+            } */
+            if (!$.su.func.isLan(data.normal[i].t_name) && data.normal[i].t_label.indexOf("USB")==-1) {
+                interfaceItem.push({name:data.normal[i].t_label, value:data.normal[i].t_name});
+                interfaceStatuses.push(data.normal[i])
+            }
+        }
+        serverPortCombo.combobox('loadData', interfaceItem);
+    });
+    /*发送form请求,获取ippool列表.用于显示于ippool下拉框*/  
+    var ippoolProxy = new $.su.Proxy({
+        url: $.su.url('/admin/ippool?form=pool_list'),
+        async: false
+    });
+    ippoolProxy.read({}, function(data){
+        var i
+        var ippoolItem=[];
+        for (i=0; i< data.length; i++){
+            ippoolItem.push({name:data[i].name, value:data[i].name});                      
+        }
+        ipPoolCombo.combobox('loadData', ippoolItem);
+    });  
+
+    /////////////////////////////////////////////////////
+    var back_btn = $("#ssl_qs_back_btn").button({
+        text: $.su.CHAR.OPERATION.BACK,
+        cls: "submit inline-block hidden",
+        handler: function(e){
+            stepFlag--;            
+
+            $('#ssl_qs_step_'+(stepFlag+1)).hide();
+            $('#ssl_qs_step_'+stepFlag).show();
+
+            stepFlag>0?back_btn.button('show'):back_btn.button('hide');
+            stepFlag==0?next_btn.button('setText', $.su.CHAR.SSL_VPN.QS_START_EDIT):1;
+            
+            if(stepFlag != 5){
+                next_btn.button('show');
+                finish_btn.button('hide');
+            }
+        }
+    });
+
+    var next_btn = $("#ssl_qs_next_btn").button({
+        text: $.su.CHAR.SSL_VPN.QS_START_EDIT,
+        cls: "submit inline-block",
+        handler: function(e){
+            // setting_form.form('load');
+            if(stepFlag == 1){
+                if(setting_form.form('validate')){
+                    setting_form.form('submit', {}, function(data) {
+                      stepFlag++
+                      loadStepHtml()
+                    });
+                }else{
+                    return false;
+                }
+            } else {
+              stepFlag++;
+              loadStepHtml()
+            }
+
+              
+        }
+    });
+    function loadStepHtml() {
+        switch(stepFlag){
+            case 1:
+                $('#ssl_qs_step_1').show();
+                setting_form.form('load');
+                break;
+            case 2:
+                $('#ssl_qs_step_2').load('./pages/userrpm/ssl_vpn_tunnel.html');
+                break;
+            case 3:
+                $('#ssl_qs_step_3').load('./pages/userrpm/ssl_vpn_tunnel_group.html');
+                break;
+            case 4:
+                $('#ssl_qs_step_4').load('./pages/userrpm/ssl_vpn_user_group.html');
+                break;
+            case 5:
+                $('#ssl_qs_step_5').load('./pages/userrpm/ssl_vpn_user.html');
+                break;
+        }
+
+        $('#ssl_qs_step_'+(stepFlag-1)).hide();
+        $('#ssl_qs_step_'+stepFlag).show();
+        
+        if(stepFlag > 0){
+            back_btn.button('show');
+            next_btn.button('setText', $.su.CHAR.OPERATION.NEXT);
+        }else{
+            back_btn.button('hide');
+            next_btn.button('setText', $.su.CHAR.QS_START_EDIT);
+        }
+        if(stepFlag == 5){
+            next_btn.button('hide');
+            finish_btn.button('show');
+        }
+    }
+    var finish_btn = $("#ssl_qs_finish_btn").button({
+        text: $.su.CHAR.OPERATION.FINISH,
+        cls: "submit inline-block hidden",
+        handler: function(e){
+            finishMsg.msg('show');
+        }
+    });
+
+    var finishMsg = $("#finish_msg").msg({
+        // _title: $.su.CHAR.USB.SELECT_FOLDERS,
+        cls: 'warning',
+        type: "alert",
+        closeBtn: false,
+        yesText: $.su.CHAR.SSL_VPN.OK_GO,
+        okHandler:function(){
+			$("[name='ssl_status']")[0].click();
+        },
+        noHandler:function(){}
+	});
+
+    // 初始化cert导出弹窗
+    var $export_msg = $('div#vpn_export_msg').msg({
+        title: $.su.CHAR.SSL_VPN.EXPORT_CERTIFICATE,
+        type: "confirm",
+        cls: "l",
+        okHandler: function() {
+            // validate
+            exportForm.form('submit', {operation:'generate'}, function() {
+                exportForm.form('prompt', false, $.su.CHAR.OPENVPN_SETTING.EXPORT_SUCCESS);
+                setTimeout(function() {
+                    $.su.mask.hide();
+                    $export_msg.msg('hide')
+                }, 2000)
+            })
+            return false
+        }
+    })
+
+    $("input#wan_port").textbox({
+        fieldLabel: $.su.CHAR.SSL_VPN.WAN,
+        disabled: true
+    })
+    var wanIpInput = $("input#wan_ip").textbox({
+        fieldLabel: $.su.CHAR.SSL_VPN.WAN_IP_DOMAIN_NAME,
+        allowBlank: false,
+        vtype:{
+            vtype:"domain_ip",
+            allowAllZeroFlag: true
+        }
+    })
+    var exportForm = $("#export_cert_form").form({
+        proxy: exportProxy,
+        autoLoad: false,
+        fields: [
+            {name: "wan"}
+        ],
+        formEnctype: "multipart/form-data",
+        traditional: true,
+        hiddenFrame: true,
+        submitBtn: null
+    })
+
+    $("div#sslvpn_warning_tip_text").text($.su.CHAR.SSL_VPN.EXPORT_WARNING_TIP)
+    $("div#sslvpn_warning_tip_text").before('<div class="sslvpn_warning_tip_icon"></div>')
+
+    var helper = new $.su.Help({
+        container: "div#quicksetup-help",
+        content: ["QUICKSETUP_INFO", "QUICKSETUP_CFG"]
+    });
+});
+
+</script>

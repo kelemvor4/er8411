@@ -1,0 +1,8 @@
+Package: kmod-special_route
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-nf-conntrack-netlink
+Source: package/tplink/special_route
+Section: kernel
+Architecture: cn913x
+Installed-Size: 6714
+Description:  This is a tplink customize kernel module, target part for special_route.

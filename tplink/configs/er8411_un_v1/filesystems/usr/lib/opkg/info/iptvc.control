@@ -1,0 +1,9 @@
+Package: iptvc
+Version: 1-0.1
+Depends: libc
+Source: package/tplink/iptv
+Section: net
+Maintainer: Jason Guo <guodongxian@tp-link.net>
+Architecture: cn913x
+Installed-Size: 2137
+Description:  CLI for IPTV

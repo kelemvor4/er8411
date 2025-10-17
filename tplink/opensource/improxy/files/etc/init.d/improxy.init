@@ -1,0 +1,190 @@
+#!/bin/sh /etc/rc.common
+# Copyright (c) 2014 The Linux Foundation. All rights reserved.
+# Copyright (C) 2010-2014 OpenWrt.org
+. /lib/zone/zone_api.sh
+
+START=99
+STOP=10
+
+SERVICE_DAEMONIZE=1
+SERVICE_WRITE_PID=1
+CONF_FILE="/etc/improxy.conf"
+VNET_CONF_FILE="/etc/improxyvnet.conf"
+PROG="/usr/sbin/vnete /usr/sbin/improxy"
+
+readonly LOCKFILE="/tmp/improxy.lock"
+readonly FD=$(ls -l /proc/$$/fd | sed -n '$p' | awk '{print $9}')
+readonly LOCKFD=$(( ${FD}+1 ))
+
+lock() {
+	eval "exec $LOCKFD>${LOCKFILE}"
+	flock -x $LOCKFD
+}
+
+unlock() {
+	flock -u $LOCKFD
+	eval "exec ${LOCKFD}>&-"
+}
+
+multilan() {
+	local m=$(uci -c /etc/profile.d get profile.@global[0].multilan)
+	if [ $m == 1 ]; then
+		return 0
+	else
+		return 1
+	fi
+}
+
+improxy_pinstance() {
+	local upstream downstream
+	config_load iptv
+	#default WAN
+	config_get igmp_interface "iptv" igmp_interface "WAN1"
+	wan_interface=$(zone_get_wan_ifaces $igmp_interface)
+	for wan_interface_eth in ${wan_interface}
+	do
+		if (expr match "$wan_interface_eth" ".*_eth"); then
+			upstream=$(zone_get_device_byif $wan_interface_eth)
+			break
+		fi
+	done
+	echo -e "upstream \t$upstream" >>$CONF_FILE
+	
+	#default LAN
+	config_load network
+	config_get downstream lan ifname
+	echo -e "downstream \t$downstream" >>$CONF_FILE
+}
+
+vnet_downstream_add() {
+	local cfg="$1"
+	[ "$cfg" = "vwan" ] && {
+		return 0
+	}
+	config_get downstream "$cfg" ifname
+	echo -e "downstream \t$downstream" >>$VNET_CONF_FILE
+}
+
+improxy_vnet_pinstance() {
+	local upstream downstream
+
+	config_load vnetwork
+	config_get upstream vwan ifname
+	echo -e "upstream \t$upstream" >>$VNET_CONF_FILE
+	config_foreach vnet_downstream_add vinterface
+}
+
+igmp_add_fw_rules() {
+	local r1 r2 r3 r4 r5 r6
+	local ipset1
+	
+	r1=$(fw list 4 f INPUT|grep "\-p igmp")
+	[ -z "$r1" ] && fw add 4 f INPUT ACCEPT ^ { -p igmp }
+	
+	ipset1=$(ipset list | grep "improxy_ip_group")
+	[ -z "$ipset1" ] && ipset create improxy_ip_group hash:ip
+	
+	r2=$(iptables -t mangle -nL PREROUTING|grep "\improxy_ip_group dst")
+	[ -z "$r2" ] && iptables -t mangle -A PREROUTING -p udp -m set --match-set improxy_ip_group dst -j ACCEPT
+	
+	r3=$(iptables -t mangle -nL PREROUTING|grep "224.0.0.0/4")
+	[ -z "$r3" ] && iptables -t mangle -A PREROUTING -p udp -d 224.0.0.0/4 -j DROP
+
+	r4=$(fw list 4 f OUTPUT|grep "\-p igmp")
+	[ -z "$r4" ] && fw add 4 f OUTPUT ACCEPT ^ { -p igmp }
+	
+	r5=$(fw list 4 f  OUTPUT|grep "\-d 224.0.0.0/4")
+	[ -z "$r5" ] && fw add 4 f  OUTPUT ACCEPT ^ { -p udp -d 224.0.0.0/4 }
+
+	r6=$(fw list 4 f FORWARD|grep "\-d 224.0.0.0/4")
+	[ -z "$r6" ] && fw add 4 f FORWARD ACCEPT ^ { -p udp -d 224.0.0.0/4 }
+}
+
+igmp_del_fw_rules() {
+	fw del 4 f INPUT ACCEPT { -p igmp }
+	iptables -t mangle -D PREROUTING -p udp -d 224.0.0.0/4 -j DROP
+	iptables -t mangle -D PREROUTING -p udp -m set --match-set improxy_ip_group dst -j ACCEPT
+	fw del 4 f OUTPUT ACCEPT { -p igmp }
+	fw del 4 f OUTPUT ACCEPT { -p udp -d 224.0.0.0/4 }
+	fw del 4 f FORWARD ACCEPT { -p udp -d 224.0.0.0/4 }
+	ipset destroy improxy_ip_group
+}
+
+_start() {
+#	local status
+#	config_load network
+	local igmp_enable 
+	local igmp_version
+	local igmp_proxy_max
+	config_load iptv
+	
+#	config_get status "lan" igmp_snooping
+	config_get igmp_enable "iptv" igmp_enable 
+
+	igmp_proxy_max=`uci -c /etc/profile.d get profile.@iptv[0].igmp_proxy_max`
+
+#	if [ "$status" = "1" -a "$iptv_on" = "on" ]; then
+	if [ "$igmp_enable" = "on" ]; then
+		config_get igmp_version "iptv" igmp_version "2"
+		echo $igmp_version > /proc/sys/net/ipv4/conf/all/force_igmp_version
+		echo $igmp_proxy_max > /proc/sys/net/ipv4/igmp_max_memberships
+		vnete sysctl -w net.ipv4.conf.all.force_igmp_version=$igmp_version
+		vnete sysctl -w net.ipv4.igmp_max_memberships=$igmp_proxy_max
+		
+		igmp_add_fw_rules			
+		echo -e "igmp \tenable \tversion \t$igmp_version" >$CONF_FILE
+		# echo -e "mld \tenable" >>$CONF_FILE
+		
+		if (multilan); then
+			echo -e "igmp \tenable \tversion \t$igmp_version" >$VNET_CONF_FILE
+			# echo -e "mld \tenable" >>$VNET_CONF_FILE
+		fi
+		
+		improxy_pinstance
+		
+		if (multilan); then
+			improxy_vnet_pinstance
+		fi
+		
+		service_start /usr/sbin/improxy -c $CONF_FILE -p "/tmp/improxy.pid"
+		
+		if (multilan); then
+			service_start $PROG -c $VNET_CONF_FILE -p "/tmp/improxyvnet.pid"
+		fi
+	else
+		igmp_del_fw_rules
+		echo 2 > /proc/sys/net/ipv4/conf/all/force_igmp_version
+	fi
+	
+	return 0
+}
+
+_stop() {	
+	service_stop /usr/sbin/improxy
+	if (multilan); then
+		service_stop $PROG
+		[ -f /tmp/improxyvnet.pid ] && {
+			kill $(cat /tmp/improxyvnet.pid)
+		}
+	fi
+	return 0
+}
+
+stop() {
+	lock
+	_stop
+	unlock
+}
+
+start() {
+	lock
+	_start
+	unlock
+}
+
+restart() {
+	lock
+	_stop
+	_start
+	unlock
+}

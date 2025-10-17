@@ -1,0 +1,13 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=25
+start() {
+	[ -f /etc/sysctl.conf ] && {
+		sysctl -p -e >&-
+		[ -d /lib/vnet/ ] && {
+			vnete sysctl -p -e >&-
+			vnete sysctl -w net.ipv4.ip_forward=1
+		}
+	}
+}

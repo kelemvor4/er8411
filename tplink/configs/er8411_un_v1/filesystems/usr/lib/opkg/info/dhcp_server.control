@@ -1,0 +1,9 @@
+Package: dhcp_server
+Version: 1.0-1
+Depends: libc
+Source: package/tplink/dhcp_server
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 8517
+Description:  DHCP Server

@@ -1,0 +1,30 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": {
+        "server": "on", 
+        "port": "",
+        "ip_pool": "",
+        "pri_dns": "192.168.0.11",
+        "snd_dns": "192.168.0.22",
+        
+        "listen_port": "8080",
+        "auth": "off",
+        "group": "",
+
+        "user_lock": "on",
+        "user_fail": "2",
+        "user_duration": "300",
+
+        "ip_lock": "on",
+        "ip_fail": "3",
+        "ip_duration": "300",
+
+        "spare": "on",
+        "logout_duration": "10",
+        "hotline": "off"
+    }, 
+    "error_code": "0"
+}

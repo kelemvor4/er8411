@@ -1,0 +1,27 @@
+From a9d327d6704202af3f4669a0a387016dc5fba411 Mon Sep 17 00:00:00 2001
+From: Liron Himi <lironh@marvell.com>
+Date: Wed, 18 May 2022 14:18:44 +0300
+Subject: [PATCH] sam: Add DES support
+
+Change-Id: I893095600862e4a541936d2feb8645d994407ee2
+Signed-off-by: Liron Himi <lironh@marvell.com>
+---
+ src/drivers/sam/sam.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/drivers/sam/sam.c b/src/drivers/sam/sam.c
+index 72780d06..6a4ee432 100644
+--- a/src/drivers/sam/sam.c
++++ b/src/drivers/sam/sam.c
+@@ -469,7 +469,7 @@ u32 sam_session_get_block_size(enum sam_cipher_alg algo)
+ 
+ int sam_get_capability(struct sam_capability *capa)
+ {
+-	capa->cipher_algos = BIT(SAM_CIPHER_3DES) | BIT(SAM_CIPHER_AES);
++	capa->cipher_algos = BIT(SAM_CIPHER_3DES) | BIT(SAM_CIPHER_DES) | BIT(SAM_CIPHER_AES);
+ 	capa->cipher_modes = BIT(SAM_CIPHER_ECB) | BIT(SAM_CIPHER_CBC) |
+ 			     BIT(SAM_CIPHER_GCM) | BIT(SAM_CIPHER_CTR);
+ 
+-- 
+2.28.0
+

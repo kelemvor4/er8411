@@ -1,0 +1,9 @@
+Package: strongswan-charon
+Version: 5.3.5-1
+Depends: libc, strongswan, liblogger
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 202336
+Description:  StrongSwan is an OpenSource IPsec implementation for the Linux operating system.
+ This package contains charon, an IKEv2 keying daemon.

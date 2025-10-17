@@ -1,0 +1,38 @@
+--- a/drivers/net/ppp/ppp_generic.c	2022-05-24 15:15:38.844208675 +0800
++++ b/drivers/net/ppp/ppp_generic.c	2022-05-24 15:24:43.683538900 +0800
+@@ -2336,12 +2336,31 @@ ppp_decompress_frame_no_rekey(struct ppp
+ 
+ void* ppp_get_state(struct ppp_channel *chan, int dir)
+ {
+-	struct channel *pch = chan->ppp;
+-	struct ppp *ppp = pch->ppp;
+-	if(ppp->xc_state && ppp->rc_state)		
+-		return dir ? ppp->xc_state : ppp->rc_state;
++	struct channel *pch_pointer = NULL;
++	struct ppp *ppp_pointer = NULL;
++
++	if(chan == NULL)
++	{
++		return NULL;
++	}
++	pch_pointer = chan->ppp;
++	if (pch_pointer == NULL)
++	{
++		return NULL;
++	}
++	ppp_pointer = pch_pointer->ppp;
++	if (ppp_pointer == NULL)
++	{
++		return NULL;
++	}
++	if(ppp_pointer->xc_state && ppp_pointer->rc_state)
++	{
++		return dir ? ppp_pointer->xc_state : ppp_pointer->rc_state;
++	}
+ 	else
++	{
+ 		return NULL;
++	}
+ }
+ 
+ #ifdef CONFIG_PPP_MULTILINK

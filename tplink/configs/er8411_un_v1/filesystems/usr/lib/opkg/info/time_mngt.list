@@ -1,0 +1,7 @@
+/etc/config/time_mngt
+/lib/time_mngt/timeobj_cron_api.sh
+/usr/sbin/tmngtd-control
+/lib/time_mngt/timeobj_api.sh
+/usr/lib/lua/tmngtd-control.lua
+/usr/sbin/tmngtd
+/etc/init.d/tmngtd

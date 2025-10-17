@@ -1,0 +1,22 @@
+--- a/drivers/watchdog/sbsa_gwdt.c	2022-02-15 06:40:05.485009364 -0500
++++ b/drivers/watchdog/sbsa_gwdt.c	2022-02-15 06:41:42.456408134 -0500
+@@ -110,7 +110,7 @@
+  * 1 = panic
+  * defaults to skip (0)
+  */
+-static int action;
++static int action = 1;
+ module_param(action, int, 0);
+ MODULE_PARM_DESC(action, "after watchdog gets WS0 interrupt, do: "
+ 		 "0 = skip(*)  1 = panic");
+@@ -316,7 +316,9 @@
+ 	ret = watchdog_register_device(wdd);
+ 	if (ret)
+ 		return ret;
+-
++	printk(KERN_ERR"Initialized with %ds timeout @ %u Hz, action=%d.%s\n",
++		 wdd->timeout, gwdt->clk, action,
++		 status & SBSA_GWDT_WCS_EN ? " [enabled]" : "");
+ 	dev_info(dev, "Initialized with %ds timeout @ %u Hz, action=%d.%s\n",
+ 		 wdd->timeout, gwdt->clk, action,
+ 		 status & SBSA_GWDT_WCS_EN ? " [enabled]" : "");

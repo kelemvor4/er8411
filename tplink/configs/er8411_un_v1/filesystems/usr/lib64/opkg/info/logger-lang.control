@@ -1,0 +1,9 @@
+Package: logger-lang
+Version: 1.0
+Depends: libc
+Source: package/tplink/logger-lang
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 15501
+Description:  System log for Language

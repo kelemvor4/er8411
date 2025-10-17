@@ -1,0 +1,9 @@
+Package: tp-luci
+Version: 1.0
+Depends: libc
+Source: package/tplink/tp-luci
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 469342
+Description:  Luci main scripts

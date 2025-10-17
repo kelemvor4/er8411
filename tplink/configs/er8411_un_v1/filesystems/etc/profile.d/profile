@@ -1,0 +1,964 @@
+
+config global
+    option note 'this is global profile'
+    option factory_time '2018-01-01 00:00:00'
+    option rebootTime 80
+    option totalTime 25
+    option factoryTime 190
+    option cfg_no_save '1'
+    option multilan '1'
+    option online '1'
+    option firmwareMaxSize '0x4000000'
+
+config system_params
+    option nf_conntrack_max '1500000'
+    option arp_max '16384'
+
+config dhcps
+    option server_max '1'
+    option rsvd_host_max '4096'
+    option lease_max '4096'
+    option network_max '128'
+
+config ecs_dev_cap
+    option supportVpnClient '1'
+	option supportVpnUsb	'0'
+	option aclDisable 		'1'
+	option vpn_verify 		'1'
+
+config ecs_mod_major_ver
+	option wanBasicSetting '1'
+	option onlineDetection '1'
+	option wanIpv4 '1'
+	option wanIpv6 '1'
+	option connect '1'
+	option wanMac '1'
+	option wanLoadBalance '1'
+	option speedTest '0'
+	option network '1'
+	option iptv '1'
+	option iptv_hw '1'
+	option led '1'
+	option snmp '1'
+	option lldp '1'
+	option hwOffload '0'
+	option echoServer '1'
+	option urlFiltering '1'
+	option sessionLimit '1'
+	option bandwidthCtrl '1'
+	option attackDefense '1'
+	option ddns '1'
+	option ssh '1'
+	option upnp '1'
+	option snmpAdvance '1'
+	option staticRouting '1'
+	option policyRouting '1'
+	option rebootSchedule '1'
+	option clientIpBinding '1'
+	option ddnsStats '1'
+	option routingTable '1'
+	option ipGroup '1'
+	option ipPortGroup '1'
+	option macGroup '0'
+	option acl '1'
+	option firewallConfig '1'
+	option aclDisable '1'
+	option natPf '1'
+	option natAlg '1'
+	option portforward '1'
+	option portalFreePolicy '1'
+	option vpn '1'
+	option vpnUsers '1'
+	option informInterval '1'
+	option wanIpv4Usb '1'
+	option usbStorage '0'
+	option clientOpt '1'
+	option iptv_hw '1'
+	option time '1'
+	option system '1'
+	option dst '1'
+	option userAcnt '1'
+	option configVersion '1'
+	option controllerInfo '1'
+	option devInform '1'
+	option arpInform '1'
+	option clientInform '1'
+	option portInfo '1'
+	option trafficStat '1'
+	option networkTraffic '1'
+	option logInform '1'
+	option portalAct '1'
+	option privacyPolicy '1'
+	option sslVpnV2 '1'
+	option sslVpnStats '1'
+
+config ecs_mod_minor_ver
+	option wanBasicSetting '0'
+	option onlineDetection '1'
+	option wanIpv4 '1'
+	option wanIpv6 '0'
+	option connect '0'
+	option wanMac '0'
+	option wanLoadBalance '0'
+	option speedTest '0'
+	option network '0'
+	option iptv '1'
+	option iptv_hw '0'
+	option led '0'
+	option snmp '0'
+	option lldp '0'
+	option hwOffload '0'
+	option echoServer '0'
+	option urlFiltering '0'
+	option sessionLimit '0'
+	option bandwidthCtrl '0'
+	option attackDefense '1'
+	option ddns '0'
+	option ssh '0'
+	option upnp '0'
+	option snmpAdvance '0'
+	option staticRouting '0'
+	option policyRouting '0'
+	option rebootSchedule '0'
+	option clientIpBinding '0'
+	option ddnsStats '0'
+	option routingTable '0'
+	option ipGroup '0'
+	option ipPortGroup '0'
+	option macGroup '0'
+	option acl '1'
+	option firewallConfig '0'
+	option aclDisable '0'
+	option natPf '0'
+	option natAlg '0'
+	option portforward '0'
+	option portalFreePolicy '0'
+	option vpn '1'
+	option vpnUsers '0'
+	option informInterval '1'
+	option wanIpv4Usb '0'
+	option usbStorage '0'
+	option clientOpt '0'
+	option iptv_hw '0'
+	option time '0'
+	option system '0'
+	option dst '0'
+	option userAcnt '0'
+	option configVersion '0'
+	option controllerInfo '0'
+	option devInform '0'
+	option arpInform '0'
+	option clientInform '0'
+	option portInfo '0'
+	option trafficStat '0'
+	option networkTraffic '0'
+	option logInform '0'
+	option portalAct '0'
+	option privacyPolicy '0'
+	option sslVpnV2 '0'
+	option sslVpnStats '0'
+
+config ecs
+	option buffer '4194304'
+	option ntfyBuffer '4096'
+
+config uhttpd
+    option http_keepalive '0'
+	
+config dnsproxy
+    option dnsproxyQueryMax '4096'
+    option dnsproxyCacheTimeout '10'
+
+config upnp
+    option upnp_sub_max '96'
+    option upnp_mapping_max '512'
+
+config cmxddns
+    option cmxddns_rule_max  '128'
+
+config dyn3322ddns
+    option dyn3322ddns_rule_max  '128'
+
+config phddns
+    option phddns_rule_max  '128'
+
+config noipddns
+    option noipddns_rule_max  '128'
+
+config dynddns
+    option dynddns_rule_max  '128'
+	
+config ipgroup
+    option user_max '4096'
+    option group_max '512'
+
+config ippool
+    option item_max '512'
+
+config l2tp
+    option server_list_max '10'
+    option client_list_max '32'
+    option tunnel_max '300'
+
+config pptp
+    option server_list_max '10'
+    option client_list_max '32'
+    option tunnel_max '300'
+
+config vpnuser
+    option l2tp_max '300'
+    option pptp_max '300'
+    option pppoe_max '300'
+    option all_max '300'
+
+config sslvpn
+    option lock_max '1000'
+    option resource_max '64'
+    option resourcegroup_max '128'
+    option user_max '512'
+    option usergroup_max '256'
+    option tunnel_max '500'
+
+config interface
+    option physical_max '5'
+	option bridge_max '5'
+	option static_max '32'
+	option dhcp_max '32'
+	option pppoe_max '32'
+    option total_max '1024'
+	option wan_max '12'
+	option wan_jump '1'
+
+config switch0
+	option pphy '0 1 2 3 4 5 6 7 8 9 10'
+	option vrange '1-4094'
+	option vmax '4094'
+	option vreserve '10'
+	option bandwidth '1000'
+
+config switch0_user
+	option pcount '10'
+	option pwanmax '10'
+	option pindex '2 3 4 5 6 7 8 9 10 11'
+	option pport '2 3 4 5 6 7 8 9 10 11'
+	option pname 'SFP+ WAN/LAN2|SFP WAN/LAN3|WAN/LAN4|WAN/LAN5|WAN/LAN6|WAN/LAN7|WAN/LAN8|WAN/LAN9|WAN/LAN10|WAN/LAN11'
+	option pnumber '2 3 4 5 6 7 8 9 10 11'
+	option ptype '1 1 1 1 1 1 1 1 1 1'
+
+config switch0_port
+	list type 'access'
+	list type 'trunk'
+	list type 'general'
+
+config phy
+	list phy_name 'phy1'
+	list phy_name 'phy2'
+
+config phy1
+	option bandwidth '10000'
+	option pcount '1'
+	option pwanmax '1'
+	option pindex '1'
+	option pport '254'
+	option pname 'SFP+ WAN1'
+	option pnumber '1'
+	option ptype '3'
+	option reg_interface '0'
+	option reg_port '0'
+
+config phy2
+	option bandwidth '100'
+	option pcount '1'
+	option pwanmax '1'
+	option pindex '12'
+	option pport '255'
+	option pname 'USB Modem'
+	option pnumber '12'
+	option ptype '4'
+	option reg_interface '0'
+	option reg_port '0'
+
+config time_mngt
+    option timeobj_max '96'
+
+config service
+	option service_max '128'
+
+config static_routing
+    option rule_max '512'
+
+config usbshare 'global'
+    option max_storages '20'
+    option max_folders '1024'
+    option max_fdrs_pvol '32'
+    option usb_available 'yes'
+
+config minidlna
+    option max_scanfile_num '10000'
+	
+config nat
+	option napt_max 	'512'
+	option onenat_max 	'256'
+	option vs_max		'512'
+	option pt_max		'512'
+	option dmz_max		'256'
+
+config qos
+    option rule_spec    '256'
+    option cell_spec    '4096'
+
+config imb
+    option imb_max      '4096'
+    option arp_scan_max '256'
+    option arp_list_max '4096'
+
+config iptv
+    option igmp_proxy_max   '512'
+	option max_igmp_down_num   '128'
+
+config ipsec
+    option tunnel_limits '300'
+
+config openvpn
+    option server_list_max '10'
+    option client_list_max '10'
+
+config session_limits
+    option entry_limits '256'
+
+config mac_filter
+    option mac_filter_max '4096'
+
+config client
+	option max_client_num '4096'
+
+config access_control
+    option access_control_max '512'
+
+config balance
+    option policy_rule_max  '512'
+    option isp_rule_max     '11'
+    option backup_rule_max  '5'
+
+config wportal
+	option usermngr_max                 '2000'
+	option wportal_max                  '1'
+	option wechat_max                   '1'
+	option freeStrategy_max             '256'
+	option authedUser_max               '4096'
+
+config appdist
+    option appdist_rule_max '64'
+
+config bwlist_qq
+    option bwlist_rule_max '256'
+	option qq_num_max '60'
+
+config url_filter
+    option url_filter_rule_max '256'
+     option max_num_per_rule '10'
+
+config websort
+     option websort_rule_max '64'
+    option max_num_per_rule '200'
+
+config webfilter
+    option webfilter_rule_max '256'
+
+config web_security
+    option web_security_rule_max '256'
+    option max_num_per_rule '30'
+
+config logger
+        option log_size '2048'
+
+config account_config
+    list ports '53'
+    list ports '67'
+    list ports '500'
+    list ports '1701'
+    list ports '1723'
+    list ports '1900'
+    list ports '2060'
+    list ports '4500'
+    list ports '5246'
+    list ports '5247'
+    list ports '20002'
+    list ports '33400'
+    list ports '37670'
+    list ports '52414'
+
+config region
+    list country 'AL:ALBANIA:'
+    list country 'DZ:ALGERIA:'
+    list country 'AR:ARGENTINA:'
+    list country 'AM:ARMENIA:'
+    list country 'AU:AUSTRALIA:'
+    list country 'AT:AUSTRIA:'
+    list country 'AZ:AZERBAIJAN:'
+    list country 'BH:BAHRAIN:'
+    list country 'BD:BANGLADESH:'
+    list country 'BY:BELARUS:'
+    list country 'BE:BELGIUM:'
+    list country 'BZ:BELIZE:'
+    list country 'BO:BOLIVIA:'
+    list country 'BR:BRAZIL:'
+    list country 'BN:BRUNEI_DARUSSALAM:'
+    list country 'BG:BULGARIA:'
+    list country 'CA:CANADA:'
+    list country 'CL:CHILE:'
+    list country 'CN:CHINA:'
+    list country 'CO:COLOMBIA:'
+    list country 'CR:COSTA_RICA:'
+    list country 'HR:CROATIA:'
+    list country 'CY:CYPRUS:'
+    list country 'CZ:CZECH_REPUBLIC:'
+    list country 'DK:DENMARK:'
+    list country 'DO:DOMINICAN_REPUBLIC:'
+    list country 'EC:ECUADOR:'
+    list country 'EG:EGYPT:'
+    list country 'SV:EL_SALVADOR:'
+    list country 'EE:ESTONIA:'
+    list country 'FI:FINLAND:'
+    list country 'FR:FRANCE:'
+    list country 'GE:GEORGIA:'
+    list country 'DE:GERMANY:'
+    list country 'GR:GREECE:'
+    list country 'GT:GUATEMALA:'
+    list country 'HN:HONDURAS:'
+    list country 'HK:HONG_KONG:'
+    list country 'HU:HUNGARY:'
+    list country 'IS:ICELAND:'
+    list country 'IN:INDIA:'
+    list country 'ID:INDONESIA:'
+    list country 'IQ:IRAQ:'
+    list country 'IE:IRELAND:'
+    list country 'IL:ISRAEL:'
+    list country 'IT:ITALY:'
+    list country 'JP:JAPAN:'
+    list country 'JO:JORDAN:'
+    list country 'KZ:KAZAKHSTAN:y'
+    list country 'KP:NORTH_KOREA:'
+    list country 'KR:KOREA_REPUBLIC:'
+    list country 'KW:KUWAIT:'
+    list country 'LV:LATVIA:'
+    list country 'LB:LEBANON:'
+    list country 'LI:LIECHTENSTEIN:'
+    list country 'LT:LITHUANIA:'
+    list country 'LU:LUXEMBOURG:'
+    list country 'MO:MACAU:'
+    list country 'MK:MACEDONIA:'
+    list country 'MY:MALAYSIA:'
+    list country 'MT:MALTA:'
+    list country 'MX:MEXICO:'
+    list country 'MC:MONACO:'
+    list country 'MA:MOROCCO:'
+    list country 'NL:NETHERLANDS:'
+    list country 'NZ:NEW_ZEALAND:'
+    list country 'NO:NORWAY:'
+    list country 'OM:OMAN:'
+    list country 'PK:PAKISTAN:'
+    list country 'PA:PANAMA:'
+    list country 'PE:PERU:'
+    list country 'PH:PHILIPPINES:'
+    list country 'PL:POLAND:'
+    list country 'PT:PORTUGAL:'
+    list country 'PR:PUERTO_RICO:'
+    list country 'QA:QATAR:'
+    list country 'RO:ROMANIA:'
+    list country 'RU:RUSSIA:y'
+    list country 'SA:SAUDI_ARABIA:'
+    list country 'SG:SINGAPORE:'
+    list country 'SK:SLOVAK_REPUBLIC:'
+    list country 'SI:SLOVENIA:'
+    list country 'ZA:SOUTH_AFRICA:'
+    list country 'ES:SPAIN:'
+    list country 'SE:SWEDEN:'
+    list country 'CH:SWITZERLAND:'
+    list country 'TW:TAIWAN:'
+    list country 'TH:THAILAND:'
+    list country 'TT:TRINIDAD_TOBAGO:'
+    list country 'TN:TUNISIA:'
+    list country 'TR:TURKEY:'
+    list country 'AE:UNITED_ARAB_EMIRATES:'
+    list country 'UA:UKRAINE:y'
+    list country 'GB:UNITED_KINGDOM:'
+    list country 'US:UNITED_STATES:'
+    list country 'UY:URUGUAY:'
+    list country 'UZ:UZBEKISTAN:'
+    list country 'VE:VENEZUELA:'
+    list country 'VN:VIETNAM:'
+    list country 'YE:YEMEN:'
+    list country 'ZW:ZIMBABWE:'
+
+config predf_dst
+    list recurringTimeOffset '60'
+    list recurringTimeOffset '60'
+    list recurringTimeOffset '60'
+    list recurringTimeOffset '60'
+    list startCount '2'
+    list startCount '5'
+    list startCount '1'
+    list startCount '5'
+    list startWeekday '0'
+    list startWeekday '0'
+    list startWeekday '0'
+    list startWeekday '0'
+    list startMonth '3'
+    list startMonth '3'
+    list startMonth '10'
+    list startMonth '9'
+    list startHour '2'
+    list startHour '1'
+    list startHour '2'
+    list startHour '2'
+    list startMin '0'
+    list startMin '0'
+    list startMin '0'
+    list startMin '0'
+    list endCount '1'
+    list endCount '5'
+    list endCount '1'
+    list endCount '1'
+    list endWeekday '0'
+    list endWeekday '0'
+    list endWeekday '0'
+    list endWeekday '0'
+    list endMonth '11'
+    list endMonth '10'
+    list endMonth '4'
+    list endMonth '4'
+    list endHour '2'
+    list endHour '1'
+    list endHour '3'
+    list endHour '3'
+    list endMin '0'
+    list endMin '0'
+    list endMin '0'
+    list endMin '0'
+
+#config basic_menu
+#    list menu 'network-map'
+
+#main menu
+config advanced_menu
+    list menu 'running-status'
+    #list menu 'wizard'
+    list menu 'basic-setting'
+    list menu 'usb'
+    #list menu 'wireless'
+    #list menu 'wireless-5g'
+    list menu 'object-mngt'
+    list menu 'transmisson-control'
+    list menu 'firewall'
+    list menu 'behavior-control'
+    list menu 'vpn'
+    list menu 'ssl_vpn'
+    list menu 'portal'
+    list menu 'sys-services'
+    list menu 'sys-tools'
+
+#second menu
+config advanced_running-status
+    list menu 'status'
+    list menu 'statistics'
+
+config advanced_wizard
+#    list menu 'wizard_x'
+
+config advanced_basic-setting
+#    list menu 'status'
+#    list menu 'interface'
+#    list menu 'system-mode'
+#    list menu 'interface-mode'
+    list menu 'wan-setting'
+    list menu 'lan-settings'
+    list menu 'iptv'
+    list menu 'interface-mac'
+#    list menu 'dhcp-server'
+#    list menu 'port-setting'
+    list menu 'switch'
+	list menu 'vlan'
+	list menu 'ipv6'
+
+config advanced_usb
+	list menu 'usb-sharing'
+	list menu 'usb-storage'	
+
+config advanced_wireless
+    list menu 'wireless-setting'
+	list menu 'wireless-mac'
+	list menu 'wireless-host'
+
+config advanced_wireless-5g
+    list menu 'wireless-setting'
+	list menu 'wireless-mac'
+	list menu 'wireless-host'
+
+config advanced_object-mngt
+    list menu 'ip-group'
+    list menu 'time-mngt'
+    list menu 'ippool'
+    list menu 'service'
+
+config advanced_transmisson-control
+    list menu 'nat'
+    list menu 'qos'
+    list menu 'session-limit'
+    list menu 'balance'
+    list menu 'routing'
+
+config advanced_firewall
+    list menu 'arp-defense'
+    list menu 'attack-defense'
+    list menu 'macFiltering'
+    list menu 'access-control'
+
+config advanced_vpn
+    list menu 'ipsec'
+    list menu 'l2tp'
+    list menu 'pptp'
+    list menu 'openvpn'
+    list menu 'vpn-user'
+
+config advanced_ssl_vpn
+    list menu 'ssl_quicksetup'
+    list menu 'ssl_status'
+    list menu 'ssl_server'
+    list menu 'ssl_tunnel'
+    list menu 'ssl_user'
+    list menu 'ssl_auth_server'
+
+config advanced_behavior-control
+#    list menu 'appdist'
+    list menu 'websiteFilter'
+    list menu 'websiteSecurity'
+#    list menu 'behavior_audit'
+#    list menu 'appdist_database'
+
+config advanced_portal
+    list menu 'wportal'
+    list menu 'usermngr'
+    list menu 'sessmngr'
+
+config advanced_sys-services
+    list menu 'ddns'
+#    list menu 'dnsproxy'
+    list menu 'upnp'
+
+config advanced_sys-tools
+    list menu 'account-mngt'
+    list menu 'firmware'
+	list menu 'controller-setting'
+    list menu 'snmp'
+    list menu 'diagnostic'
+    list menu 'time-setting'
+    list menu 'system-log'
+    #list menu 'system_params'
+
+#third menu(tab)
+config advanced_tab_status
+    list menu 'status'
+
+config advanced_tab_statistics
+    list menu "ifstat"
+    list menu "ip_stats"
+
+config advanced_tab_interface
+    list menu 'interface-setting'
+    list menu 'bridge-setting'
+
+config advanced_tab_wizard_x
+    list menu 'wizard'
+
+config advanced_tab_system-mode
+    list menu 'system-mode'
+
+#config advanced_tab_interface-mode
+#	list menu 'interface-mode'
+
+config advanced_tab_iptv
+	list menu 'iptv'
+
+config advanced_tab_wan-setting
+    list menu 'interface-mode'
+    #list menu 'wan-setting'
+	#list menu 'wan-setting-1'
+	#list menu 'wan-setting-2'
+	#list menu 'wan-setting-3'
+	#list menu 'wan-setting-4'
+	#list menu 'wan-setting-5'
+	#list menu 'wan-setting-6'
+	#list menu 'wan-setting-7'
+	#list menu 'wan-setting-8'
+	#list menu 'wan-setting-9'
+	#list menu 'wan-setting-10'
+	#list menu 'wan-setting-11'
+	#list menu 'wan-setting-12'
+	list menu 'wan-setting-standalone-1'
+	list menu 'wan-setting-standalone-2'
+	list menu 'wan-setting-standalone-3'
+	list menu 'wan-setting-standalone-4'
+	list menu 'wan-setting-standalone-5'
+	list menu 'wan-setting-standalone-6'
+	list menu 'wan-setting-standalone-7'
+	list menu 'wan-setting-standalone-8'
+	list menu 'wan-setting-standalone-9'
+	list menu 'wan-setting-standalone-10'
+	list menu 'wan-setting-standalone-11'
+	list menu 'wan-setting-standalone-12'
+config advanced_tab_lan-settings
+    list menu 'lan-settings-standalone'
+    list menu 'clientlist'
+    list menu 'static'
+
+config advanced_tab_interface-mac
+	list menu 'interface-mac'
+
+config advanced_tab_switch
+    list menu 'switch-portStatistics'
+    list menu 'switch-portMonitor'
+    list menu 'switch-portLimit'
+    list menu 'switch-portParameter'
+    list menu 'switch-portStatus'
+    #list menu 'switch-portVlan'
+	list menu 'ddm'
+
+config advanced_tab_vlan
+	list menu 'vlan-vlanSetting'
+	list menu 'vlan-portSetting'
+
+config advanced_tab_ipv6
+    list menu 'ipv6-lan'
+    list menu 'ipv6-wan1'
+    list menu 'ipv6-wan2'
+    list menu 'ipv6-wan3'
+    list menu 'ipv6-wan4'
+    list menu 'ipv6-wan5'
+    list menu 'ipv6-wan6'
+    list menu 'ipv6-wan7'
+    list menu 'ipv6-wan8'
+    list menu 'ipv6-wan9'
+    list menu 'ipv6-wan10'
+    list menu 'ipv6-wan11'
+    list menu 'ipv6-wan12'
+
+config advanced_tab_usb-sharing
+	list menu 'usb-lte'
+
+config advanced_tab_usb-storage
+	list menu 'usb-storage'
+
+config advanced_tab_ip-group
+    list menu 'group'
+    list menu 'address'
+ #   list menu 'view'
+
+config advanced_tab_time-mngt
+    list menu 'time-mngt'
+
+config advanced_tab_ippool
+    list menu 'ippool'
+
+config advanced_tab_service
+    list menu 'service'
+
+config advanced_tab_wireless-setting
+    list menu 'wireless-basic'
+	list menu 'wireless-ssid'
+	list menu 'wireless-wds'
+	list menu 'wireless-advanced'
+
+config advanced_tab_wireless-mac
+	list menu 'wireless-mac'
+
+config advanced_tab_wireless-host
+	list menu 'wireless-host'
+
+config advanced_tab_nat
+#    list menu 'napt'
+    list menu 'one-nat'
+    list menu 'virtual-server'
+    list menu 'port-trigger'
+    list menu 'nat-dmz'
+    list menu 'alg'
+
+
+config advanced_tab_qos
+    list menu 'qos'
+
+config advanced_tab_session-limit
+    list menu session-limit
+    list menu session-monitor
+
+config advanced_tab_balance
+    list menu basic-setting
+    #list menu isp-routing
+    list menu line-backup
+    list menu online
+
+config advanced_tab_routing
+    list menu static-routing
+    list menu policy-routing
+    list menu system-routetbl
+
+config advanced_tab_arp-defense
+    list menu 'imb'
+    list menu 'arp-scan'
+    list menu 'arp-list'
+
+config advanced_tab_attack-defense
+    list menu 'attack-defense'
+
+config advanced_tab_macFiltering
+    list menu 'macFiltering'
+
+config advanced_tab_access-control
+    list menu 'acl'
+
+config advanced_tab_ipsec
+    list menu 'ipsec-setting'
+    list menu 'ipsec-sa'
+
+config advanced_tab_l2tp
+    list menu 'l2tp-server'
+    list menu 'l2tp-client'
+    list menu 'l2tp-global'
+    list menu 'l2tp-tunnel'
+
+config advanced_tab_pptp
+    list menu 'pptp-server'
+    list menu 'pptp-client'
+    list menu 'pptp-global'
+    list menu 'pptp-tunnel'
+
+config advanced_tab_openvpn
+    list menu 'openvpn-server'
+    list menu 'openvpn-client'
+    list menu 'openvpn-tunnel'
+
+config advanced_tab_vpn-user
+    list menu 'vpn-user'
+
+config advanced_tab_ssl_quicksetup
+    list menu 'ssl_quicksetup'
+
+config advanced_tab_ssl_status
+    list menu 'ssl_status'
+    list menu 'ssl_locked_user'
+
+
+config advanced_tab_ssl_server
+    list menu 'ssl_server'
+
+
+config advanced_tab_ssl_tunnel
+    list menu 'ssl_tunnel'
+    list menu 'ssl_group'
+
+
+config advanced_tab_ssl_user
+    list menu 'ssl_user'
+    list menu 'ssl_user_group'
+
+
+config advanced_tab_ssl_auth_server
+    list menu 'ssl_auth_server'
+    list menu 'ssl_radius_server'
+    
+config advanced_tab_usermngr
+    list menu 'usermngr'
+    list menu 'infomngr'
+
+config advanced_tab_wportal
+    list menu 'wportal'
+    #list menu 'wechat'
+    #list menu 'wifi'
+    list menu 'free'
+
+config advanced_tab_sessmngr
+    list menu 'sessmngr'
+
+
+config advanced_tab_behavior_audit
+    list menu 'actionCheck'
+
+config advanced_tab_websiteFilter
+    list menu 'websiteGroup'
+    list menu 'websiteFilter'
+    list menu 'url-filtering'
+
+
+config advanced_tab_websiteSecurity
+    list menu 'websiteSecurity'
+
+config advanced_tab_appdist
+    list menu 'appdist'
+    #list menu 'bwlist-qq'
+
+config advanced_tab_appdist_database
+    list menu 'appdist-database'
+
+config advanced_tab_ddns
+    list menu 'phddns'
+    list menu 'cmxddns'
+#    list menu 'dyn3322ddns'
+    list menu 'dynddns'
+    list menu 'noipddns'
+
+config advanced_tab_dnsproxy
+    list menu 'dnsproxy'
+
+config advanced_tab_upnp
+    list menu 'upnp'
+
+config advanced_tab_time-setting
+    list menu 'time-setting'
+
+config advanced_tab_system_params
+    list menu 'system_params'
+
+config advanced_tab_firmware
+    list menu 'factory'
+    list menu 'backup-restore'
+    list menu 'reboot'
+    list menu 'upgrade'
+
+config advanced_tab_diagnostic
+    list menu 'diagnostic'
+    list menu 'dia_info'
+    
+config advanced_tab_account-mngt
+    list menu 'account'
+    list menu 'remote-mngt'
+    list menu 'account-config'
+
+config advanced_tab_snmp
+    list menu 'snmp'
+
+config advanced_tab_controller-setting
+	list menu 'controller-setting'
+
+config advanced_tab_system-log
+    list menu 'system-log'
+
+config mobile_menu
+    list menu 'status'
+
+config abandon_menu
+    list menu 'sys-tools'
+
+config abandon_sys-tools
+    list menu 'firmware'
+
+config abandon_tab_firmware
+    list menu 'reseting'
+
+config controller_menu
+    list menu 'sys-tools'
+
+config controller_sys-tools
+    list menu 'firmware'
+
+config controller_tab_firmware
+    list menu 'managing'

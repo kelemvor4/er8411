@@ -1,0 +1,10 @@
+/lib/urlfilter/url_func.sh
+/etc/init.d/url_filter
+/lib/urlfilter/find_target.lua
+/lib/urlfilter/core.sh
+/etc/config/url_filter
+/lib/urlfilter/attach_timeobj.lua
+/etc/config/filter_global
+/lib/urlfilter/detach_timeobj.lua
+/lib/urlfilter/time.sh
+/etc/tmngtd.d/url_filter

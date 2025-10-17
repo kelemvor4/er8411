@@ -1,0 +1,33 @@
+--- a/net/netfilter/nf_conntrack_netlink.c	2021-06-03 04:34:27.581591559 -0400
++++ b/net/netfilter/nf_conntrack_netlink.c	2021-06-03 04:33:57.124490788 -0400
+@@ -61,6 +61,11 @@
+ 
+ static char __initdata version[] = "0.93";
+ 
++void (*g_special_route_create)(unsigned int events, struct nf_ct_event *item);
++EXPORT_SYMBOL(g_special_route_create);
++void (*g_special_route_destroy)(unsigned int events, struct nf_ct_event *item);
++EXPORT_SYMBOL(g_special_route_destroy);
++
+ static inline int
+ ctnetlink_dump_tuples_proto(struct sk_buff *skb,
+ 			    const struct nf_conntrack_tuple *tuple,
+@@ -655,10 +660,18 @@
+ 	if (events & (1 << IPCT_DESTROY)) {
+ 		type = IPCTNL_MSG_CT_DELETE;
+ 		group = NFNLGRP_CONNTRACK_DESTROY;
++		if(g_special_route_destroy)
++		{
++			(*g_special_route_destroy)(events, item);
++		}
+ 	} else  if (events & ((1 << IPCT_NEW) | (1 << IPCT_RELATED))) {
+ 		type = IPCTNL_MSG_CT_NEW;
+ 		flags = NLM_F_CREATE|NLM_F_EXCL;
+ 		group = NFNLGRP_CONNTRACK_NEW;
++		if(g_special_route_create)
++		{
++			(*g_special_route_create)(events, item);
++		}
+ 	} else  if (events) {
+ 		type = IPCTNL_MSG_CT_NEW;
+ 		group = NFNLGRP_CONNTRACK_UPDATE;

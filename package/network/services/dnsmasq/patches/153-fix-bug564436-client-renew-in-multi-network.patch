@@ -1,0 +1,62 @@
+--- a/src/dnsmasq.h	2021-11-27 18:58:00.336313900 +0800
++++ b/src/dnsmasq.h	2021-11-27 19:05:06.300828741 +0800
+@@ -1289,7 +1289,7 @@ void lease_set_hostname(struct dhcp_leas
+ void lease_set_expires(struct dhcp_lease *lease, unsigned int len, time_t now);
+ void lease_set_interface(struct dhcp_lease *lease, int interface, time_t now);
+ struct dhcp_lease *lease_find_by_client(unsigned char *hwaddr, int hw_len, int hw_type,  
+-					unsigned char *clid, int clid_len);
++					unsigned char *clid, int clid_len, int int_index);
+ struct dhcp_lease *lease_find_by_addr(struct in_addr addr);
+ struct in_addr lease_find_max_addr(struct dhcp_context *context);
+ void lease_prune(struct dhcp_lease *target, time_t now);
+--- a/src/lease.c	2021-11-27 18:58:00.372314100 +0800
++++ b/src/lease.c	2021-11-27 19:04:33.605747976 +0800
+@@ -526,7 +526,7 @@ void lease_prune(struct dhcp_lease *targ
+ 	
+   
+ struct dhcp_lease *lease_find_by_client(unsigned char *hwaddr, int hw_len, int hw_type,
+-					unsigned char *clid, int clid_len)
++					unsigned char *clid, int clid_len, int int_index)
+ {
+   struct dhcp_lease *lease;
+ 
+@@ -538,7 +538,8 @@ struct dhcp_lease *lease_find_by_client(
+ 	  continue;
+ #endif
+ 	if (lease->clid && clid_len == lease->clid_len &&
+-	    memcmp(clid, lease->clid, clid_len) == 0)
++	    memcmp(clid, lease->clid, clid_len) == 0 &&
++	    lease->last_interface == int_index)
+ 	  return lease;
+       }
+   
+@@ -552,7 +553,8 @@ struct dhcp_lease *lease_find_by_client(
+ 	  hw_len != 0 && 
+ 	  lease->hwaddr_len == hw_len &&
+ 	  lease->hwaddr_type == hw_type &&
+-	  memcmp(hwaddr, lease->hwaddr, hw_len) == 0)
++	  memcmp(hwaddr, lease->hwaddr, hw_len) == 0 &&
++	  lease->last_interface == int_index)
+ 		return lease;
+     }
+ 
+--- a/src/rfc2131.c	2021-11-27 18:58:00.338314000 +0800
++++ b/src/rfc2131.c	2021-11-27 19:02:18.306574406 +0800
+@@ -236,7 +236,7 @@ size_t dhcp_reply(struct dhcp_context *c
+ 	}
+ 
+       /* do we have a lease in store? */
+-      lease = lease_find_by_client(mess->chaddr, mess->hlen, mess->htype, clid, clid_len);
++      lease = lease_find_by_client(mess->chaddr, mess->hlen, mess->htype, clid, clid_len, int_index);
+ 
+       /* If this request is missing a clid, but we've seen one before, 
+ 	 use it again for option matching etc. */
+@@ -555,7 +555,7 @@ size_t dhcp_reply(struct dhcp_context *c
+ 	    }
+ 	  else
+ 	    {
+-	      if (!(lease = lease_find_by_client(mess->chaddr, mess->hlen, mess->htype, NULL, 0)) ||
++	      if (!(lease = lease_find_by_client(mess->chaddr, mess->hlen, mess->htype, NULL, 0, int_index)) ||
+ 		  !address_available(context, lease->addr, tagif_netid))
+ 		{
+ 		   if (lease)

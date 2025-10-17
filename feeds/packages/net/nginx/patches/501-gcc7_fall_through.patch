@@ -1,0 +1,49 @@
+--- a/src/core/ngx_murmurhash.c	2016-01-26 09:39:32.000000000 -0500
++++ b/src/core/ngx_murmurhash.c	2021-07-26 21:16:36.219217731 -0400
+@@ -35,8 +35,10 @@
+     switch (len) {
+     case 3:
+         h ^= data[2] << 16;
++	/* fall through */
+     case 2:
+         h ^= data[1] << 8;
++	/* fall through */
+     case 1:
+         h ^= data[0];
+         h *= 0x5bd1e995;
+--- a/src/http/ngx_http_parse.c	2016-01-26 09:39:33.000000000 -0500
++++ b/src/http/ngx_http_parse.c	2021-07-26 21:19:42.587077322 -0400
+@@ -1382,6 +1382,7 @@
+                 goto done;
+             case '+':
+                 r->plus_in_uri = 1;
++		/* fall through */
+             default:
+                 state = sw_usual;
+                 *u++ = ch;
+@@ -1423,6 +1424,7 @@
+                 goto done;
+             case '+':
+                 r->plus_in_uri = 1;
++		/* fall through */
+             default:
+                 state = sw_usual;
+                 *u++ = ch;
+@@ -1470,6 +1472,7 @@
+                 goto done;
+             case '+':
+                 r->plus_in_uri = 1;
++		/* fall through */
+             default:
+                 state = sw_usual;
+                 *u++ = ch;
+--- a/src/os/unix/ngx_process.c	2016-01-26 09:39:33.000000000 -0500
++++ b/src/os/unix/ngx_process.c	2021-07-26 21:21:00.284103718 -0400
+@@ -405,6 +405,7 @@
+                 break;
+             }
+             ngx_debug_quit = 1;
++            /* fall through */
+         case ngx_signal_value(NGX_SHUTDOWN_SIGNAL):
+             ngx_quit = 1;
+             action = ", shutting down";

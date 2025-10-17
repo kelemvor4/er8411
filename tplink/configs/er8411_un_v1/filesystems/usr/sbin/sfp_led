@@ -1,0 +1,91 @@
+#!/bin/sh
+
+OP=$1
+INTERVAL=1
+OLD_LINK_STATUS=2
+LAST_BLINK=0
+
+if [ "${OP}" == "start" ];then
+	pre_broadcast_rx=`ethtool -S dpdk1 |grep broadcast_frames_received |awk '{print $2}'`
+	pre_multicast_rx=`ethtool -S dpdk1 |grep multicast_frames_received |awk '{print $2}'`
+	pre_unicast_rx=`ethtool -S dpdk1 |grep unicast_frames_received |awk '{print $2}'`
+	pre_rx=$(($pre_broadcast_rx + $pre_multicast_rx + $pre_unicast_rx))
+
+	pre_broadcast_tx=`ethtool -S dpdk1 |grep broadcast_frames_sent |awk '{print $2}'`
+	pre_multicast_tx=`ethtool -S dpdk1 |grep multicast_frames_sent |awk '{print $2}'`
+	pre_unicast_tx=`ethtool -S dpdk1 |grep unicast_frames_sent |awk '{print $2}'`
+	pre_tx=$(($pre_broadcast_tx + $pre_multicast_tx + $pre_unicast_tx))
+
+	while true
+	do
+		read LINK_STATUS < /sys/class/net/dpdk1/carrier
+		SPEED=$(ethtool dpdk1|grep Speed|awk '{print $2}')
+		if [ "$SPEED" = "10000Mb/s" ];then
+			LED=1
+			echo 0 > /sys/devices/platform/gpio-leds/leds/LAN_LED_0/brightness
+		else
+			LED=0
+			echo 0 > /sys/devices/platform/gpio-leds/leds/LAN_LED_1/brightness
+		fi
+		if [ "$LINK_STATUS" == "1" ];then
+			cur_broadcast_rx=`ethtool -S dpdk1 |grep broadcast_frames_received |awk '{print $2}'`
+			cur_multicast_rx=`ethtool -S dpdk1 |grep multicast_frames_received |awk '{print $2}'`
+			cur_unicast_rx=`ethtool -S dpdk1 |grep unicast_frames_received |awk '{print $2}'`
+			cur_rx=$(($cur_broadcast_rx + $cur_multicast_rx + $cur_unicast_rx))
+			cur_broadcast_tx=`ethtool -S dpdk1 |grep broadcast_frames_sent |awk '{print $2}'`
+			cur_multicast_tx=`ethtool -S dpdk1 |grep multicast_frames_sent |awk '{print $2}'`
+			cur_unicast_tx=`ethtool -S dpdk1 |grep unicast_frames_sent |awk '{print $2}'`
+			cur_tx=$(($cur_broadcast_tx + $cur_multicast_tx + $cur_unicast_tx))
+
+			diff_rx=$(($cur_rx-$pre_rx))
+			diff_tx=$(($cur_tx-$pre_tx))
+			if [ $diff_rx -gt 20 ];then
+				freq=50
+			elif [ $diff_tx -gt 20 ];then
+				freq=50
+			elif [ $diff_rx -gt 10 ];then
+				freq=100
+			elif [ $diff_tx -gt 10 ];then
+				freq=100
+			else
+				freq=250
+			fi
+			if [ $cur_rx != $pre_rx ];then
+				if [ $LAST_BLINK -eq 0 ];then
+					echo timer > "/sys/class/leds/LAN_LED_""$LED""/trigger"
+				fi
+				LAST_BLINK=1
+				echo $freq > "/sys/class/leds/LAN_LED_""$LED""/delay_on"
+				echo 50 > "/sys/class/leds/LAN_LED_""$LED""/delay_off"
+			elif [ $cur_tx != $pre_tx ];then
+				if [ $LAST_BLINK -eq 0 ];then
+					echo timer > "/sys/class/leds/LAN_LED_""$LED""/trigger"
+				fi
+				LAST_BLINK=1
+				echo $freq > "/sys/class/leds/LAN_LED_""$LED""/delay_on"
+				echo 50 > "/sys/class/leds/LAN_LED_""$LED""/delay_off"
+			elif [ $OLD_LINK_STATUS!=$LINK_STATUS ];then
+				if [ "$LINK_STATUS" == "1" ];then
+					echo none > "/sys/class/leds/LAN_LED_""$LED""/trigger"
+					echo 1 > "/sys/class/leds/LAN_LED_""$LED""/brightness"
+					LAST_BLINK=0
+				else
+					echo none > "/sys/class/leds/LAN_LED_""$LED""/trigger"
+					echo 0 > "/sys/class/leds/LAN_LED_""$LED""/brightness"
+					LAST_BLINK=0
+				fi
+			fi
+			OLD_LINK_STATUS=$LINK_STATUS
+			pre_rx=$cur_rx
+			pre_tx=$cur_tx
+		else
+			if [ "$OLD_LINK_STATUS" != "$LINK_STATUS" ];then
+				echo none > "/sys/class/leds/LAN_LED_""$LED""/trigger"
+				echo 0 > "/sys/class/leds/LAN_LED_""$LED""/brightness"
+				LAST_BLINK=0
+			fi
+			OLD_LINK_STATUS=$LINK_STATUS
+		fi
+		sleep ${INTERVAL}
+	done
+fi

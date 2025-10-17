@@ -1,0 +1,631 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+        <title>IPTV</title>
+    </head>
+
+    <body>
+        <div class="func-container">
+            <div id="settings">
+                <form id="iptv-setting">
+                    <div id="iptv_cnt" class="part-seperate">
+                        <input name="enable" id="enable" type="text" />
+                        <input id="wan_port" name="wan_port" type="text" />
+                        <input id="mode" name="mode" type="text" />
+                    </div>
+
+                    <div id="vlan_cnt" class="part-seperate">
+                        <div id="ip_vlan_cnt">
+                            <input type="text" id="ipphone_vid" name="ipphone_vid" />
+                            <input type="text" id="ipphone_vprio" name="ipphone_vprio" />
+                        </div>
+                        <div id="iptv_vlan_cnt">
+                            <input type="text" id="iptv_vid" name="iptv_vid" />
+                            <input type="text" id="iptv_vprio" name="iptv_vprio" />
+                        </div>
+                        <div id="iptv_multi_vlan_cnt">
+                            <input type="text" id="mciptv_vid" name="mciptv_vid" />
+                            <input type="text" id="mciptv_vprio" name="mciptv_vprio" />
+                            <input type="text" id="mciptv_enable" name="mciptv_enable" />
+                        </div>
+                        <div id="internet_vlan_cnt">
+                            <input type="text" id="internet_vprio" name="internet_vprio" />
+                            <input type="text" id="internet_tag" name="internet_tag" />
+                        </div>
+                    </div>
+
+                    <div id="lan_ports_wrap" class="part-seperate"></div>
+
+                    <div class="button-container form-submit">
+                        <button id="submit_btn"></button>
+                    </div>
+                </form>
+
+                <div id="upgrade_alert_cnt">
+                    <div id="upload_loading_msg" class="reboot-loading-msg hidden">
+                        <p id="note" class="reboot-progressbar-text"></p>
+                        <input id="pro_bar" type="text" />
+                    </div>
+                </div>
+                <div id="vlan_switch_msg">
+                    <span id="vlan_switch_note"></span>
+                </div>
+            </div>
+            <div class="notice">
+                <h6 id="notice"></h6>
+                <ul>
+                    <li id="caution"></li>
+                </ul>
+            </div>
+
+            <div id="iptv_help"></div>
+        </div>
+
+        <script type="text/javascript">
+            var IPTV_URL = './data/iptv.setttings.json'
+            var IPTV_URL_NEW = $.su.url('/admin/iptv_hw?form=setting')
+
+            //var URL_QOS_STATUS_NEW = $.su.url("/admin/qos?form=settings"); //./data/qos.enable.json
+
+            var qos_enable = false
+            var combo_lan_ports = []
+            var comboIndexToValMap = {}
+
+            var cur_mode = ''
+            var wan_port_combo
+
+            var cur_internet_vlanid = ''
+            var cur_internet_vlanpri = ''
+            var cur_internet_vlancheck = ''
+
+            var cur_ipphone_vlanid = ''
+            var cur_ipphone_vlanpri = ''
+
+            var cur_iptv_vlanid = ''
+            var cur_iptv_vlanpri = ''
+
+            var cur_iptv_multi_vlanid = ''
+            var cur_iptv_multi_vlanpri = ''
+            var cur_iptv_multi_vlancheck = ''
+            var curTag = ''
+            var curSwitch = ''
+
+            var wait_time = 10 * 1000
+
+            var ptypes_bridge = [
+                { value: 'Internet', name: $.su.CHAR.IPTV.INTERNET },
+                { value: 'IPTV', name: $.su.CHAR.IPTV.IPTV }
+            ]
+
+            var ptypes_custom = [
+                { value: 'Internet', name: $.su.CHAR.IPTV.INTERNET },
+                { value: 'IPTV', name: $.su.CHAR.IPTV.IPTV },
+                { value: 'IP-Phone', name: $.su.CHAR.IPTV.IP_PHONE }
+            ]
+
+            $(document).ready(function (e) {
+                $('div#settings').panel({
+                    title: $.su.CHAR.IPTV.TITLE,
+                    collapsible: false
+                })
+
+                $('#note').html($.su.CHAR.ERROR['00000123'])
+                $('#enable').checkbox({
+                    fieldLabel: $.su.CHAR.IPTV.IPTV,
+                    labelCls: 'm',
+                    tips: '',
+                    items: [{ boxlabel: $.su.CHAR.IPTV.ENABLE_IPTV, inputValue: 'on', uncheckedValue: 'off' }]
+                })
+
+                $('#mode')
+                    .combobox({
+                        fieldLabel: $.su.CHAR.IPTV.MODE,
+                        items: [
+                            { value: 'Bridge', name: $.su.CHAR.IPTV.BRIDGE },
+                            { value: 'Custom', name: $.su.CHAR.IPTV.BASIC }
+                        ]
+                    })
+                    .on('ev_change', function (e, oldValue, newValue) {
+                        switch (newValue[0]) {
+                            case 'Bridge':
+                                $('#internet_vlan_cnt').fieldset('hide')
+                                $('#ip_vlan_cnt').fieldset('hide')
+                                $('#iptv_vlan_cnt').fieldset('hide')
+                                $('#iptv_multi_vlan_cnt').fieldset('hide')
+
+                                handleLanPorts('Bridge')
+
+                                break
+                            case 'Custom':
+                                $('#internet_vlan_cnt').fieldset('show')
+                                $('#ip_vlan_cnt').fieldset('show')
+                                $('#iptv_vlan_cnt').fieldset('show')
+                                $('#iptv_multi_vlan_cnt').fieldset('hide')
+
+                                var iptv_multi_vlan_enable = $('#mciptv_enable').checkbox('getValue')
+                                if (iptv_multi_vlan_enable.length == 0 || iptv_multi_vlan_enable[0] == 'off') {
+                                    $('#mciptv_vid').textbox('disable')
+                                    $('#mciptv_vprio').combobox('disable')
+                                } else {
+                                    $('#mciptv_vid').textbox('enable')
+                                    $('#mciptv_vprio').combobox('enable')
+                                }
+
+                                handleLanPorts('Custom')
+
+                                $('#internet_vprio').combobox('setValue', cur_internet_vlanpri)
+                                $('#internet_tag').checkbox('setValue', cur_internet_vlancheck)
+
+                                $('#ipphone_vid').textbox('setValue', cur_ipphone_vlanid)
+                                $('#ipphone_vprio').combobox('setValue', cur_ipphone_vlanpri)
+
+                                $('#iptv_vid').textbox('setValue', cur_iptv_vlanid)
+                                $('#iptv_vprio').combobox('setValue', cur_iptv_vlanpri)
+
+                                $('#mciptv_vid').textbox('setValue', cur_iptv_multi_vlanid)
+                                $('#mciptv_vprio').combobox('setValue', cur_iptv_multi_vlanpri)
+                                $('#mciptv_enable').checkbox('setValue', cur_iptv_multi_vlancheck)
+                                break
+                        }
+                    })
+
+                $('#internet_vprio').combobox({
+                    fieldLabel: $.su.CHAR.IPTV.INTERNET_VLAN_PRIORITY,
+                    inputCls: 'xs',
+                    cls: 'inline-block',
+                    items: [
+                        { value: '0', name: '0' },
+                        { value: '1', name: '1' },
+                        { value: '2', name: '2' },
+                        { value: '3', name: '3' },
+                        { value: '4', name: '4' },
+                        { value: '5', name: '5' },
+                        { value: '6', name: '6' },
+                        { value: '7', name: '7' }
+                    ]
+                })
+
+                $('#internet_vlan_cnt')
+                    .fieldset({
+                        fields: [{ name: 'internet_tag' }, { name: 'internet_vprio' }]
+                    })
+                    .hide()
+
+                $('#internet_tag').checkbox({
+                    fieldLabel: null,
+                    cls: 'inline-block',
+                    items: [{ boxlabel: $.su.CHAR.IPTV.Q_TAG, inputValue: 'on', uncheckedValue: 'off' }]
+                })
+
+                $('#ip_vlan_cnt')
+                    .fieldset({
+                        fields: [{ name: 'ipphone_vid' }, { name: 'ipphone_vprio' }]
+                    })
+                    .hide()
+
+                $('#ipphone_vid').textbox({
+                    fieldLabel: $.su.CHAR.IPTV.IP_PHONE_VLAN_ID,
+                    labelCls: 'm',
+                    inputCls: 'xs',
+                    cls: 'inline-block',
+                    allowBlank: false,
+                    maxLength: 4,
+                    vtype: {
+                        vtype: 'number',
+                        min: 1,
+                        max: 4094
+                    }
+                })
+
+                $('#ipphone_vprio').combobox({
+                    fieldLabel: $.su.CHAR.IPTV.IP_PHONE_VLAN_PRIORITY,
+                    inputCls: 'xs',
+                    cls: 'inline-block same-line',
+                    items: [
+                        { value: '0', name: '0' },
+                        { value: '1', name: '1' },
+                        { value: '2', name: '2' },
+                        { value: '3', name: '3' },
+                        { value: '4', name: '4' },
+                        { value: '5', name: '5' },
+                        { value: '6', name: '6' },
+                        { value: '7', name: '7' }
+                    ]
+                })
+
+                $('#iptv_vlan_cnt')
+                    .fieldset({
+                        fields: [{ name: 'iptv_vid' }, { name: 'iptv_vprio' }]
+                    })
+                    .hide()
+
+                $('#iptv_vid').textbox({
+                    fieldLabel: $.su.CHAR.IPTV.IPTV_VLAN_ID,
+                    labelCls: 'm',
+                    inputCls: 'xs',
+                    cls: 'inline-block',
+                    allowBlank: false,
+                    maxLength: 4,
+                    vtype: {
+                        vtype: 'number',
+                        min: 1,
+                        max: 4094
+                    }
+                })
+
+                $('#iptv_vprio').combobox({
+                    fieldLabel: $.su.CHAR.IPTV.IPTV_VLAN_PRIORITY,
+                    inputCls: 'xs',
+                    cls: 'inline-block same-line',
+                    items: [
+                        { value: '0', name: '0' },
+                        { value: '1', name: '1' },
+                        { value: '2', name: '2' },
+                        { value: '3', name: '3' },
+                        { value: '4', name: '4' },
+                        { value: '5', name: '5' },
+                        { value: '6', name: '6' },
+                        { value: '7', name: '7' }
+                    ]
+                })
+
+                $('#iptv_multi_vlan_cnt')
+                    .fieldset({
+                        fields: [{ name: 'mciptv_vid' }, { name: 'mciptv_vprio' }, { name: 'mciptv_enable' }]
+                    })
+                    .hide()
+
+                $('#mciptv_vid').textbox({
+                    fieldLabel: $.su.CHAR.IPTV.IPTV_MULTI_VLAN_ID,
+                    labelCls: 'm',
+                    inputCls: 'xs',
+                    cls: 'inline-block',
+                    allowBlank: false,
+                    maxLength: 4,
+                    vtype: {
+                        vtype: 'number',
+                        min: 1,
+                        max: 4094
+                    }
+                })
+
+                $('#mciptv_vprio').combobox({
+                    fieldLabel: $.su.CHAR.IPTV.IPTV_MULTI_VLAN_PRIORITY,
+                    inputCls: 'xs',
+                    cls: 'inline-block same-line',
+                    items: [
+                        { value: '0', name: '0' },
+                        { value: '1', name: '1' },
+                        { value: '2', name: '2' },
+                        { value: '3', name: '3' },
+                        { value: '4', name: '4' },
+                        { value: '5', name: '5' },
+                        { value: '6', name: '6' },
+                        { value: '7', name: '7' }
+                    ]
+                })
+
+                $('#mciptv_enable')
+                    .checkbox({
+                        fieldLabel: null,
+                        cls: 'inline-block',
+                        items: [{ boxlabel: $.su.CHAR.IPTV.ENABLE, inputValue: 'on', uncheckedValue: 'off' }]
+                    })
+                    .on('ev_change', function (e, oldValue, newValue) {
+                        if (newValue.length == 0 || newValue[0] == 'off') {
+                            $('#mciptv_vid').textbox('disable')
+                            $('#mciptv_vprio').combobox('disable')
+                        } else {
+                            $('#mciptv_vid').textbox('enable')
+                            $('#mciptv_vprio').combobox('enable')
+                        }
+                    })
+
+                $('h6#notice').html($.su.CHAR.IPTV.NOTE)
+                $('li#caution').html($.su.CHAR.IPTV.CAUTION)
+
+                var iptvProxy = new $.su.Proxy({
+                    url: IPTV_URL_NEW,
+                    autoLoad: false
+                })
+
+                $('button#submit_btn').button({
+                    text: $.su.CHAR.OPERATION.SAVE,
+                    handler: function () {
+                        var submitSwitch = $('#enable').checkbox('getValue')[0]
+                        submitSwitch = submitSwitch === 'enable' || submitSwitch === 'on' ? 'on' : 'off'
+
+                        var submitTag = $('#internet_tag').checkbox('getValue')[0]
+                        submitTag = submitTag === 'internet_tag' || submitTag === 'on' ? 'on' : 'off'
+                        if ($('#mode').combobox('getValue').toString() === 'Custom' && submitSwitch !== curSwitch) {
+                            $('#vlan_switch_note').text(
+                                $.su.CHAR.IPTV.SWITCH_VLAN_NOTE.replace(
+                                    '%status%',
+                                    (submitSwitch === 'off' ? curTag : submitTag) === 'on' ? $.su.CHAR.IPTV.ENABLED : $.su.CHAR.IPTV.DISABLED
+                                ).replace('%wan%', $('#wan_port').combobox('getSelectedText'))
+                            )
+                            vlanSwitchMsg.msg('show')
+                        } else {
+                            submitForm()
+                        }
+                    }
+                })
+                var form = $('form#iptv-setting')
+                    .form({
+                        proxy: iptvProxy,
+                        fields: [
+                            { name: 'enable', mapping: 'enable' },
+
+                            { name: 'mciptv_enable', mapping: 'mciptv_enable' },
+                            { name: 'internet_tag', mapping: 'internet_tag' },
+
+                            { name: 'internet_vprio', mapping: 'internet_vprio' },
+                            { name: 'ipphone_vid', mapping: 'ipphone_vid' },
+                            { name: 'ipphone_vprio', mapping: 'ipphone_vprio' },
+
+                            { name: 'iptv_vid', mapping: 'iptv_vid' },
+                            { name: 'iptv_vprio', mapping: 'iptv_vprio' },
+
+                            { name: 'mciptv_vid', mapping: 'mciptv_vid' },
+                            { name: 'mciptv_vprio', mapping: 'mciptv_vprio' },
+
+                            { name: 'wan_ports', mapping: 'wan_ports' },
+                            { name: 'lan_ports', mapping: 'lan_ports' },
+                            { name: 'wan_port', mapping: 'wan_port' },
+
+                            { name: 'mode', mapping: 'mode' }
+                        ],
+                        autoLoad: true,
+                        showPrompt: false,
+                        callback: function (e, result) {},
+                        validator: function () {
+                            var mode = $('#mode').combobox('getValue')
+                            var vlanArr = {}
+
+                            var vlan2 = $('#ipphone_vid').textbox('getValue')
+                            var vlan3 = $('#iptv_vid').textbox('getValue')
+                            var vlan4 = $('#mciptv_vid').textbox('getValue')
+
+                            if (mode == 'Custom') {
+                                var iptv_multi_vlan_enable = $('#mciptv_enable').checkbox('getValue')
+                                // console.log(iptv_multi_vlan_enable);
+                                if (iptv_multi_vlan_enable.length == 0 || iptv_multi_vlan_enable[0] == 'off') {
+                                    if (vlan2 == vlan3) {
+                                        $('#ipphone_vid').textbox('setError')
+                                        $('form#iptv-setting').form('setError', $.su.CHAR.ERROR['00000094'])
+                                        return false
+                                    }
+                                } else {
+                                    if (vlan2 == vlan3 || vlan2 == vlan4) {
+                                        $('#ipphone_vid').textbox('setError')
+                                        $('form#iptv-setting').form('setError', $.su.CHAR.ERROR['00000094'])
+                                        return false
+                                    }
+                                    if (vlan3 == vlan4) {
+                                        $('#iptv_vid').textbox('setError')
+                                        $('form#iptv-setting').form('setError', $.su.CHAR.ERROR['00000094'])
+                                        return false
+                                    }
+                                }
+                            }
+
+                            if (!hasInternetPort()) {
+                                $('form#iptv-setting').form('setError', $.su.CHAR.ERROR['00000095'])
+                                return false
+                            }
+                            return true
+                        }
+                    })
+                    .on('ev_beforeLoadData', function (e, data) {
+                        cur_mode = data.mode
+
+                        cur_internet_vlanpri = data.internet_vprio
+                        cur_internet_vlancheck = data.internet_tag
+
+                        cur_ipphone_vlanid = data.ipphone_vid
+                        cur_ipphone_vlanpri = data.ipphone_vprio
+
+                        cur_iptv_vlanid = data.iptv_vid
+                        cur_iptv_vlanpri = data.iptv_vprio
+
+                        cur_iptv_multi_vlanid = data.mciptv_vid
+                        cur_iptv_multi_vlanpri = data.mciptv_vprio
+                        cur_iptv_multi_vlancheck = data.mciptv_enable
+
+                        wait_time = data.wait_time ? data.wait_time * 1000 : 1 * 1000
+
+                        initWanPort(data)
+                        initLanPortsMode(data)
+                    })
+                    .on('ev_loadData', function (e, localData) {
+                        localData = localData || {}
+                        curSwitch = localData['enable'] || 'off'
+                        curTag = localData['internet_tag'] || 'off'
+                        if (localData.action == 'set') {
+                            if (localData.cfg_changed) {
+                                $('#upgrade_alert_cnt').msg('show')
+                                $('#upload_loading_msg').show()
+                                pro_bar.progressbar('animate', 0, 1, wait_time, function () {
+                                    $('#upgrade_alert_cnt').msg('close')
+                                    $('#upload_loading_msg').hide()
+                                    form.form('prompt', true)
+                                })
+                                handleLanPorts(cur_mode)
+                            } else {
+                                form.form('prompt', true)
+                            }
+                        }
+                    })
+
+                var isWanPortinitialized = false
+                function initWanPort(data) {
+                    var options = _convertDataToOptions(data)
+                    if (isWanPortinitialized) {
+                        wan_port_combo.combobox('loadData', options)
+                    } else {
+                        wan_port_combo = $('#wan_port').combobox({
+                            fieldLabel: $.su.CHAR.IPTV.WAN_PORT,
+                            items: options
+                        })
+                        isWanPortinitialized = true
+                    }
+                    wan_port_combo.combobox('setValue', data.wan_port)
+
+                    function _convertDataToOptions(data) {
+                        var result = []
+                        var obj
+
+                        for (var i = 0; i < data.wan_ports.length; i++) {
+                            obj = {}
+                            obj.value = data.wan_ports[i].index
+                            obj.name = getTextByDataObj(data.wan_ports[i])
+
+                            result.push(obj)
+                        }
+
+                        return result
+                    }
+                }
+                function getTextByDataObj(obj) {
+                    // 对象需要含有以下两个字段
+                    // {
+                    // 	type:"",// 0:WAN、1:WAN/LAN、2:LAN
+                    // 	type_num:"" // 1、2、3、4、5、6、7、8、9、10、11，可以为空
+                    // }
+
+                    var portType
+                    var portNum
+                    var typeToTextMap = {
+                        0: $.su.CHAR.IPTV.WAN,
+                        1: $.su.CHAR.IPTV.WAN_LAN,
+                        2: $.su.CHAR.IPTV.LAN
+                    }
+
+                    portType = typeToTextMap[obj.type]
+                    portNum = obj.type_num
+
+                    return portType + portNum
+                }
+                function initLanPortsMode(data) {
+                    $('#lan_ports_wrap').empty()
+                    $('#lan_ports_wrap').append(_createLanPortsInput(data))
+                    _initCombobox(data)
+
+                    function _createLanPortsInput(data) {
+                        var html = ''
+                        var index
+
+                        for (var i = 0; i < data.lan_ports.length; i++) {
+                            index = data.lan_ports[i].index
+                            html += '<input type="text" id="lan_port_' + index + '" name="lan_port_' + index + '" />'
+                        }
+
+                        return html
+                    }
+                    function _initCombobox(data) {
+                        combo_lan_ports.length = 0 // 先清空组件列表
+
+                        $.each(data.lan_ports, function (i, item) {
+                            var combo
+                            var index = item.index
+                            combo = $('#lan_port_' + index).combobox({
+                                fieldLabel: getTextByDataObj(item),
+                                items: ptypes_custom
+                            })
+                            $('#lan_port_' + index).combobox('setValue', item.value)
+
+                            comboIndexToValMap[index] = item.value
+                            combo_lan_ports.push({
+                                index: index,
+                                combo: combo
+                            })
+                        })
+                    }
+                }
+
+                function handleLanPorts(mode) {
+                    var optionsStrategy = {
+                        Bridge: ptypes_bridge,
+                        Custom: ptypes_custom
+                    }
+
+                    changeLanPortsOption(optionsStrategy[mode])
+                    changeLanPortsValue(mode)
+                }
+                function changeLanPortsOption(options) {
+                    $.each(combo_lan_ports, function (i, item) {
+                        item['combo'].combobox('loadData', options)
+                    })
+                }
+                function changeLanPortsValue(mode) {
+                    $.each(combo_lan_ports, function (i, item) {
+                        var originVal = comboIndexToValMap[item['index']]
+                        var value
+                        // 如果加载时 mode 为 Custom,切换为 Bridge 模式,
+                        // 且此 lan_port 加载时的值为 IP-Phone,则需变换值
+                        var isNeedChangeVal = cur_mode == 'Custom' && mode == 'Bridge' && originVal == 'IP-Phone'
+
+                        if (isNeedChangeVal) {
+                            value = 'IPTV'
+                        } else {
+                            value = originVal
+                        }
+
+                        item['combo'].combobox('setValue', value)
+                    })
+                }
+                function hasInternetPort() {
+                    var result = false
+                    $.each(combo_lan_ports, function (i, item) {
+                        var selectedVal = item['combo'].combobox('getValue')
+                        if (selectedVal == 'Internet') {
+                            result = true
+                            return false // 退出迭代
+                        }
+                    })
+
+                    return result
+                }
+
+                $('#upgrade_alert_cnt').msg({
+                    cls: 'warning reboot-confirm-size',
+                    closeBtn: false,
+                    type: 'window'
+                })
+
+                var pro_bar = $('input#pro_bar').progressbar({
+                    width: 326,
+                    height: 6,
+                    cls: 'reboot-loading-probar'
+                })
+
+                //#region init vlan_switch_msg
+                var vlanSwitchMsg = $('#vlan_switch_msg').msg({
+                    type: 'alert',
+                    cls: 'm',
+                    closeBtn: false,
+                    okHandler: function () {
+                        submitForm()
+                    }
+                })
+                //#endregion
+
+                //#region func
+                function submitForm() {
+                    $.su.loading.show()
+                    function handleSubmit() {
+                        $.su.loading.hide()
+                    }
+                    form.form('submit', {}, handleSubmit, handleSubmit, handleSubmit)
+                }
+                //#endregion
+
+                var helpIPTV = new $.su.Help({
+                    container: 'div#iptv_help',
+                    content: ['IPTV_INTRODUCT', 'IPTV_CONFIG', 'IPTV_PARA']
+                })
+            })
+        </script>
+    </body>
+</html>

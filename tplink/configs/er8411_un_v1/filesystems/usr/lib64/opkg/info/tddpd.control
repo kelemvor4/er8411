@@ -1,0 +1,9 @@
+Package: tddpd
+Version: 1.0
+Depends: libc, libuci, libpthread, libubus, ubus, ubusd, libcyassl
+Source: package/tplink/tddpd
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 36029
+Description:  MACTOOL server module

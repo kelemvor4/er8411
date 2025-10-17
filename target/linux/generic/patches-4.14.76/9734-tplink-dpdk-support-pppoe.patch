@@ -1,0 +1,63 @@
+--- a/drivers/net/ppp/pppoe.c	2022-02-18 17:42:48.779127000 +0800
++++ b/drivers/net/ppp/pppoe.c	2022-02-18 17:36:30.186562000 +0800
+@@ -90,6 +90,7 @@
+ #define PPPOE_HASH_MASK	(PPPOE_HASH_SIZE - 1)
+ 
+ extern int (* fastpath_lookup_item)(struct net_device *dev, u16 sid, unsigned char source[]);
++extern int (* fastpath_lookup_ritem)(struct net_device *dev, u16 sid, unsigned char source[]);
+ extern int (* fastpath_add_pppoe_header)(struct net_device *dev, u16 sid, unsigned char source[], struct sk_buff *skb);
+ 
+ static int __pppoe_xmit(struct sock *sk, struct sk_buff *skb);
+@@ -273,6 +274,22 @@ static inline void delete_item(struct pp
+ 	write_unlock_bh(&pn->hash_lock);
+ }
+ 
++static int pppoe_lookup_ritem(struct net_device *dev, u16 sid, unsigned char source[])
++{
++	struct pppox_sock *po;
++	struct pppoe_net *pn;
++	int ppp_ifindex = 0;
++
++	pn = pppoe_pernet(dev_net(dev));
++
++	read_lock_bh(&pn->hash_lock);
++	po = __get_item(pn, sid, source, dev->ifindex); /* no need hold sock */
++	ppp_ifindex = po ? ppp_channel_index(&po->chan) : 0;
++	read_unlock_bh(&pn->hash_lock);
++
++	return ppp_ifindex;
++}
++
+ static int pppoe_lookup_item(struct net_device *dev, u16 sid, unsigned char source[])
+ {
+ 	struct pppox_sock *po;
+@@ -1250,6 +1267,8 @@ static int __init pppoe_init(void)
+ 
+ 	BUG_ON(fastpath_lookup_item != NULL);
+ 	RCU_INIT_POINTER(fastpath_lookup_item, pppoe_lookup_item);
++	BUG_ON(fastpath_lookup_ritem != NULL);
++	RCU_INIT_POINTER(fastpath_lookup_ritem, pppoe_lookup_ritem);
+ 	BUG_ON(fastpath_add_pppoe_header != NULL);
+ 	RCU_INIT_POINTER(fastpath_add_pppoe_header, pppoe_add_pppoe_header);
+ 
+@@ -1266,6 +1285,7 @@ out:
+ static void __exit pppoe_exit(void)
+ {
+ 	RCU_INIT_POINTER(fastpath_lookup_item, NULL);
++	RCU_INIT_POINTER(fastpath_lookup_ritem, NULL);
+ 	RCU_INIT_POINTER(fastpath_add_pppoe_header, NULL);
+ 
+ 	unregister_netdevice_notifier(&pppoe_notifier);
+--- a/net/core/dev.c	2022-02-18 17:42:49.046124000 +0800
++++ b/net/core/dev.c	2022-02-18 17:50:05.721720000 +0800
+@@ -170,8 +170,10 @@ EXPORT_SYMBOL(fastpath_lookup_rsession);
+ EXPORT_SYMBOL(fastpath_update_session);
+ EXPORT_SYMBOL(fastpath_add_l2tp_header);  
+ int (* fastpath_lookup_item)(struct net_device *dev, u16 sid, unsigned char source[]);
++int (* fastpath_lookup_ritem)(struct net_device *dev, u16 sid, unsigned char source[]);
+ int (* fastpath_add_pppoe_header)(struct net_device *dev, u16 sid, unsigned char source[], struct sk_buff *skb);
+ EXPORT_SYMBOL(fastpath_lookup_item);
++EXPORT_SYMBOL(fastpath_lookup_ritem);
+ EXPORT_SYMBOL(fastpath_add_pppoe_header); 
+ 
+ /* Instead of increasing this, you should create a hash table. */

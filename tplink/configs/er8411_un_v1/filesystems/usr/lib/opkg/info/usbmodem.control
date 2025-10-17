@@ -1,0 +1,8 @@
+Package: usbmodem
+Version: 1.0-1
+Depends: libc, netifd, libuci, liblogger, libubox, libiconv
+Source: package/tplink/usbmodem
+Section: net
+Architecture: all
+Installed-Size: 40087
+Description:  Say usb modem support

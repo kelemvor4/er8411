@@ -1,0 +1,10 @@
+--- a/include/libnetfilter_conntrack/libnetfilter_conntrack.h	2012-06-26 11:26:30.228305298 -0400
++++ b/include/libnetfilter_conntrack/libnetfilter_conntrack.h	2021-06-06 23:37:06.790806067 -0400
+@@ -10,6 +10,7 @@
+ #ifndef _LIBNETFILTER_CONNTRACK_H_
+ #define _LIBNETFILTER_CONNTRACK_H_
+ 
++#include <sys/types.h>
+ #include <netinet/in.h>
+ #include <libnfnetlink/linux_nfnetlink.h>
+ #include <libnfnetlink/libnfnetlink.h>

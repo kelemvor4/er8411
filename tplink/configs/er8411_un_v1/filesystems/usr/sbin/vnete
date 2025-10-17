@@ -1,0 +1,14 @@
+#!/bin/sh
+# execute command in vnet environment.
+usage()
+{
+	echo "Invalid command and parameters."
+	echo "Usage:$1 {COMMAND ...}"
+}
+
+[ $# -ne 0 ] && {
+	exec ip netns exec vnet "$@"
+	exit $?
+}
+
+usage "$0"

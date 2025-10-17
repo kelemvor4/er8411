@@ -1,0 +1,20 @@
+--- a/main.c	2016-09-02 03:07:09.000000000 -0400
++++ b/main.c	2021-07-24 00:25:04.002237798 -0400
+@@ -18,6 +18,7 @@
+  */
+ 
+ #define _BSD_SOURCE
++#define _DEFAULT_SOURCE
+ #define _GNU_SOURCE
+ #define _XOPEN_SOURCE	700
+ #include <sys/types.h>
+--- a/file.c	2021-07-24 00:26:14.605072485 -0400
++++ b/file.c	2021-07-24 00:27:45.690439432 -0400
+@@ -18,6 +18,7 @@
+  */
+ 
+ #define _BSD_SOURCE
++#define _DEFAULT_SOURCE
+ #define _DARWIN_C_SOURCE
+ #define _XOPEN_SOURCE 700
+ 

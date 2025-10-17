@@ -1,0 +1,49 @@
+--- a/drivers/net/phy/Kconfig	2021-04-12 02:51:57.000000000 -0400
++++ b/drivers/net/phy/Kconfig	2021-08-04 23:45:02.061860017 -0400
+@@ -198,6 +198,15 @@
+ 	  Where speed is in the form:
+ 		<Speed in megabits>Mbps or <Speed in gigabits>Gbps
+ 
++config SWCONFIG
++	tristate "Switch configuration API"
++	---help---
++	  Switch configuration API using netlink. This allows
++	  you to configure the VLAN features of certain switches.
++
++config SWCONFIG_LEDS
++	bool "Switch LED trigger support"
++	depends on (SWCONFIG && LEDS_TRIGGERS)
+ 
+ comment "MII PHY device drivers"
+ 
+@@ -332,6 +341,10 @@
+ 	---help---
+ 	  Support for the Marvell Alaska MV88X3310 and compatible PHYs.
+ 
++config MARVELL_SWCONFIG_PHY
++	tristate "Driver for the Marvell MV88E61XX switch"
++	select SWCONFIG
++
+ config MESON_GXL_PHY
+ 	tristate "Amlogic Meson GXL Internal PHY"
+ 	depends on ARCH_MESON || COMPILE_TEST
+--- a/drivers/net/phy/Makefile	2021-04-12 02:51:57.000000000 -0400
++++ b/drivers/net/phy/Makefile	2021-08-04 23:47:00.837976059 -0400
+@@ -43,6 +43,9 @@
+ sfp-obj-$(CONFIG_SFP)		+= sfp-bus.o
+ obj-y				+= $(sfp-obj-y) $(sfp-obj-m)
+ 
++obj-$(CONFIG_SWCONFIG)		+= swconfig.o
++obj-$(CONFIG_SWCONFIG_LEDS)	+= swconfig_leds.o
++
+ obj-$(CONFIG_AMD_PHY)		+= amd.o
+ obj-$(CONFIG_AQUANTIA_PHY)	+= aquantia.o
+ obj-$(CONFIG_AT803X_PHY)	+= at803x.o
+@@ -65,6 +68,7 @@
+ obj-$(CONFIG_LXT_PHY)		+= lxt.o
+ obj-$(CONFIG_MARVELL_PHY)	+= marvell.o
+ obj-$(CONFIG_MARVELL_10G_PHY)	+= marvell10g.o
++obj-$(CONFIG_MARVELL_SWCONFIG_PHY)	+= mvsw61xx.o Amethyst_switch.o
+ obj-$(CONFIG_MESON_GXL_PHY)	+= meson-gxl.o
+ obj-$(CONFIG_MICREL_KS8995MA)	+= spi_ks8995.o
+ obj-$(CONFIG_MICREL_PHY)	+= micrel.o

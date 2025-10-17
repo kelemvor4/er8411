@@ -1,0 +1,5 @@
+/usr/sbin/dhcp6c
+/etc/init.d/dhcp6c
+/etc/config/dhcp6c
+/lib/netifd/proto/dhcp6c.sh
+/lib/netifd/dhcp6c.script

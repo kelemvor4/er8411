@@ -1,0 +1,8 @@
+Package: line_backup
+Version: 0.1-1
+Depends: libc, libuci, liblogger
+Source: package/tplink/line_backup
+Section: base
+Architecture: cn913x
+Installed-Size: 11060
+Description:  Line backup for TP-Link

@@ -1,0 +1,9 @@
+Package: sfp_led
+Version: 1.0
+Depends: libc, libuci, libjson, libpthread
+Source: package/tplink/sfp_led
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 885
+Description:  set_sfp_led

@@ -1,0 +1,8 @@
+menu "Configuration"
+	depends on PACKAGE_kmod-crypto-iv
+
+config OLD_KERNEL_CRYPTO_IV_SUPPORT
+	bool "Support crypto-iv for old linux kernel"
+	default n
+
+endmenu

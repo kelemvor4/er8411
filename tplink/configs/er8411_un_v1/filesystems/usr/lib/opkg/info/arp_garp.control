@@ -1,0 +1,8 @@
+Package: arp_garp
+Version: 1-0.1
+Depends: libc, kmod-arp_garp, imb
+Source: package/tplink/arp_defense
+Section: net
+Architecture: cn913x
+Installed-Size: 312
+Description:  Send garp packets when detects an arp attack.

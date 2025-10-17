@@ -1,0 +1,9 @@
+Package: dos_defense
+Version: 1-0.1
+Depends: libc, iptables, iptables-mod-ipv4options, xt_dosdrop
+Source: package/tplink/dos_defense
+Section: net
+Maintainer: Chenchen 
+Architecture: all
+Installed-Size: 3547
+Description:  UCI based dos_defense for OpenWrt

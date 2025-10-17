@@ -1,0 +1,3 @@
+/lib/modules/4.14.76/nbptx.ko
+/etc/hotplug.d/vpniface1/12-netbios-passthrough
+/etc/init.d/netbios_passthrough

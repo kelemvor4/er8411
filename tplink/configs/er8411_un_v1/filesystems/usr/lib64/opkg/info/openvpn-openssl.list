@@ -1,0 +1,14 @@
+/lib/openvpn/openvpn-client-routeup.sh
+/lib/openvpn/openvpn-common.sh
+/lib/openvpn/openvpn-server-up.sh
+/etc/hotplug.d/wanhook/26-openvpn.sh
+/lib/openvpn/openvpn-client-connect.sh
+/etc/config/openvpn
+/lib/openvpn/openvpn-client-up.sh
+/lib/openvpn/openvpn-client-disconnect.sh
+/etc/init.d/openvpn
+/lib/openvpn/openvpn-client-down.sh
+/usr/sbin/openvpn
+/lib/openvpn/openvpn-instance.sh
+/lib/openvpn/openvpn-server-down.sh
+/lib/upgrade/keep.d/openvpn

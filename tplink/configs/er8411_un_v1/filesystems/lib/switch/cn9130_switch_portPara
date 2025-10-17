@@ -1,0 +1,305 @@
+#!/bin/sh
+
+# set port state
+# $1: port id
+# $2: on or off
+set_port_state()
+{
+	local port=$1
+	local state=$2
+	local phyid=0
+	config_get phyid "port"$1 "phy_index"
+	if [ $state = "on" ]; then		
+		swconfig dev switch0 port $phyid set port_state 1
+	else	
+		swconfig dev switch0 port $phyid set port_state 0		
+	fi
+}
+
+# set port flowcontrol
+# $1:port id
+# $2:state (on | off)
+set_port_flowcontrol()
+{
+	local port=$1
+	local state=$2
+	local phyid=0
+	config_get phyid "port"$1 "phy_index"
+	if [ $state = "on" ]; then
+		if [ $1 = 10 ]; then
+			swconfig dev switch0 reg set $MAC_FLOW_A $MAC_FLOW_ON
+		elif [ $1 = 0 ]; then
+			swconfig dev switch0 reg set $MAC_FLOW_0 $MAC_FLOW_ON
+		else 
+			swconfig dev switch0 port $phyid set flowcontrol 1
+		fi
+	else	
+		if [ $1 = 10 ]; then
+			swconfig dev switch0 reg set $MAC_FLOW_A $MAC_FLOW_OFF
+		elif [ $1 = 0 ]; then
+			swconfig dev switch0 reg set $MAC_FLOW_0 $MAC_FLOW_OFF
+		else 
+			swconfig dev switch0 port $phyid set flowcontrol 0
+		fi
+	fi
+}
+
+check_rsa()
+{
+	local rsa
+	local trytimes=60
+	local time=0
+	while [ $time -lt $trytimes ];do
+		if [ -f /tmp/rsa_check/rsa_result ]; then {
+			rsa=`cat /tmp/rsa_check/rsa_result`
+			if [ $rsa == "PASS" ]; then
+			    break
+			elif [ $rsa == "FAIL" ]; then
+			    break
+			else 
+				time=$(($time+1))
+			    sleep 1
+			fi
+		}
+		else
+			time=$(($time+1))
+			sleep 1
+		fi
+		
+	done
+	
+	if [ $time -eq $trytimes ]; then
+		echo "check signature failed " > /dev/console
+		rsa="FAIL"
+	fi
+
+	echo "$rsa"
+}
+
+# set port negotiation mode
+# $1:port id
+# $2:ng mode(0:auto |1:10MH |2:10MF |3:100MH |4:100MF |5:1000MF|6:10000MF)
+# $3:flowcontrol
+set_ng_mode()
+{
+	local port=$1
+	local ng_mode=$2
+	local flowcontrol=$3
+	local phyid=0
+	config_get phyid "port"$1 "phy_index"
+
+	case $ng_mode in
+		"10MH")
+			swconfig dev switch0 port $phyid set speed_duplex 1
+			;;
+		"10MF")
+			swconfig dev switch0 port $phyid set speed_duplex 2
+			;;
+		"100MH")
+			swconfig dev switch0 port $phyid set speed_duplex 3
+			;;
+		"100MF")
+			swconfig dev switch0 port $phyid set speed_duplex 4
+			;;
+		"1000MF")	
+			swconfig dev switch0 port $phyid set speed_duplex 5
+			;;
+		"10000MF")	
+			swconfig dev switch0 port $phyid set speed_duplex 6
+			;;
+		"auto")
+			swconfig dev switch0 port $phyid set speed_duplex 0
+			;;
+	esac
+	
+	if [ $port == 2 ];then
+		case $ng_mode in
+			"1000MF")	
+				swconfig dev switch0 reg set a0000 0xf49
+				echo 74 > /sys/class/gpio/export
+				echo out > /sys/class/gpio/gpio74/direction
+				echo 0 > /sys/class/gpio/gpio74/value
+				echo 74 > /sys/class/gpio/unexport
+			;;
+			"10000MF")	
+				swconfig dev switch0 reg set a0000 0xf4d
+				echo 74 > /sys/class/gpio/export
+				echo out > /sys/class/gpio/gpio74/direction
+				echo 1 > /sys/class/gpio/gpio74/value
+				echo 74 > /sys/class/gpio/unexport
+			;;
+		esac
+	fi
+
+	
+	if [ $flowcontrol == "on" ];then
+		if [ $phyid = 10 ]; then
+			swconfig dev switch0 reg set  $MAC_FLOW_A $MAC_FLOW_ON
+		elif [ $phyid = 0 ]; then
+			swconfig dev switch0 reg set  $MAC_FLOW_0 $MAC_FLOW_ON
+		else 
+			swconfig dev switch0 port $phyid set flowcontrol 1
+		fi
+	else	
+		if [ $phyid = 10 ]; then
+			swconfig dev switch0 reg set  $MAC_FLOW_A $MAC_FLOW_OFF 
+		elif [ $phyid = 0 ]; then
+			swconfig dev switch0 reg set $MAC_FLOW_0 $MAC_FLOW_OFF 
+		else 
+			swconfig dev switch0 port $phyid set flowcontrol 0
+		fi
+	fi
+	
+	local rsa=$(check_rsa)
+	local LAN_PORT=11
+	
+	echo "check_res=$rsa" >> /tmp/switch_debug.log
+	if [ $rsa == "FAIL" ]; then {
+		echo "Check RSA failed,disable WAN Port." >> /tmp/switch_debug.log
+		[ $port -ne $LAN_PORT ] && {	
+			set_port_state $port "off"
+			echo "Check RSA failed,disable WAN Port." >> /tmp/switch_debug.log
+		}		
+	}
+	fi
+	
+}
+
+para_usage()
+{
+	echo ""
+	echo "Usage: switch -t para -o <get|set> -p <portsid> [-s state] [-f flowcontrol] [-n ng_mode]"
+	echo ""
+	echo "Example:"
+	echo "       switch -t para -o get"
+	echo "       switch -t para -o get -p 3"
+	echo "       switch -t para -o set -p 2 -s on -f on -n 100MH "
+	echo ""
+}
+
+# check ng_mode and portsid
+# $1: portsid
+# $2: ng_mode
+para_arg_check()
+{
+	local portsid=$1
+	local ng_mode=$2
+
+	if [ -z "$portsid" ]; then
+		echo "[para] the port is null. (2~11)"
+		para_usage
+		exit 0
+	fi
+
+	for i in $portsid; do
+		if [ `expr match $i "[0-9]"` = 0 ] || [ $i -lt 2 ] || [ $i -gt 11 ] ;then
+		echo "[para] the ports is invalid. (2~11)"
+		para_usage
+		exit 0
+		fi
+	done
+
+	if [ -z "$2" ];then
+		echo "[para] the ng_mode is null. (auto |10MH | 10MF | 100MH |100MF |1000MF|10000MF)"
+		para_usage
+		exit 0
+	fi
+
+	if [ "$2" != "auto" ]&&[ "$2" != "10MH" ]&&[ "$2" != "10MF" ]&&[ "$2" != "100MH" ]&&[ "$2" != "100MF" ]&&[ "$2" != "1000MF" ]&&[ "$2" != "10000MF" ]; then
+		echo "[para] the ng_mode is invalid. (auto |10MH | 10MF | 100MH |100MF |1000MF|10000MF)"
+		para_usage
+		exit 0
+	fi
+}
+
+# print para info
+# $1: portsid
+print_para_info()
+{
+	if [ -z "$1" ]; then
+		for i in `seq 1 $MAX_PORT_NUM`; do
+			config_get state "port"$i "port_state"
+			config_get flowcontrol "port"$i "flowcontrol"
+			config_get ng_mode "port"$i "negotiation_mode"
+			echo "Port $i:"
+			echo "   state            : $state"
+			echo "   flowcontrol      : $flowcontrol"
+			echo "   negotiation_mode : $ng_mode"
+		done
+	else	
+		for i in $1; do
+			if [ `expr match $i "[0-9]"` = 0 ] || [ $i -lt 2 ] || [ $i -gt 11 ] ;then
+				echo "[para] the ports is invalid. (2~11)"
+				echo ""
+			else
+				config_get state "port"$i "port_state"
+				config_get flowcontrol "port"$i "flowcontrol"
+				config_get ng_mode "port"$i "negotiation_mode"
+				echo "Port $i:"
+				echo "   state            : $state"
+				echo "   flowcontrol      : $flowcontrol"
+				echo "   negotiation_mode : $ng_mode"
+				echo ""
+			fi
+		done 
+		
+	fi
+}
+
+
+# init cn9130 switch port para
+# $1: portid
+# $2: port_state
+# $3: flowcontrol
+# $4: negotiation_mode
+cn9130_switch_port_para_init()
+{
+	local portid=$1
+	local port_state=$2
+	local flowcontrol=$3
+	local ng_mode=$4
+
+	# set port para state			
+	set_port_state $portid $port_state 
+
+	#sleep 1		
+
+	if [ $port_state == "on" ];then
+
+		# set port negotiation mode			
+		set_ng_mode $portid $ng_mode $flowcontrol
+	fi
+}
+
+# cn9130 switch port parameters
+# $1: op (get|set)
+# $2: portsid (1.2.3.4.5)
+# $3: port_state (on | off)
+# $4: flowcontrol (on | off)
+# $5: ng_mode (auto |10MH | 10MF | 100MH |100MF |1000MF)
+cn9130_switch_port_para()
+{
+	local op=$1
+	local portsid=$2
+	local state=$3
+	local flowcontrol=$4
+	local ng_mode=$5
+
+	if [ $op = "get" ]; then
+		print_para_info "$portsid"
+	elif [ $op = "set" ]; then
+		para_arg_check "$portsid" $ng_mode
+		for i in $portsid; do	
+			# set port para state
+			set_port_state $i $state
+
+			if [ $state == "on" ];then		
+
+				# set port negotiation mode			
+				set_ng_mode $i $ng_mode $flowcontrol
+			fi 
+		done
+	else
+		echo "[para] error op. (set | get)"
+	fi
+}

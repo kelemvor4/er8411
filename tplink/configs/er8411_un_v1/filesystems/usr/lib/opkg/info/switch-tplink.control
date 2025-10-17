@@ -1,0 +1,8 @@
+Package: switch-tplink
+Version: 0.1-1
+Depends: libc
+Source: package/tplink/switch-tplink
+Section: base
+Architecture: cn913x
+Installed-Size: 43363
+Description:  switch for ar8327

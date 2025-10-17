@@ -1,0 +1,10 @@
+Package: kmod-ipt-account
+Version: 4.14.76+2.15-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipt-core, kmod-ipt-compat-xtables
+Source: package/network/utils/xtables-addons
+License: GPL-2.0
+Section: kernel
+Maintainer: Jo-Philipp Wich <jo@mein.io>
+Architecture: cn913x
+Installed-Size: 6673
+Description:  ACCOUNT netfilter module

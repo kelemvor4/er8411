@@ -1,0 +1,9 @@
+/lib/freeStrategy/getip.sh
+/etc/config/freePolicy
+/etc/hotplug.d/iface/26-freeStrategy
+/lib/freeStrategy/freeStrategy_backup.sh
+/lib/freeStrategy/core_rule.sh
+/etc/init.d/freeStrategy
+/lib/freeStrategy/add_delete_tuple.sh
+/lib/freeStrategy/add_delete.sh
+/etc/config/freeStrategy

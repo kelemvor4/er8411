@@ -1,0 +1,29 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [
+        {
+            "recovery_time": "30",
+            "backup_server": "",
+            "entry_id": "1",
+            "main_server": "ppo",
+            "note": "ppoe",
+            "server_type": "radius",
+            "reference": "0",
+            "group_name": "radius1"
+        },
+        {
+            "recovery_time": "30",
+            "backup_server": "",
+            "entry_id": "2",
+            "main_server": "r2",
+            "note": "ppoe",
+            "server_type": "radius",
+            "reference": "0",
+            "group_name": "radius2"
+        }
+    ], 
+    "error_code": "0"
+}

@@ -1,0 +1,9 @@
+Package: ppp-mod-ppp4tplink
+Version: 2.4.7-2
+Depends: libc, libuci, libcomm, liblogger
+Source: package/tplink/ppp-tplink
+Section: net
+Maintainer: Jo-Philipp Wich <xm@subsignal.org>
+Architecture: cn913x
+Installed-Size: 10047
+Description:  This package contains a ppp4tplink plugin for ppp.

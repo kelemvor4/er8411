@@ -1,0 +1,3 @@
+/etc/init.d/queueventd
+/usr/bin/queueventd
+/usr/bin/queueventd-control

@@ -1,0 +1,31 @@
+--- a/agent/helpers/table_dataset.c	2011-02-21 06:14:01.000000000 -0500
++++ b/agent/helpers/table_dataset.c	2021-07-26 06:14:20.407168408 -0400
+@@ -147,7 +147,7 @@
+ /** deletes a single dataset table data.
+  *  returns the (possibly still good) next pointer of the deleted data object.
+  */
+-NETSNMP_INLINE netsnmp_table_data_set_storage *
++static NETSNMP_INLINE netsnmp_table_data_set_storage *
+ netsnmp_table_dataset_delete_data(netsnmp_table_data_set_storage *data)
+ {
+     netsnmp_table_data_set_storage *nextPtr = NULL;
+--- a/agent/agent_registry.c	2010-10-22 05:19:08.000000000 -0400
++++ b/agent/agent_registry.c	2021-07-26 06:15:01.186236511 -0400
+@@ -208,7 +208,7 @@
+     return add_subtree(new_tree, context_name);
+ }
+ 
+-NETSNMP_INLINE void
++static NETSNMP_INLINE void
+ netsnmp_subtree_change_next(netsnmp_subtree *ptr, netsnmp_subtree *thenext)
+ {
+     ptr->next = thenext;
+@@ -220,7 +220,7 @@
+                                &thenext->oid_off);
+ }
+ 
+-NETSNMP_INLINE void
++static NETSNMP_INLINE void
+ netsnmp_subtree_change_prev(netsnmp_subtree *ptr, netsnmp_subtree *theprev)
+ {
+     ptr->prev = theprev;

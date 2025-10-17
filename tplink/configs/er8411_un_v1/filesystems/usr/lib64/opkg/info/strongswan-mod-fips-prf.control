@@ -1,0 +1,8 @@
+Package: strongswan-mod-fips-prf
+Version: 5.3.5-1
+Depends: libc, strongswan, strongswan-mod-sha1
+Source: package/tplink/strongswan
+Section: net
+Architecture: cn913x
+Installed-Size: 2888
+Description:  StrongSwan FIPS PRF crypto plugin

@@ -1,0 +1,16 @@
+{
+    "id": 1, 
+    "result": [
+        {
+            "deviceName": "usb1", 
+            "total": "10TB", 
+            "available": "9.2TB"
+        }, 
+        {
+            "deviceName": "usb2", 
+            "total": "10GB", 
+            "available": "1.2GB"
+        }
+    ], 
+    "error_code": "0"
+}

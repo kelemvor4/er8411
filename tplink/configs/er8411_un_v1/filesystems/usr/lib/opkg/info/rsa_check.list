@@ -1,0 +1,3 @@
+/usr/sbin/rsa_disable_wan
+/etc/init.d/rsa_check
+/usr/sbin/rsa_check

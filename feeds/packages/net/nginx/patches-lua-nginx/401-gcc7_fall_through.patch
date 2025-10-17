@@ -1,0 +1,11 @@
+--- a/lua-nginx-module-0.10.5/src/ngx_http_lua_socket_tcp.c	2016-05-25 22:41:20.000000000 -0400
++++ b/lua-nginx-module-0.10.5/src/ngx_http_lua_socket_tcp.c	2021-07-26 22:33:53.925070502 -0400
+@@ -462,7 +462,7 @@
+         switch (lua_type(L, -1)) {
+         case LUA_TNUMBER:
+             lua_tostring(L, -1);
+-
++            /* fall through */
+         case LUA_TSTRING:
+             custom_pool = 1;
+ 

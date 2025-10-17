@@ -1,0 +1,12 @@
+--- a/drivers/net/usb/usbnet.c	2021-12-03 03:55:01.113404112 -0500
++++ b/drivers/net/usb/usbnet.c	2021-12-06 03:16:52.590020557 -0500
+@@ -659,7 +664,8 @@
+ 	if (urb) {
+ 		if (netif_running (dev->net) &&
+ 		    !test_bit (EVENT_RX_HALT, &dev->flags) &&
+-		    state != unlink_start) {
++		    state != unlink_start &&
++		    dev->done.qlen < RX_QLEN(dev)) {
+ 			rx_submit (dev, urb, GFP_ATOMIC);
+ 			usb_mark_last_busy(dev->udev);
+ 			return;

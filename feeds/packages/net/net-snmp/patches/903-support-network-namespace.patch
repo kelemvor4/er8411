@@ -1,0 +1,441 @@
+diff -Nuar a/agent/mibgroup/host/hr_network.c b/agent/mibgroup/host/hr_network.c
+--- a/agent/mibgroup/host/hr_network.c	2011-01-11 00:54:02.000000000 +0800
++++ b/agent/mibgroup/host/hr_network.c	2021-10-15 17:36:03.000000000 +0800
+@@ -208,7 +208,7 @@
+ #ifdef hpux11
+ static char     HRN_savedName[MAX_PHYSADDR_LEN];
+ #else
+-static char     HRN_savedName[16];
++static char     HRN_savedName[64];
+ #endif
+ static u_short  HRN_savedFlags;
+ static int      HRN_savedErrors;
+@@ -241,7 +241,8 @@
+ void
+ Save_HR_Network_Info(void)
+ {
+-    strcpy(HRN_savedName, HRN_name);
++    strncpy(HRN_savedName, HRN_name, sizeof(HRN_savedName)-1);
++    HRN_savedName[sizeof(HRN_savedName)-1] = 0;
+ #if defined( USING_IF_MIB_IFTABLE_IFTABLE_DATA_ACCESS_MODULE )
+     HRN_savedFlags  = HRN_ifnet->os_flags;
+     HRN_savedErrors = HRN_ifnet->stats.ierrors + HRN_ifnet->stats.oerrors;
+diff -Nuar a/agent/mibgroup/if-mib/data_access/interface.c b/agent/mibgroup/if-mib/data_access/interface.c
+--- a/agent/mibgroup/if-mib/data_access/interface.c	2008-10-16 17:56:01.000000000 +0800
++++ b/agent/mibgroup/if-mib/data_access/interface.c	2021-10-18 15:33:06.373453640 +0800
+@@ -269,7 +269,8 @@
+ /**
+  */
+ netsnmp_interface_entry *
+-netsnmp_access_interface_entry_create(const char *name, oid if_index)
++netsnmp_access_interface_entry_create(const char *localname, const char *ns, oid if_index)
++
+ {
+     netsnmp_interface_entry *entry =
+         SNMP_MALLOC_TYPEDEF(netsnmp_interface_entry);
+@@ -280,21 +281,40 @@
+     if(NULL == entry)
+         return NULL;
+ 
+-    if(NULL != name)
+-        entry->name = strdup(name);
++    if (localname && ns) {
++        int len = strlen(ns)+1+strlen(localname)+1;
++        entry->name = malloc(len);
++        netsnmp_assert(entry->name != NULL);
++        memset(entry->name, 0, len);
++        if (0 == strncmp(ns, "/var/run/netns/", 15)) {
++            sprintf(entry->name, "%s/%s", &ns[15], localname);
++        } else {
++            sprintf(entry->name, "%s/%s", ns, localname);
++        }
++        
++    } else if (localname) {
++        entry->name = strdup(localname);
++    } else {
++        return NULL;
++    }
++
++    if(NULL != localname)
++        entry->localname = strdup(localname);
++    if(NULL != ns)
++        entry->ns = strdup(ns);
+ 
+     /*
+      * get if index, and save name for reverse lookup
+      */
+ #ifndef NETSNMP_ACCESS_INTERFACE_NOARCH
+     if (0 == if_index)
+-        entry->index = netsnmp_access_interface_index_find(name);
++        entry->index = netsnmp_access_interface_index_find(localname);
+     else
+ #endif
+         entry->index = if_index;
+-    _access_interface_entry_save_name(name, entry->index);
++    _access_interface_entry_save_name(localname, entry->index);
+ 
+-    entry->descr = strdup(name);
++    entry->descr = strdup(entry->name);
+ 
+     /*
+      * make some assumptions
+@@ -328,6 +348,12 @@
+     if (NULL != entry->name)
+         free(entry->name);
+ 
++    if (NULL != entry->localname)
++         free(entry->localname);
++
++    if (NULL != entry->ns)
++         free(entry->ns);
++
+     if (NULL != entry->descr)
+         free(entry->descr);
+ 
+diff -Nuar a/agent/mibgroup/if-mib/data_access/interface_ioctl.c b/agent/mibgroup/if-mib/data_access/interface_ioctl.c
+--- a/agent/mibgroup/if-mib/data_access/interface_ioctl.c	2011-05-10 04:52:01.000000000 +0800
++++ b/agent/mibgroup/if-mib/data_access/interface_ioctl.c	2021-10-18 15:07:09.000000000 +0800
+@@ -124,7 +124,7 @@
+          */
+         memset(ifrq.ifr_hwaddr.sa_data, (0), IFHWADDRLEN);
+         ifentry->paddr_len = IFHWADDRLEN;
+-        rc = _ioctl_get(fd, SIOCGIFHWADDR, &ifrq, ifentry->name);
++        rc = _ioctl_get(fd, SIOCGIFHWADDR, &ifrq, ifentry->localname);
+         if (rc < 0) {
+             memset(ifentry->paddr, (0), IFHWADDRLEN);
+             rc = -3; /* msg already logged */
+@@ -236,7 +236,7 @@
+ 
+     DEBUGMSGTL(("access:interface:ioctl", "flags_get\n"));
+ 
+-    rc = _ioctl_get(fd, SIOCGIFFLAGS, &ifrq, ifentry->name);
++    rc = _ioctl_get(fd, SIOCGIFFLAGS, &ifrq, ifentry->localname);
+     if (rc < 0) {
+         ifentry->ns_flags &= ~NETSNMP_INTERFACE_FLAGS_HAS_IF_FLAGS;
+         return rc; /* msg already logged */
+@@ -303,7 +303,7 @@
+     /*
+      * sanity checks
+      */
+-    if((NULL == ifentry) || (NULL == ifentry->name)) {
++    if((NULL == ifentry) || (NULL == ifentry->localname)) {
+         snmp_log(LOG_ERR, "invalid ifentry\n");
+         return -1;
+     }
+@@ -319,8 +319,7 @@
+         }
+     }
+ 
+-    strncpy(ifrq.ifr_name, ifentry->name, sizeof(ifrq.ifr_name));
+-    ifrq.ifr_name[ sizeof(ifrq.ifr_name)-1 ] = 0;
++    strlcpy(ifrq.ifr_name, ifentry->localname, sizeof(ifrq.ifr_name));
+     rc = ioctl(fd, SIOCGIFFLAGS, &ifrq);
+     if(rc < 0) {
+         snmp_log(LOG_ERR,"error getting flags\n");
+@@ -369,7 +368,7 @@
+ 
+     DEBUGMSGTL(("access:interface:ioctl", "mtu_get\n"));
+ 
+-    rc = _ioctl_get(fd, SIOCGIFMTU, &ifrq, ifentry->name);
++    rc = _ioctl_get(fd, SIOCGIFMTU, &ifrq, ifentry->localname);
+     if (rc < 0) {
+         ifentry->mtu = 0;
+         return rc; /* msg already logged */
+diff -Nuar a/agent/mibgroup/if-mib/data_access/interface_linux.c b/agent/mibgroup/if-mib/data_access/interface_linux.c
+--- a/agent/mibgroup/if-mib/data_access/interface_linux.c	2011-02-09 01:37:01.000000000 +0800
++++ b/agent/mibgroup/if-mib/data_access/interface_linux.c	2021-10-18 15:35:52.163642775 +0800
+@@ -6,6 +6,18 @@
+ #include <net-snmp/net-snmp-config.h>
+ #include <net-snmp/net-snmp-includes.h>
+ 
++#include <dirent.h> /* for namespaces /var/run/netns/... */
++
++#define SNMP_IFINDEX_BITS 10
++#define SNMP_IFINDEX_BITS_POW 1024
++#define SNMP_NETNS_NAME_MAXLENGTH 48
++
++/* sorting function for persistent netns order */
++static int cmpstringp(const void *p1, const void *p2) {
++	return strcmp(* (char * const *) p1, * (char * const *) p2);
++}
++
++
+ #ifdef HAVE_LINUX_ETHTOOL_H
+ #include <linux/types.h>
+ typedef __u64 u64;         /* hack, so we may include kernel's ethtool.h */
+@@ -215,7 +227,7 @@
+      * get the retransmit time
+      */
+     snprintf(line,sizeof(line), proc_sys_retrans_time, 4,
+-             entry->name);
++             entry->localname);
+     if (!(fin = fopen(line, "r"))) {
+         DEBUGMSGTL(("access:interface",
+                     "Failed to open %s\n", line));
+@@ -244,7 +256,7 @@
+      * get the retransmit time
+      */
+     snprintf(line,sizeof(line), proc_sys_retrans_time, 6,
+-             entry->name);
++             entry->localname);
+     if (!(fin = fopen(line, "r"))) {
+         DEBUGMSGTL(("access:interface",
+                     "Failed to open %s\n", line));
+@@ -261,7 +273,7 @@
+      * get the forwarding status
+      */
+     snprintf(line, sizeof(line), "/proc/sys/net/ipv6/conf/%s/forwarding",
+-             entry->name);
++             entry->localname);
+     if (!(fin = fopen(line, "r"))) {
+         DEBUGMSGTL(("access:interface",
+                     "Failed to open %s\n", line));
+@@ -277,7 +289,7 @@
+     /*
+      * get the reachable time
+      */
+-    snprintf(line, sizeof(line), proc_sys_basereachable_time, 6, entry->name);
++    snprintf(line, sizeof(line), proc_sys_basereachable_time, 6, entry->localname);
+     if (!(fin = fopen(line, "r"))) {
+         DEBUGMSGTL(("access:interface",
+                     "Failed to open %s\n", line));
+@@ -395,7 +407,7 @@
+     /*
+      * linux previous to 1.3.~13 may miss transmitted loopback pkts: 
+      */
+-    if (!strcmp(entry->name, "lo") && rec_pkt > 0 && !snd_pkt)
++    if (!strcmp(entry->localname, "lo") && rec_pkt > 0 && !snd_pkt)
+         snd_pkt = rec_pkt;
+     
+     /*
+@@ -442,9 +454,10 @@
+  * @retval -2 could not open /proc/net/dev
+  * @retval -3 could not create entry (probably malloc)
+  */
+-int
+-netsnmp_arch_interface_container_load(netsnmp_container* container,
+-                                      u_int load_flags)
++static int
++netsnmp_arch_interface_container_load_entry(netsnmp_container* container,
++                                      u_int load_flags, const char *ns, int nsindex, const char *ifprefix)
++
+ {
+     FILE           *devin;
+     char            line[256];
+@@ -455,7 +468,9 @@
+     netsnmp_container *addr_container;
+ #endif
+ 
+-    DEBUGMSGTL(("access:interface:container:arch", "load (flags %p)\n",
++    netsnmp_assert(nsindex < SNMP_IFINDEX_BITS_POW);
++
++    DEBUGMSGTL(("access:interface:container:arch", "load (flags %x)\n",
+                 load_flags));
+ 
+     if (NULL == container) {
+@@ -463,7 +478,15 @@
+         return -1;
+     }
+ 
++    int ns_prev_fd, ns_fd, ret;
++    if (ns) {
++        ns_prev_fd = open("/proc/self/ns/net", 0/*O_RDONLY*/);
++        ns_fd = open(ns, 0/*O_RDONLY*/);
++        ret = setns(ns_fd, 0);
++    }
++
+     if (!(devin = fopen("/proc/net/dev", "r"))) {
++        if (ns) { close(ns_fd); setns(ns_prev_fd, 0); close(ns_prev_fd); }
+         DEBUGMSGTL(("access:interface",
+                     "Failed to load Interface Table (linux1)\n"));
+         snmp_log(LOG_ERR, "cannot open /proc/net/dev ...\n");
+@@ -475,6 +498,7 @@
+      */
+     fd = socket(AF_INET, SOCK_DGRAM, 0);
+     if(fd < 0) {
++        if (ns) { close(ns_fd); setns(ns_prev_fd, 0); close(ns_prev_fd); }
+         snmp_log(LOG_ERR, "could not create socket\n");
+         return -2;
+     }
+@@ -547,7 +571,13 @@
+          */
+         *stats++ = 0; /* null terminate name */
+ 
+-        if_index = netsnmp_arch_interface_index_find(ifstart);
++        /* interface index is composed of:
++         * SNMP_IFINDEX_BITS (least significant) bits: the netns local iface index,
++         * remaining bits: ns-index in the sorted list of namespaces
++         * (this obviously gives a limit of 2^SNMP_IFINDEX_BITS interfaces
++         * per network-namespace */
++        if_index = netsnmp_arch_interface_index_find(ifstart) | (nsindex << SNMP_IFINDEX_BITS);
++        DEBUGMSGTL(("access:interface:arch:netns", "netns id: %s -> %i\n", ns, if_index));
+ 
+         /*
+          * set address type flags.
+@@ -573,8 +603,20 @@
+             continue;
+         }
+ 
+-        entry = netsnmp_access_interface_entry_create(ifstart, 0);
++
++        if (ifprefix && *ifprefix) {
++            entry = netsnmp_access_interface_entry_create(ifstart, ns, if_index);
++            if (entry) {
++                DEBUGMSGTL(("access:interface:arch:netns", "found interface [%s] @%i in netns [%s]\n",
++                            entry->localname, entry->index, entry->ns));
++            }
++
++        } else {
++            entry = netsnmp_access_interface_entry_create(ifstart, NULL, if_index);
++        }
++
+         if(NULL == entry) {
++            if (ns) { close(ns_fd); setns(ns_prev_fd, 0);close(ns_prev_fd); }
+ #ifdef NETSNMP_ENABLE_IPV6
+             netsnmp_access_ipaddress_container_free(addr_container, 0);
+ #endif
+@@ -628,7 +670,7 @@
+             
+             for (ii = 0, pm = lmatch_if; pm->mi_name; pm++) {
+                 len = strlen(pm->mi_name);
+-                if (0 == strncmp(entry->name, pm->mi_name, len)) {
++                if (0 == strncmp(entry->localname, pm->mi_name, len)) {
+                     entry->type = pm->mi_type;
+                     break;
+                 }
+@@ -648,7 +690,7 @@
+                 defaultspeed = 0;
+             }
+             speed = netsnmp_linux_interface_get_if_speed(fd,
+-                    entry->name, defaultspeed);
++                    entry->localname, defaultspeed);
+             if (speed > 0xffffffffL) {
+                 entry->speed = 0xffffffff;
+             } else
+@@ -712,7 +754,9 @@
+          * add to container
+          */
+         CONTAINER_INSERT(container, entry);
++        snmp_log(LOG_DEBUG, "interface inserted [%s / %s]\n",ns, ifstart);
+     }
++    if (ns) { close(ns_fd); setns(ns_prev_fd, 0); close(ns_prev_fd); }
+ #ifdef NETSNMP_ENABLE_IPV6
+     netsnmp_access_ipaddress_container_free(addr_container, 0);
+ #endif
+@@ -721,6 +765,66 @@
+     return 0;
+ }
+ 
++
++int
++netsnmp_arch_interface_container_load(netsnmp_container* container,
++                                      u_int load_flags)
++{
++	int rc = 0;
++	struct dirent *dent;
++	DIR *dir;
++	char ns[128];
++	char nsdir[] = "/var/run/netns/";
++	char *nstable[SNMP_IFINDEX_BITS_POW];
++	int nsindex=0;
++
++	netsnmp_assert(SNMP_NETNS_NAME_MAXLENGTH <= sizeof(ns)-sizeof(nsdir));
++
++	//const char *SNMP_NETNS = getenv("SNMP_NETNS");
++
++	if (1) {
++		dir = opendir(nsdir);
++		if (dir) {
++			while ((dent = readdir(dir)) != NULL) {
++				if (strcmp(dent->d_name, ".") == 0) continue;
++				if (strcmp(dent->d_name, "..") == 0) continue;
++				if (strlen(dent->d_name) + 1 >= SNMP_NETNS_NAME_MAXLENGTH) {
++					snmp_log(LOG_ERR, "skipping one netns (name limit: %i)\n", SNMP_NETNS_NAME_MAXLENGTH);
++					continue;
++				}
++				if (nsindex >= sizeof(nstable)/sizeof(char*) - 1) { /* nstable[] is NULL terminated */
++					snmp_log(LOG_ERR,
++							"netsnmp_arch_interface_container_load: "
++							"too many network namespaces: %i.\n", nsindex);
++					break;
++				}
++				snprintf(ns, sizeof(ns)-1, "%s%s", nsdir, dent->d_name);
++				ns[sizeof(ns)-1] = '\0';
++				nstable[nsindex++] = strdup(ns);
++			}
++			nstable[nsindex]=NULL;
++			closedir(dir);
++
++			qsort(&nstable, nsindex, sizeof(char*), cmpstringp);
++
++			for (nsindex=0; ; nsindex++) {
++				if (NULL == nstable[nsindex]) break;
++				DEBUGMSGTL(("access:interface:arch:netns", "following netns [%s] netns#%i\n", ns, nsindex));
++				rc |= netsnmp_arch_interface_container_load_entry(
++						container, load_flags, nstable[nsindex], nsindex+1, nstable[nsindex] + sizeof(nsdir)-1);
++						/* index 0 is reserved for global ns (this nsindex+1) */
++			}
++		} else {
++			DEBUGMSGTL(("access:interface:arch:netns", "unable to read netns dir [%s]\n", nsdir));
++		}
++	} else {
++			DEBUGMSGTL(("access:interface:arch:netns", "netns disabled by env [%s]\n", SNMP_NETNS));
++	}
++	//rc |= netsnmp_arch_interface_container_load_entry(container, load_flags, NULL, 0, NULL);
++	DEBUGMSGTL(("access:interface:arch:netns", "leaving netsnmp_arch_interface_container_load\n"));
++	return rc;
++}
++
+ int
+ netsnmp_arch_set_admin_status(netsnmp_interface_entry * entry,
+                               int ifAdminStatus_val)
+diff -Nuar a/agent/mibgroup/if-mib/ifTable/ifTable.c b/agent/mibgroup/if-mib/ifTable/ifTable.c
+--- a/agent/mibgroup/if-mib/ifTable/ifTable.c	2011-01-12 22:37:09.000000000 +0800
++++ b/agent/mibgroup/if-mib/ifTable/ifTable.c	2021-10-18 15:33:31.589860959 +0800
+@@ -198,7 +198,7 @@
+      */
+     if (NULL == user_init_ctx)
+         rowreq_ctx->data.ifentry =
+-            netsnmp_access_interface_entry_create(NULL, 0);
++            netsnmp_access_interface_entry_create(NULL, NULL, 0);
+     else
+         rowreq_ctx->data.ifentry =
+             (netsnmp_interface_entry *) user_init_ctx;
+diff -Nuar a/agent/mibgroup/if-mib/ifTable/ifTable_interface.c b/agent/mibgroup/if-mib/ifTable/ifTable_interface.c
+--- a/agent/mibgroup/if-mib/ifTable/ifTable_interface.c	2006-10-20 04:38:00.000000000 +0800
++++ b/agent/mibgroup/if-mib/ifTable/ifTable_interface.c	2021-10-18 15:29:37.559113021 +0800
+@@ -1379,10 +1379,9 @@
+         }
+         else {
+             rowreq_ctx->undo->ifentry =
+-                netsnmp_access_interface_entry_create(rowreq_ctx->data.ifentry->
+-                                                      name,
+-                                                      rowreq_ctx->data.ifentry->
+-                                                      index);
++                netsnmp_access_interface_entry_create(rowreq_ctx->data.ifentry->localname,
++                                                      rowreq_ctx->data.ifentry->ns,
++                                                      rowreq_ctx->data.ifentry->index);
+             if (NULL == rowreq_ctx->undo->ifentry) {
+                 rc = SNMP_ERR_RESOURCEUNAVAILABLE;
+                 ifTable_release_data(rowreq_ctx->undo);
+diff -Nuar a/include/net-snmp/data_access/interface.h b/include/net-snmp/data_access/interface.h
+--- a/include/net-snmp/data_access/interface.h	2010-02-05 17:48:46.000000000 +0800
++++ b/include/net-snmp/data_access/interface.h	2021-10-15 18:26:01.000000000 +0800
+@@ -129,6 +129,8 @@
+      *  Typically constant for a given interface
+      */
+     char   *name;
++    char   *localname;
++    char   *ns;
+     char   *descr;
+     int     type;
+     u_int   speed;
+@@ -220,7 +222,7 @@
+  * create/free an ifentry
+  */
+ netsnmp_interface_entry *
+-netsnmp_access_interface_entry_create(const char *name, oid if_index);
++netsnmp_access_interface_entry_create(const char *localname, const char *ns, oid if_index);
+ 
+ void netsnmp_access_interface_entry_free(netsnmp_interface_entry * entry);
+ 

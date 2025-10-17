@@ -1,0 +1,58 @@
+--- a/net/ipv4/netfilter/nf_conntrack_l3proto_ipv4.c	2022-01-24 23:50:25.787439051 -0500
++++ b/net/ipv4/netfilter/nf_conntrack_l3proto_ipv4.c	2022-01-25 03:55:09.813791749 -0500
+@@ -119,7 +119,7 @@
+ 			    ct, ctinfo);
+ }
+ 
+-static unsigned int ipv4_confirm(void *priv,
++unsigned int ipv4_confirm(void *priv,
+ 				 struct sk_buff *skb,
+ 				 const struct nf_hook_state *state)
+ {
+@@ -130,6 +130,9 @@
+ 	if (!ct || ctinfo == IP_CT_RELATED_REPLY)
+ 		goto out;
+ 
++	if (nf_ct_is_confirmed(ct))
++		goto out;
++
+ 	/* adjust seqs for loopback traffic only in outgoing direction */
+ 	if (test_bit(IPS_SEQ_ADJUST_BIT, &ct->status) &&
+ 	    !nf_is_loopback_packet(skb)) {
+@@ -142,6 +145,7 @@
+ 	/* We've seen it coming out the other side: confirm it */
+ 	return nf_conntrack_confirm(skb);
+ }
++EXPORT_SYMBOL(ipv4_confirm);
+ 
+ static unsigned int ipv4_conntrack_in(void *priv,
+ 				      struct sk_buff *skb,
+--- a/net/ipv6/netfilter/nf_conntrack_l3proto_ipv6.c	2022-01-24 23:50:36.240718032 -0500
++++ b/net/ipv6/netfilter/nf_conntrack_l3proto_ipv6.c	2022-01-25 03:56:15.649535680 -0500
+@@ -131,7 +131,7 @@
+ 	return helper->help(skb, protoff, ct, ctinfo);
+ }
+ 
+-static unsigned int ipv6_confirm(void *priv,
++unsigned int ipv6_confirm(void *priv,
+ 				 struct sk_buff *skb,
+ 				 const struct nf_hook_state *state)
+ {
+@@ -145,6 +145,9 @@
+ 	if (!ct || ctinfo == IP_CT_RELATED_REPLY)
+ 		goto out;
+ 
++	if (nf_ct_is_confirmed(ct))
++		goto out;
++
+ 	protoff = ipv6_skip_exthdr(skb, sizeof(struct ipv6hdr), &pnum,
+ 				   &frag_off);
+ 	if (protoff < 0 || (frag_off & htons(~0x7)) != 0) {
+@@ -164,6 +167,7 @@
+ 	/* We've seen it coming out the other side: confirm it */
+ 	return nf_conntrack_confirm(skb);
+ }
++EXPORT_SYMBOL(ipv6_confirm);
+ 
+ static unsigned int ipv6_conntrack_in(void *priv,
+ 				      struct sk_buff *skb,

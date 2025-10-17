@@ -1,0 +1,2 @@
+/etc/modules.d/05-liblogger
+/lib/modules/4.14.76/liblogger.ko

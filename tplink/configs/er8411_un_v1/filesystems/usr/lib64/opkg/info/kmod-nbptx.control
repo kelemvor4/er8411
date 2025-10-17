@@ -1,0 +1,9 @@
+Package: kmod-nbptx
+Version: 4.14.76+1-0.1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391)
+Source: package/tplink/netbios-passthrough
+Section: net
+Maintainer: yaopeiyong <yaopeiyong@tp-link.net>
+Architecture: all
+Installed-Size: 5690
+Description:  Netbios-Passthrough 

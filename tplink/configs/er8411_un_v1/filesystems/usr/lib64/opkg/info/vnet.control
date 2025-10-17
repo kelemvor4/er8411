@@ -1,0 +1,8 @@
+Package: vnet
+Version: 1-0.1
+Depends: libc, iproute2
+Source: package/tplink/vnet
+Section: net
+Architecture: cn913x
+Installed-Size: 10424
+Description:  vlan network management and virtual interface management.

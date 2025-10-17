@@ -1,0 +1,46 @@
+{
+    "id": 1,
+    "result": {
+        "ports": [
+            1,2,4,5
+        ],
+        "para": [
+            {
+                "port_state": "on",
+                "port": 1,
+                "negotiation_mode": "auto",
+                "flowcontrol": "off",
+                "max_speed":"1000M"
+            },
+            {
+                "port_state": "on",
+                "port": 2,
+                "negotiation_mode": "10MH",
+                "flowcontrol": "on",
+                "max_speed":"200M"
+            },
+            {
+                "port_state": "on",
+                "port": 3,
+                "negotiation_mode": "10MF",
+                "flowcontrol": "off",
+                "max_speed":"200M"
+            },
+            {
+                "port_state": "on",
+                "port": 4,
+                "negotiation_mode": "100MH",
+                "flowcontrol": "on",
+                "max_speed":"1000M"
+            },
+            {
+                "port_state": "on",
+                "port": 5,
+                "negotiation_mode": "100MF",
+                "flowcontrol": "off",
+                "max_speed":"1000M"
+            }
+        ]
+    },
+    "error_code": "0"
+}

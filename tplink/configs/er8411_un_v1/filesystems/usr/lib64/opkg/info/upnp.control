@@ -1,0 +1,8 @@
+Package: upnp
+Version: 0.1-1
+Depends: libc, libpthread, libuci, libcomm, libubus, ubus, ubusd
+Source: package/tplink/upnp
+Section: base
+Architecture: cn913x
+Installed-Size: 63582
+Description:  upnp for TP-Link

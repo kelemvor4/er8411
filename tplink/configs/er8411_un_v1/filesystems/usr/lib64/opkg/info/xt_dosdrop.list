@@ -1,0 +1,3 @@
+/usr/lib/iptables/libxt_dosdrop.so
+/etc/modules.d/90-xt_dosdrop
+/lib/modules/4.14.76/xt_dosdrop.ko

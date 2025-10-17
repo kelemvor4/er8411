@@ -1,0 +1,61 @@
+From ef326fc28dd37d43eb7216b203ef7c8a5cba1800 Mon Sep 17 00:00:00 2001
+From: Stefan Chulski <stefanc@marvell.com>
+Date: Sun, 11 Jul 2021 09:11:53 -0700
+Subject: [PATCH 2/2] net: mvpp2: Add ksettings cross phy interface
+ configuration support
+
+Proposal:
+speed change 10G/5G/2.5G/1G over ethtool ksettings
+
+Current situation:
+- Init with speed=10G, autoneg=ON and
+ advertising for 10/100/1000M(baseT)/10G(baseKR/SR/LR)
+- Speed set to 1G failed
+
+Code findings:
+Port speed change mvpp2_mac_config() called from phylink
+applied upon the given INTERFACE-TYPE but not upon speed
+=> The required FIX is in the phylink:
+=> phylink_ethtool_ksettings_set() should modify the
+   PHY_INTERFACE_MODE_xx (10GKR/5KR/2500BASEX/2500BASEX/1000BASEX)
+   according to the required kset.speed if PHYDEV doesn't exist
+
+SOLUTIONs:
+mvpp2_get_interface_by_speed() introduced
+
+Change-Id: I906e3c695c4ebcd48072aaf284282997b228ea9d
+Signed-off-by: Stefan Chulski <stefanc@marvell.com>
+Reviewed-on: https://sj1git1.cavium.com/c/IP/SW/kernel/linux/+/56077
+Tested-by: sa_ip-sw-jenkins <sa_ip-sw-jenkins@marvell.com>
+Reviewed-by: Yan Markman <ymarkman@marvell.com>
+--- a/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c
++++ b/drivers/net/ethernet/marvell/mvpp2/mvpp2_main.c
+@@ -6076,6 +6076,18 @@ static void mvpp2_port_copy_mac_addr(str
+ 	eth_hw_addr_random(dev);
+ }
+ 
++static void mvpp2_get_interface_by_speed(struct phylink_link_state *state)
++{
++	if (state->speed == SPEED_1000)
++		state->interface = PHY_INTERFACE_MODE_1000BASEX;
++	else if (state->speed == SPEED_2500)
++		state->interface = PHY_INTERFACE_MODE_2500BASEX;
++	else if (state->speed == SPEED_5000)
++		state->interface = PHY_INTERFACE_MODE_5GKR;
++	else if (state->speed == SPEED_10000)
++		state->interface = PHY_INTERFACE_MODE_10GKR;
++}
++
+ static void mvpp2_phylink_validate(struct net_device *dev,
+ 				   unsigned long *supported,
+ 				   struct phylink_link_state *state)
+@@ -6083,6 +6095,9 @@ static void mvpp2_phylink_validate(struc
+ 	struct mvpp2_port *port = netdev_priv(dev);
+ 	__ETHTOOL_DECLARE_LINK_MODE_MASK(mask) = { 0, };
+ 
++	if (!port->phy_exist)
++		mvpp2_get_interface_by_speed(state);
++
+ 	/* Invalid combinations */
+ 	switch (state->interface) {
+ 	case PHY_INTERFACE_MODE_10GKR:

@@ -1,0 +1,9 @@
+Package: libipt_urlset_match
+Version: 1-0.1
+Depends: libc, iptables, kmod-ipt-conntrack, kmod-urlset
+Source: package/tplink/libipt_urlset_match
+Section: net
+Maintainer: luopei
+Architecture: all
+Installed-Size: 2902
+Description:  this is part of urlset for matching

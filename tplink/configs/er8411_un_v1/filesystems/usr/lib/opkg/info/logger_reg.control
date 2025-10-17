@@ -1,0 +1,9 @@
+Package: logger_reg
+Version: 1.0
+Depends: libc, liblogger, loggerd
+Source: package/tplink/logger
+Section: TP-LINK
+Maintainer: TP-LINK
+Architecture: cn913x
+Installed-Size: 2101
+Description:  Log command for user

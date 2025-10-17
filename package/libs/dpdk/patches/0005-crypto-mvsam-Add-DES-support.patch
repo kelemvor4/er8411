@@ -1,0 +1,62 @@
+From d9ef1bf8a737eeda90af9db7af8d7353e8c725b3 Mon Sep 17 00:00:00 2001
+From: Liron Himi <lironh@marvell.com>
+Date: Wed, 18 May 2022 15:01:57 +0300
+Subject: [PATCH] crypto/mvsam: Add DES support
+
+Signed-off-by: Liron Himi <lironh@marvell.com>
+Change-Id: I5233a52601ffcad56543f511a558e453034bf61b
+---
+ drivers/crypto/mvsam/rte_mrvl_pmd.c     |  5 +++++
+ drivers/crypto/mvsam/rte_mrvl_pmd_ops.c | 20 ++++++++++++++++++++
+ 2 files changed, 25 insertions(+)
+
+diff --git a/drivers/crypto/mvsam/rte_mrvl_pmd.c b/drivers/crypto/mvsam/rte_mrvl_pmd.c
+index dd07e4e8f4..2a9f4c12ac 100644
+--- a/drivers/crypto/mvsam/rte_mrvl_pmd.c
++++ b/drivers/crypto/mvsam/rte_mrvl_pmd.c
+@@ -85,6 +85,11 @@ struct cipher_params_mapping cipher_map[] = {
+ 	[RTE_CRYPTO_CIPHER_NULL] = {
+ 		.supported = ALGO_SUPPORTED,
+ 		.cipher_alg = SAM_CIPHER_NONE },
++	[RTE_CRYPTO_CIPHER_DES_CBC] = {
++		.supported = ALGO_SUPPORTED,
++		.cipher_alg = SAM_CIPHER_DES,
++		.cipher_mode = SAM_CIPHER_CBC,
++		.max_key_len = BITS2BYTES(64) },
+ 	[RTE_CRYPTO_CIPHER_3DES_CBC] = {
+ 		.supported = ALGO_SUPPORTED,
+ 		.cipher_alg = SAM_CIPHER_3DES,
+diff --git a/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c b/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c
+index e972df7c8f..84d9f3b2ee 100644
+--- a/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c
++++ b/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c
+@@ -394,6 +394,26 @@ static const struct rte_cryptodev_capabilities
+ 			}, }
+ 		}, }
+ 	},
++	{	/* DES CBC */
++		.op = RTE_CRYPTO_OP_TYPE_SYMMETRIC,
++		{.sym = {
++			.xform_type = RTE_CRYPTO_SYM_XFORM_CIPHER,
++			{.cipher = {
++				.algo = RTE_CRYPTO_CIPHER_DES_CBC,
++				.block_size = 8,
++				.key_size = {
++					.min = 8,
++					.max = 8,
++					.increment = 0
++				},
++				.iv_size = {
++					.min = 8,
++					.max = 8,
++					.increment = 0
++				}
++			}, }
++		}, }
++	},
+ 	{	/* 3DES CBC */
+ 		.op = RTE_CRYPTO_OP_TYPE_SYMMETRIC,
+ 		{.sym = {
+-- 
+2.28.0
+

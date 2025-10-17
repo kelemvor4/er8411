@@ -1,0 +1,368 @@
+--- a/net/core/dev.c	2022-03-15 16:48:59.870562385 +0800
++++ b/net/core/dev.c	2022-03-15 18:44:03.015177642 +0800
+@@ -157,10 +157,14 @@ int (* fastpath_lookup_chan)(u16 call_id
+ int (* fastpath_lookup_rchan)(int is_pper, u16 *call_id, u16 *r_call_id, u32 s_addr, u32 d_addr);
+ int (* fastpath_update_chan)(u16 call_id, u32 s_addr, u8 *ghdr);
+ int (* fastpath_add_pptp_header)(u16 call_id, u32 s_addr, struct sk_buff *skb);
++void* (*fastpath_get_state)(u16 call_id, u32 s_saddr, int dir, int is_peer);
++struct sk_buff* (* fastpath_decompress)(u16 call_id, u32 s_addr, struct sk_buff *skb, int offset);
+ EXPORT_SYMBOL(fastpath_lookup_chan);
+ EXPORT_SYMBOL(fastpath_lookup_rchan);
+ EXPORT_SYMBOL(fastpath_update_chan);
+ EXPORT_SYMBOL(fastpath_add_pptp_header);
++EXPORT_SYMBOL(fastpath_get_state);
++EXPORT_SYMBOL(fastpath_decompress);
+ int (* fastpath_lookup_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
+ int (* fastpath_lookup_rsession)(struct net *net, int peer, u32 *p_tunnel_id, u32 *p_session_id, u16 *p_hdrflags);
+ int (* fastpath_update_session)(struct net *net, u32 tunnel_id, u32 session_id, u16 hdrflags);
+
+--- a/drivers/net/ppp/pptp.c	2022-03-30 19:02:30.165391827 +0800
++++ b/drivers/net/ppp/pptp.c	2022-03-30 19:08:34.334367300 +0800
+@@ -59,6 +59,11 @@ extern int (*fastpath_lookup_chan)(u16 c
+ extern int (*fastpath_lookup_rchan)(int is_pper, u16 *call_id, u16 *r_call_id, u32 s_addr, u32 d_addr);
+ extern int (*fastpath_update_chan)(u16 call_id, u32 s_addr, u8 *ghdr);
+ extern int (*fastpath_add_pptp_header)(u16 call_id, u32 s_addr, struct sk_buff *skb);
++extern void* (*fastpath_get_state)(u16 call_id, u32 s_saddr, int dir, int is_peer);
++extern struct sk_buff* (*fastpath_decompress)(u16 call_id, u32 s_addr, struct sk_buff *skb, int offset);
++extern void* ppp_get_state(struct ppp_channel *chan, int dir);
++extern struct sk_buff*
++ppp_decompress_frame_no_rekey(struct ppp_channel *chan, struct sk_buff *skb, int offset);
+ 
+ static struct pppox_sock *lookup_chan(u16 call_id, __be32 s_addr)
+ {
+@@ -289,6 +294,85 @@ static int pptp_add_pptp_header(u16 call
+ 	return 1;
+ }
+ 
++static void* pptp_get_state(u16 call_id, __be32 s_addr, int dir, int is_peer)
++{
++	struct pppox_sock *sock = NULL;
++	struct pptp_opt *opt;
++	int i = 0;
++
++	if(!is_peer)
++	{
++		sock = lookup_chan(call_id, s_addr);
++		if (sock) sock_put(sk_pppox(sock));
++	}
++	else
++	{
++		rcu_read_lock();
++		i = 1;
++		for_each_set_bit_from(i, callid_bitmap, MAX_CALLID) {
++			sock = rcu_dereference(callid_sock[i]);
++			if (!sock)
++				continue;
++			opt = &sock->proto.pptp;
++			if (opt->dst_addr.call_id == call_id &&
++				  opt->src_addr.sin_addr.s_addr == s_addr)
++				break;
++		}
++		rcu_read_unlock();
++	}
++	return sock ? ppp_get_state(&sock->chan, dir) : NULL;
++}
++
++/*decompress the encompressed frame in post routing hook*/
++static struct sk_buff* pptp_decomp_no_rekey(u16 call_id, __be32 s_addr, 
++									struct sk_buff *skb, int offset)
++{
++	struct pppox_sock *sock;
++	struct pptp_opt *opt;
++	struct sk_buff *ns;
++	struct sock *sk;
++	struct net *net;
++	struct rtable *rt;
++	struct flowi4 fl4;
++	int i;
++	
++	/* look up pptp-channel */
++	rcu_read_lock();
++	i = 1;
++	for_each_set_bit_from(i, callid_bitmap, MAX_CALLID) {
++		sock = rcu_dereference(callid_sock[i]);
++		if (!sock)
++			continue;
++		opt = &sock->proto.pptp;
++		if (opt->dst_addr.call_id == call_id &&
++			  opt->src_addr.sin_addr.s_addr == s_addr)
++			break;
++	}
++	rcu_read_unlock();
++	if(!sock) {
++		return NULL;
++	}
++	
++	skb = ppp_decompress_frame_no_rekey(&sock->chan, skb, offset);
++	if(!skb) {
++		return NULL;
++	}
++	sk = (struct sock *)sock->chan.private;
++	net = sock_net(sk);
++	rt = ip_route_output_ports(net, &fl4, NULL,
++				   opt->dst_addr.sin_addr.s_addr,
++				   opt->src_addr.sin_addr.s_addr,
++				   0, 0, IPPROTO_GRE,
++				   RT_TOS(0), sk->sk_bound_dev_if);
++	if(IS_ERR(rt)) {
++		return skb;
++	}
++	
++	skb_dst_drop(skb);
++	skb_dst_set(skb, &rt->dst);
++	return skb;
++}
++
+ static int pptp_xmit(struct ppp_channel *chan, struct sk_buff *skb)
+ {
+ 	struct sock *sk = (struct sock *) chan->private;
+@@ -848,6 +932,10 @@ static int __init pptp_init_module(void)
+ 	RCU_INIT_POINTER(fastpath_update_chan, pptp_update_chan);
+ 	BUG_ON(fastpath_add_pptp_header != NULL);
+ 	RCU_INIT_POINTER(fastpath_add_pptp_header, pptp_add_pptp_header);
++	BUG_ON(fastpath_decompress != NULL);
++	RCU_INIT_POINTER(fastpath_decompress, pptp_decomp_no_rekey);
++	BUG_ON(fastpath_get_state != NULL);
++	RCU_INIT_POINTER(fastpath_get_state, pptp_get_state);
+ 
+ 	return 0;
+ 
+@@ -867,6 +955,8 @@ static void __exit pptp_exit_module(void
+ 	RCU_INIT_POINTER(fastpath_lookup_rchan, NULL);
+ 	RCU_INIT_POINTER(fastpath_update_chan, NULL);
+ 	RCU_INIT_POINTER(fastpath_add_pptp_header, NULL);
++	RCU_INIT_POINTER(fastpath_decompress, NULL);
++	RCU_INIT_POINTER(fastpath_get_state, NULL);
+ 	unregister_pppox_proto(PX_PROTO_PPTP);
+ 	proto_unregister(&pptp_sk_proto);
+ 	gre_del_protocol(&gre_pptp_protocol, GREPROTO_PPTP);
+
+--- a/drivers/net/ppp/ppp_mppe.c	2021-04-12 14:51:57.000000000 +0800
++++ b/drivers/net/ppp/ppp_mppe.c	2022-03-15 18:51:42.646615549 +0800
+@@ -469,6 +469,118 @@ static void mppe_decomp_reset(void *arg)
+ 	return;
+ }
+ 
++static int
++mppe_decompress_no_rekey(void *arg, unsigned char *ibuf, int isize, unsigned char *obuf,
++		int osize)
++{
++	struct ppp_mppe_state *state = (struct ppp_mppe_state *) arg;
++	SKCIPHER_REQUEST_ON_STACK(req, state->arc4);
++	unsigned ccount;
++	int flushed = MPPE_BITS(ibuf) & MPPE_BIT_FLUSHED;
++	struct scatterlist sg_in[1], sg_out[1];
++
++	if (isize <= PPP_HDRLEN + MPPE_OVHD) {
++		if (state->debug)
++			printk(KERN_DEBUG
++			       "mppe_decompress[%d]: short pkt (%d)\n",
++			       state->unit, isize);
++		return DECOMP_ERROR;
++	}
++
++	/*
++	 * Make sure we have enough room to decrypt the packet.
++	 * Note that for our test we only subtract 1 byte whereas in
++	 * mppe_compress() we added 2 bytes (+MPPE_OVHD);
++	 * this is to account for possible PFC.
++	 */
++	if (osize < isize - MPPE_OVHD - 1) {
++		printk(KERN_DEBUG "mppe_decompress[%d]: osize too small! "
++		       "(have: %d need: %d)\n", state->unit,
++		       osize, isize - MPPE_OVHD - 1);
++		return DECOMP_ERROR;
++	}
++	osize = isize - MPPE_OVHD - 2;	/* assume no PFC */
++
++	ccount = MPPE_CCOUNT(ibuf);
++	
++	/*
++	 * Fill in the first part of the PPP header.  The protocol field
++	 * comes from the decrypted data.
++	 */
++	/* set arc4 key */
++	#if 0
++	printk(KERN_ERR"###NR decompress:\n");
++	printk(KERN_ERR
++       "###keys: master: %*phN session: %*phN\n",
++       (int)sizeof(state->master_key), state->master_key,
++       (int)sizeof(state->session_key), state->session_key);
++	#endif
++	crypto_skcipher_setkey(state->arc4, state->session_key, state->keylen);
++	obuf[0] = PPP_ADDRESS(ibuf);	/* +1 */
++	obuf[1] = PPP_CONTROL(ibuf);	/* +1 */
++	obuf += 2;
++	ibuf += PPP_HDRLEN + MPPE_OVHD;
++	isize -= PPP_HDRLEN + MPPE_OVHD;	/* -6 */
++	/* net osize: isize-4 */
++	
++	/*
++	 * Decrypt the first byte in order to check if it is
++	 * a compressed or uncompressed protocol field.
++	 */
++	sg_init_table(sg_in, 1);
++	sg_init_table(sg_out, 1);
++	setup_sg(sg_in, ibuf, 1);
++	setup_sg(sg_out, obuf, 1);
++
++	skcipher_request_set_tfm(req, state->arc4);
++	skcipher_request_set_callback(req, 0, NULL, NULL);
++	skcipher_request_set_crypt(req, sg_in, sg_out, 1, NULL);
++	if (crypto_skcipher_decrypt(req)) {
++		printk(KERN_DEBUG "crypto_cypher_decrypt failed\n");
++		osize = DECOMP_ERROR;
++		goto out_zap_req;
++	}
++
++	/*
++	 * Do PFC decompression.
++	 * This would be nicer if we were given the actual sk_buff
++	 * instead of a char *.
++	 */
++	if ((obuf[0] & 0x01) != 0) {
++		obuf[1] = obuf[0];
++		obuf[0] = 0;
++		obuf++;
++		osize++;
++	}
++
++	/* And finally, decrypt the rest of the packet. */
++	setup_sg(sg_in, ibuf + 1, isize - 1);
++	setup_sg(sg_out, obuf + 1, osize - 1);
++	skcipher_request_set_crypt(req, sg_in, sg_out, isize - 1, NULL);
++	
++	if (crypto_skcipher_decrypt(req)) {
++		printk(KERN_DEBUG "crypto_cypher_decrypt failed\n");
++		osize = DECOMP_ERROR;
++		goto out_zap_req;
++	}
++
++	/* good packet credit */
++
++out_zap_req:
++	skcipher_request_zero(req);
++	return osize;
++
++sanity_error:
++	if (state->sanity_errors < SANITY_MAX)
++		return DECOMP_ERROR;
++	else
++		/* Take LCP down if the peer is sending too many bogons.
++		 * We don't want to do this for a single or just a few
++		 * instances since it could just be due to packet corruption.
++		 */
++		return DECOMP_FATALERROR;
++}
++
+ /*
+  * Decompress (decrypt) an MPPE packet.
+  */
+@@ -708,6 +820,7 @@ static struct compressor ppp_mppe = {
+ 	.decomp_init    = mppe_decomp_init,
+ 	.decomp_reset   = mppe_decomp_reset,
+ 	.decompress     = mppe_decompress,
++	.decomp_norekey = mppe_decompress_no_rekey,
+ 	.incomp         = mppe_incomp,
+ 	.decomp_stat    = mppe_comp_stats,
+ 	.owner          = THIS_MODULE,
+
+--- a/drivers/net/ppp/ppp_generic.c	2022-03-30 19:02:30.133391909 +0800
++++ a/drivers/net/ppp/ppp_generic.c	2022-03-30 19:14:47.104589600 +0800
+@@ -2278,6 +2278,72 @@ ppp_decompress_frame(struct ppp *ppp, st
+ 	return skb;
+ }
+ 
++struct sk_buff*
++ppp_decompress_frame_no_rekey(struct ppp_channel *chan, struct sk_buff *skb, int offset)
++{
++	struct channel *pch = chan->ppp;
++	struct ppp *ppp = NULL;
++	struct sk_buff *ns;
++	int len = 0;
++	int proto = 0;
++
++	if (!pch)
++		return NULL;
++	/* Until we fix all the decompressor's need to make sure
++	 * data portion is linear.
++	 */
++	if (!pskb_may_pull(skb, skb->len))
++		return NULL;
++	skb_pull(skb, offset);
++	proto = be16_to_cpu(*((uint16_t *)((skb->data) + 2)));
++	if (proto == PPP_COMP) {
++		int obuff_size;
++
++		ppp = pch->ppp;
++		switch(ppp->xcomp->compress_proto) {
++		case CI_MPPE:
++			obuff_size = ppp->mru + PPP_HDRLEN + 1;
++			break;
++		default:
++			obuff_size = ppp->mru + PPP_HDRLEN;
++			break;
++		}
++
++		ns = dev_alloc_skb(obuff_size);
++		if (!ns) {
++			netdev_err(ppp->dev, "ppp_decompress_frame: "
++				   "no memory\n");
++			return NULL;
++		}
++		/* In order not to disturb the order of the mession keys 
++		 * in the rcomp, we used the xcomp to decompress the frame,
++		 * while it should have been decompressed by the rcomp */
++		len = ppp->xcomp->decomp_norekey(ppp->xc_state, skb->data,
++				skb->len, ns->data, obuff_size);
++		if (len < 0) {
++			kfree_skb(ns);
++			return NULL;
++		}
++		skb_push(skb, offset);
++		skb_push(ns, offset);
++		memcpy(ns->data, skb->data, offset);
++		consume_skb(skb);
++		skb = ns;
++		skb_put(skb, len);	
++	} 
++	return skb;
++}
++
++void* ppp_get_state(struct ppp_channel *chan, int dir)
++{
++	struct channel *pch = chan->ppp;
++	struct ppp *ppp = pch->ppp;
++	if(ppp->xc_state && ppp->rc_state)		
++		return dir ? ppp->xc_state : ppp->rc_state;
++	else
++		return NULL;
++}
++
+ #ifdef CONFIG_PPP_MULTILINK
+ /*
+  * Receive a multilink frame.
+@@ -3408,6 +3474,8 @@ EXPORT_SYMBOL(ppp_unregister_compressor)
+ EXPORT_SYMBOL(ppp_dev_to_chanindex);
+ EXPORT_SYMBOL(ppp_chanindex_to_dev);
+ EXPORT_SYMBOL(ppp_chanindex_to_chan);
++EXPORT_SYMBOL(ppp_decompress_frame_no_rekey);
++EXPORT_SYMBOL(ppp_get_state);
+ MODULE_LICENSE("GPL");
+ MODULE_ALIAS_CHARDEV(PPP_MAJOR, 0);
+ MODULE_ALIAS_RTNL_LINK("ppp");
+
+
+--- a/include/linux/ppp-comp.h	2021-04-12 14:51:59.000000000 +0800
++++ b/include/linux/ppp-comp.h	2022-03-15 18:53:19.979874837 +0800
+@@ -70,6 +70,10 @@ struct compressor {
+ 	/* Reset a decompressor */
+ 	void	(*decomp_reset) (void *state);
+ 
++	/* Decompress a packet without rekey. */
++	int	(*decomp_norekey) (void *state, unsigned char *ibuf, int isize,
++				unsigned char *obuf, int osize);
++	
+ 	/* Decompress a packet. */
+ 	int	(*decompress) (void *state, unsigned char *ibuf, int isize,
+ 				unsigned char *obuf, int osize);

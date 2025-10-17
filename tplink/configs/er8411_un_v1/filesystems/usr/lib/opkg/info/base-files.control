@@ -1,0 +1,8 @@
+Package: base-files
+Version: 156-unknown
+Depends: libc, netifd, procd, jsonfilter
+Source: package/base-files
+Section: base
+Architecture: cn913x
+Installed-Size: 84217
+Description:  This package contains a base filesystem and system scripts for OpenWrt.

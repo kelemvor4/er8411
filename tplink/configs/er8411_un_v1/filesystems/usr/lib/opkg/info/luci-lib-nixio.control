@@ -1,0 +1,9 @@
+Package: luci-lib-nixio
+Version: 0.12+git-23.059.31759-c9a2027-1
+Depends: libc, luci-base
+Source: feeds/luci/contrib/package/luci
+Section: luci
+Maintainer: LuCI Development Team <luci@lists.subsignal.org>
+Architecture: cn913x
+Installed-Size: 29893
+Description:  NIXIO POSIX library

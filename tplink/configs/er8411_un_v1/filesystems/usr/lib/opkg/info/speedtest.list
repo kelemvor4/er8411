@@ -1,0 +1,6 @@
+/usr/lib/speedtest/speedtest.sh
+/etc/init.d/speedtest
+/usr/sbin/ookla
+/etc/config/speedtest.log
+/usr/sbin/speedtest
+/etc/config/speedtest.json

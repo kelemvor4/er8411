@@ -1,0 +1,31 @@
+{
+	"show":
+	{
+		"___help":"Display system information",
+		"history":
+		{
+			"___help":"Display command history",
+			"___priv":1,
+			"___mode":1
+		}
+	},
+	"clear":
+	{
+		"___help":"Clear statistic",
+		"history":
+		{
+			"___help":"Clear previously run commands",
+			"___priv":2,
+			"___mode":1
+		}
+	},
+	"reboot":
+	{
+		"___help":"Reboot device",
+		"___priv":2,
+		"___mode":2,
+		"___confirm":1,
+		"___confirm_str":" This will reboot device. Continue? ",
+		"___cancel_str":" System reboot is cancelled."
+	}
+}

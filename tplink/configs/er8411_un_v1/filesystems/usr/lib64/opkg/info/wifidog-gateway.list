@@ -1,0 +1,16 @@
+/usr/lib/libhttpd.so.0.0.0
+/etc/hotplug.d/iface/65-wifidog.sh
+/usr/bin/wifidog
+/lib/wportal/config.sh
+/usr/lib/libhttpd.so
+/etc/hotplug.d/vnet/65-wifidog.sh
+/usr/bin/wifidog-init
+/lib/wportal/auth_port_modify.sh
+/etc/init.d/wifidog
+/etc/hotplug.d/nat/65-wifidog.sh
+/usr/lib/libhttpd.so.0
+/usr/bin/wdctl
+/etc/wifidog-msg.html
+/etc/wifidog.conf
+/lib/wportal/core_wportal.sh
+/etc/config/wportal

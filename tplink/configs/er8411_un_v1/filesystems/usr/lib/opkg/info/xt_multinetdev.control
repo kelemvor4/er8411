@@ -1,0 +1,8 @@
+Package: xt_multinetdev
+Version: 1
+Depends: libc, iptables
+Source: package/tplink/xt_multinetdev
+Section: net
+Architecture: all
+Installed-Size: 3444
+Description:  TPLINK multi in/out netdev match extention

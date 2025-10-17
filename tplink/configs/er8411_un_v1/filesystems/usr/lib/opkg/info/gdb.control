@@ -1,0 +1,11 @@
+Package: gdb
+Version: 8.1-1
+Depends: libc, zlib, libreadline, libncurses, zlib
+Source: package/devel/gdb
+License: GPL-3.0+
+Section: devel
+Architecture: cn913x
+Installed-Size: 2735224
+Description:  GDB, the GNU Project debugger, allows you to see what is going on `inside'
+ another program while it executes -- or what another program was doing at the
+ moment it crashed.

@@ -1,0 +1,31 @@
+--- a/net/ipv6/ip6_input.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/ipv6/ip6_input.c	2021-06-03 04:29:10.648634032 -0400
+@@ -47,6 +47,9 @@
+ #include <net/inet_ecn.h>
+ #include <net/dst_metadata.h>
+ 
++int ipv6_pass_through_enable = 0;
++EXPORT_SYMBOL(ipv6_pass_through_enable);
++
+ int ip6_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
+ {
+ 	if (sysctl_ip_early_demux && !skb_dst(skb) && skb->sk == NULL) {
+@@ -69,7 +72,7 @@
+ 	struct inet6_dev *idev;
+ 	struct net *net = dev_net(skb->dev);
+ 
+-	if (skb->pkt_type == PACKET_OTHERHOST) {
++	if (!ipv6_pass_through_enable && skb->pkt_type == PACKET_OTHERHOST) {
+ 		kfree_skb(skb);
+ 		return NET_RX_DROP;
+ 	}
+--- a/net/bridge/br_fdb.c	2020-06-03 22:45:20.000000000 -0400
++++ b/net/bridge/br_fdb.c	2021-06-03 04:29:44.459579793 -0400
+@@ -389,6 +389,7 @@
+ 
+ 	return NULL;
+ }
++EXPORT_SYMBOL(__br_fdb_get);
+ 
+ #if IS_ENABLED(CONFIG_ATM_LANE)
+ /* Interface used by ATM LANE hook to test

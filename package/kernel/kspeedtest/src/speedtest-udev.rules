@@ -1,0 +1,2 @@
+#Rules file for the speedtest device driver. Install using 'make install-udev' or copy to /etc/udev/rules.d/
+KERNEL=="speedtest", SUBSYSTEM=="benchmark", MODE="0666"

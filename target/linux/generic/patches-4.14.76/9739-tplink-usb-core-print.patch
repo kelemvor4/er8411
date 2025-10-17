@@ -1,0 +1,39 @@
+diff --git a/drivers/usb/core/driver.c b/drivers/usb/core/driver.c
+index 687558e..10be7d6 100644
+--- a/drivers/usb/core/driver.c
++++ b/drivers/usb/core/driver.c
+@@ -968,8 +968,8 @@ int usb_register_driver(struct usb_driver *new_driver, struct module *owner,
+ 	if (retval)
+ 		goto out_newid;
+ 
+-	pr_info("%s: registered new interface driver %s\n",
+-			usbcore_name, new_driver->name);
++	/* pr_info("%s: registered new interface driver %s\n",
++			usbcore_name, new_driver->name); */
+ 
+ out:
+ 	return retval;
+@@ -997,8 +997,8 @@ EXPORT_SYMBOL_GPL(usb_register_driver);
+  */
+ void usb_deregister(struct usb_driver *driver)
+ {
+-	pr_info("%s: deregistering interface driver %s\n",
+-			usbcore_name, driver->name);
++	/* pr_info("%s: deregistering interface driver %s\n",
++			usbcore_name, driver->name); */
+ 
+ 	usb_remove_newid_files(driver);
+ 	driver_unregister(&driver->drvwrap.driver);
+diff --git a/kernel/module.c b/kernel/module.c
+index 2806c9b..01c049e 100644
+--- a/kernel/module.c
++++ b/kernel/module.c
+@@ -4360,7 +4360,7 @@ void print_modules(void)
+ 	/* Most callers should already have preempt disabled, but make sure */
+ 	preempt_disable();
+ 	list_for_each_entry_rcu(mod, &modules, list) {
+-		if (mod->state == MODULE_STATE_UNFORMED)
++		if (mod->state == MODULE_STATE_UNFORMED || (strstr(mod->name, "huawei") != NULL))
+ 			continue;
+ 		pr_cont(" %s%s", mod->name, module_flags(mod, buf));
+ 	}

@@ -1,0 +1,30 @@
+{
+    "id": 1, 
+    "others": {
+        "max_rules": 500
+    }, 
+    "result": [{
+        "name": "default",
+        "entry_id": "1",
+        "flag": "system",
+        "ref": "0",
+        "child_list": [
+            "u1","u2"
+        ],
+        "resource_group_list": []
+    },
+    {
+        "name": "yyyy",
+        "entry_id": "2",
+        "flag": "user",
+        "ref": "0",
+        "child_list": [
+            "u1"
+        ],
+        "resource_group_list": [
+            "resource_group_lan",
+            "resource_group_all"
+        ]
+    }], 
+    "error_code": "0"
+}

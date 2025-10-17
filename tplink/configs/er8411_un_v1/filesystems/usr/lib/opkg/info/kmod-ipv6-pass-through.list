@@ -1,0 +1,2 @@
+/lib/modules/4.14.76/ipv6-pass-through.ko
+/lib/netifd/proto/passthrough.sh

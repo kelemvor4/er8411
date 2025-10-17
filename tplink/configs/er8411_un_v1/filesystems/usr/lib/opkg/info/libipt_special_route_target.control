@@ -1,0 +1,8 @@
+Package: libipt_special_route_target
+Version: 1
+Depends: libc
+Source: package/tplink/libipt_special_route_target
+Section: new
+Architecture: cn913x
+Installed-Size: 1473
+Description:  special_route_target for TP-LINK.

@@ -1,0 +1,8 @@
+/lib/time_setting/led.sh
+/etc/init.d/time_setting
+/lib/time_setting/time.sh
+/lib/time_setting/set_time
+/etc/hotplug.d/iface/85-ntp
+/lib/time_setting/boot_done
+/etc/hotplug.d/wanhook/11-led
+/etc/init.d/zero_boot_done

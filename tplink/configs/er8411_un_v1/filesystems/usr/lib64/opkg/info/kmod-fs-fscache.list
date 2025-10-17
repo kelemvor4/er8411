@@ -1,0 +1,2 @@
+/lib/modules/4.14.76/fscache.ko
+/etc/modules.d/29-fs-fscache

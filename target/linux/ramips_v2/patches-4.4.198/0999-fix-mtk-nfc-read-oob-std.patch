@@ -1,0 +1,15 @@
+--- a/drivers/mtd/nand/mtk_nand_mt7621.c	2020-06-03 22:45:18.000000000 -0400
++++ b/drivers/mtd/nand/mtk_nand_mt7621.c	2021-10-14 06:15:32.966234036 -0400
+@@ -724,11 +724,7 @@
+ static int mtk_nfc_read_oob_std(struct mtd_info *mtd, struct nand_chip *chip,
+ 	int page)
+ {
+-	struct mtk_nfc *nfc = nand_get_controller_data(chip);
+-
+-	chip->cmdfunc(mtd, NAND_CMD_READ0, 0, page);
+-
+-	return mtk_nfc_read_page_hwecc(mtd, chip, nfc->buffer, 1, page);
++	return mtk_nfc_read_oob_raw(mtd, chip, page);
+ }
+ 
+ static inline void mtk_nfc_hw_init(struct mtk_nfc *nfc)

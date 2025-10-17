@@ -1,0 +1,9 @@
+Package: zombie_monitor
+Version: 1-0.0
+Depends: libc
+Source: package/tplink/zombie_monitor
+Section: net
+Maintainer: TP-LINK 
+Architecture: cn913x
+Installed-Size: 792
+Description:  zombie_monitor monitor for processes

@@ -1,0 +1,8 @@
+Package: load_balance
+Version: 0.1-1
+Depends: libc
+Source: package/tplink/load_balance
+Section: base
+Architecture: cn913x
+Installed-Size: 9467
+Description:  Load balance for TP-Link

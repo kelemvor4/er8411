@@ -1,0 +1,110 @@
+--- a/net/netfilter/xt_TCPMSS.c	2022-04-19 07:29:57.842811246 -0400
++++ b/net/netfilter/xt_TCPMSS.c	2022-04-20 05:03:41.837395742 -0400
+@@ -20,6 +20,7 @@
+ #include <net/ipv6.h>
+ #include <net/route.h>
+ #include <net/tcp.h>
++#include <net/xfrm.h>
+ 
+ #include <linux/netfilter_ipv4/ip_tables.h>
+ #include <linux/netfilter_ipv6/ip6_tables.h>
+@@ -52,6 +53,18 @@
+ 	struct rtable *rt = NULL;
+ 	u_int32_t mtu     = ~0U;
+ 
++	/* maybe recv from a xfrm tunnel */
++	if (skb->sp && (skb->sp->len > 0)) {
++		struct xfrm_state *sa = skb->sp->xvec[0];
++		const struct xfrm_type *type = READ_ONCE(sa->type);
++
++		if (sa->km.state == XFRM_STATE_VALID &&
++		    type && type->get_mtu)
++			return type->get_mtu(sa, skb->dev->mtu);
++
++		return skb->dev->mtu - sa->props.header_len;
++	}
++
+ 	if (family == PF_INET) {
+ 		struct flowi4 *fl4 = &fl.u.ip4;
+ 		memset(fl4, 0, sizeof(*fl4));
+@@ -73,6 +86,21 @@
+ 	return mtu;
+ }
+ 
++unsigned int ppp_dev_to_pmtu(const struct net_device *pppdev);
++
++static unsigned int
++real_dev_mtu(const struct net_device *dev)
++{
++	if ((dev->dev.type) &&
++	    (dev->dev.type->name) &&
++	    (!strcmp(dev->dev.type->name, "ppp"))
++	) {
++		/* ppp net device */
++		return ppp_dev_to_pmtu(dev);
++	}
++	return dev->mtu;
++}
++
+ static int
+ tcpmss_mangle_packet(struct sk_buff *skb,
+ 		     const struct xt_action_param *par,
+@@ -107,8 +135,13 @@
+ 
+ 	if (info->mss == XT_TCPMSS_CLAMP_PMTU) {
+ 		struct net *net = xt_net(par);
+-		unsigned int in_mtu = tcpmss_reverse_mtu(net, skb, family);
+-		unsigned int min_mtu = min(dst_mtu(skb_dst(skb)), in_mtu);
++		unsigned int in_dev_mtu = real_dev_mtu(skb->dev);
++		unsigned int in_mtu = min(tcpmss_reverse_mtu(net, skb, family), in_dev_mtu);
++		unsigned int out_dev_mtu = real_dev_mtu(skb_dst(skb)->dev);
++		unsigned int out_mtu = min(dst_mtu(skb_dst(skb)), out_dev_mtu);
++		unsigned int min_mtu;
++
++		min_mtu = min(out_mtu, in_mtu);
+ 
+ 		if (min_mtu <= minlen) {
+ 			net_err_ratelimited("unknown or invalid path-MTU (%u)\n",
+--- a/drivers/net/ppp/ppp_generic.c	2022-04-19 07:25:16.276387265 -0400
++++ b/drivers/net/ppp/ppp_generic.c	2022-04-19 07:46:43.461999270 -0400
+@@ -2801,6 +2801,32 @@
+ 	ppp_xmit_unlock(ppp);
+ 	return chan_index;
+ }
++
++unsigned int ppp_dev_to_pmtu(const struct net_device *pppdev)
++{
++	struct ppp *ppp = netdev_priv(pppdev);
++	struct list_head *list;
++	struct channel *pch;
++	int mtu = pppdev->mtu;
++
++	ppp_xmit_lock(ppp);
++	list = &ppp->channels;
++	if (list_empty(list)) {
++		ppp_xmit_unlock(ppp);
++		return mtu;
++	}
++	if ((ppp->flags & SC_MULTILINK) == 0) {
++		/* not doing multilink: send it down the first channel */
++		list = list->next;
++		pch = list_entry(list, struct channel, clist);
++		if (pch->chan) {
++			mtu = pch->chan->mtu;
++		}
++	}
++	ppp_xmit_unlock(ppp);
++	return mtu;
++}
++
+ struct net_device *ppp_chanindex_to_dev(struct net *net, int chan_index)
+ {
+ 	struct ppp_net *pn = NULL;
+@@ -3488,6 +3514,7 @@
+ EXPORT_SYMBOL(ppp_register_compressor);
+ EXPORT_SYMBOL(ppp_unregister_compressor);
+ EXPORT_SYMBOL(ppp_dev_to_chanindex);
++EXPORT_SYMBOL(ppp_dev_to_pmtu);
+ EXPORT_SYMBOL(ppp_chanindex_to_dev);
+ EXPORT_SYMBOL(ppp_chanindex_to_chan);
+ EXPORT_SYMBOL(ppp_decompress_frame_no_rekey);

@@ -1,0 +1,21 @@
+--- a/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c	2022-07-19 01:21:59.610421355 -0400
++++ b/drivers/crypto/mvsam/rte_mrvl_pmd_ops.c	2022-07-19 01:23:09.495262828 -0400
+@@ -783,15 +783,16 @@
+ 		return ret;
+ 	}
+ 
+-	set_sym_session_private_data(sess, dev->driver_id, sess_private_data);
+-
+ 	mrvl_sess = (struct mrvl_crypto_session *)sess_private_data;
+ 	if (sam_session_create(&mrvl_sess->sam_sess_params,
+ 				&mrvl_sess->sam_sess) < 0) {
+ 		MRVL_LOG(DEBUG, "Failed to create session!");
++		rte_mempool_put(mp, sess_private_data);
+ 		return -EIO;
+ 	}
+ 
++	set_sym_session_private_data(sess, dev->driver_id, sess_private_data);
++
+ 	/* free the keys memory allocated for session creation */
+ 	if (mrvl_sess->sam_sess_params.cipher_key != NULL)
+ 		free(mrvl_sess->sam_sess_params.cipher_key);

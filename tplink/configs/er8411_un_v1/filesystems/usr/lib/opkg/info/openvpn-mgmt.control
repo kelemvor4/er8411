@@ -1,0 +1,9 @@
+Package: openvpn-mgmt
+Version: 1
+Depends: libc, libuci
+Source: package/tplink/openvpn-mgmt
+Section: net
+Maintainer: Zhu Xianfeng<zhuxianfeng@tp-link.net>
+Architecture: cn913x
+Installed-Size: 7202
+Description:  OpenVPN Management

@@ -1,0 +1,13 @@
+--- a/net/ipv4/fib_frontend.c	2021-04-12 14:51:59.000000000 +0800
++++ b/net/ipv4/fib_frontend.c	2022-04-26 14:32:06.118750450 +0800
+@@ -404,6 +404,10 @@ int fib_validate_source(struct sk_buff *
+ {
+ 	int r = secpath_exists(skb) ? 0 : IN_DEV_RPFILTER(idev);
+ 
++	/*accept dhcp packet which source ip is the same as local ip*/
++	if (IPPROTO_UDP == ip_hdr(skb)->protocol && 68 == ntohs(udp_hdr(skb)->source) && 67 == ntohs(udp_hdr(skb)->dest))
++		return 0;
++
+ 	if (!r && !fib_num_tclassid_users(dev_net(dev)) &&
+ 	    IN_DEV_ACCEPT_LOCAL(idev) &&
+ 	    (dev->ifindex != oif || !IN_DEV_TX_REDIRECTS(idev))) {

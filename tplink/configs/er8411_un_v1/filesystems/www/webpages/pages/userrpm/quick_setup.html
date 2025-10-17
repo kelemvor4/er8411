@@ -1,0 +1,1615 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>quick setup</title>
+<style type="text/css">
+	#step_start {
+		margin: 150px auto;
+		text-align: center;
+	}
+	#step_start_title{
+		font-size: 30px;
+		color: #0D5464;
+	}
+	#step_start_instruction{
+		margin: 30px 0;
+		font-size: 15px;
+	}
+	div.button-container.start-btn button.button-button{
+		display: block;
+		height: auto;
+		margin: 10px 0;
+		padding: 10px 50px;
+		border-radius: 30px;
+		background-color: #0D5464;
+		color: #fff;
+		border: none;
+	}
+	div.button-container.exit-btn button.button-button{
+		display: block;
+		padding: 5px;
+		min-width: 0;
+		background-color: transparent;
+		color: #a2a2a2;
+		border: none;
+	}
+	.step-block{
+		padding: 30px;
+	}
+	#step_config_title,
+	#step_finish_title{
+		font-size: 30px;
+	}
+	.step-config-block{
+		padding: 30px 0;
+		border-bottom: 1px solid #ccc;
+	}
+	#step_config_note_note{
+		font-weight: bold;
+		color: #005464;
+	}
+	#step_config_note_text{
+		color: #A7A9AC;
+	}
+	#step_config_instruction,
+	#step_finish_tip_success,
+	#step_finish_tip_fail{
+		margin: 20px 0;
+		color: #8A8B8D;
+		/* color: #A7A9AC; */
+	}
+	#enable_wan_label{
+		display: inline-block;
+		margin-top: 20px;
+		width: 150px;
+		vertical-align: top;
+	}
+	#wan_port_wrap{
+		display: inline-block;
+	}
+	.wan-block{
+		display: inline-block;
+		/* width: 80px; */
+		min-width: 48px;
+		margin: 0 20px;
+		/* padding-top: 60px; */
+		text-align: center;
+	}
+	.wan-block .icon{
+		display: block;
+		/* width: 60px; */
+		height: 48px;
+		cursor: pointer;
+		background: url(./themes/blue/img/Port.png) no-repeat center;
+	}
+	.wan-block.not-allowed .icon{
+		cursor: not-allowed;
+	}
+	.wan-block.usb-wan .icon{
+		background: url(./themes/blue/img/usb.png) no-repeat center;
+	}
+	.step-config-block .wan-block.usb-wan .icon{
+		width: 60px;
+		padding: 0 30px;
+		border-right: 1px solid #BEC3C5;
+	}
+	/* .wan-block.selected .icon{
+		background: url(./themes/blue/img/Port.png) no-repeat center;
+	} */
+	.wan-block.unselected .icon{
+		background: url(./themes/blue/img/Port_dis.png) no-repeat center;
+	}
+	.wan-block.usb-wan.unselected .icon{
+		background: url(./themes/blue/img/usb_dis.png) no-repeat center;
+	}
+	.wan-block.usb-wan{
+		position: relative;
+	}
+	.wan-block.usb-wan .seperate-line{
+		position: absolute;
+		top: 8px;
+		right: -37px;
+		width: 1px;
+		height: 36px;
+		background-color: #BEC3C5;
+	}
+	.step-config-block .title{
+		margin-bottom: 20px;
+		font-size: 14px;
+		font-weight: bold;
+	}
+	div.button-container.qs-config-btn-finish-back{
+		float: left;
+		margin-top: 20px;
+	}
+	div.button-container.qs-config-btn-finish-done{
+		float: right;
+		margin-top: 20px;
+	}
+	div.button-container.qs-config-btn{
+		margin-top: 30px;
+		text-align: right;
+	}
+	div.button-container.qs-config-btn button.button-button{
+		height: auto;
+		padding: 10px 20px;
+		border: none;
+		border-radius: 5px;
+		background-color: #0D5464;
+		font-size: 18px;
+		color: #fff;
+	}
+	#step_finish_show{
+		padding: 20px 30px;
+		background-color: #F8F9FB;
+	}
+	#step_finish_th{
+		color: #A4A4A4;
+		border-bottom: 1px solid #A4A4A4;
+	}
+	.step-finish-th-port, .step-finish-th-conn, .step-finish-th-result,
+	.step-finish-column-port .wan-block, .step-finish-column-conn, .step-finish-column-result{
+		display: inline-block;
+		padding: 20px 10px 20px 0;
+		text-align: left;
+		vertical-align: top;
+	}
+	.step-finish-th-port,
+	.step-finish-column-port .wan-block{
+		width: 100px;
+	}
+	.step-finish-th-conn,
+	.step-finish-column-conn{
+		width: 150px;
+	}
+	.step-finish-column-conn{
+		margin-top: 20px;
+	}
+	.step-finish-th-result,
+	.step-finish-column-result{
+		/* width: 300px; */
+	}
+	.step-finish-column-result{
+		margin-top: 20px;
+	}
+	.step-finish-column-result .icon {
+		display: none;
+	}
+	.step-finish-column-result.conn-normal .icon {
+		display: inline-block;
+		width: 24px;
+		height: 24px;
+		margin-right: 10px;
+		background: url(./themes/blue/img/conn_normal.png) no-repeat center;
+	}
+	.step-finish-column-result.conn-unplugged,
+	.step-finish-column-result.conn-ip-conflict,
+	.step-finish-column-result.conn-fail {
+		color: #FF2954;
+	}
+	.step-finish-column-result.conn-unplugged .icon,
+	.step-finish-column-result.conn-ip-conflict .icon,
+	.step-finish-column-result.conn-fail .icon{
+		display: none;
+	}
+	.step-finish-column-port .wan-block {
+		width: 50px;
+		margin-left: 0;
+		margin-right: 60px;
+		text-align: center;
+	}
+	.step-finish-column-port .wan-block .icon{
+		margin-bottom: 5px;
+	}
+	div.msg-container.qs-check-conn-size{
+		width: 600px;
+	}
+	#not_select_tip_text{
+		margin: 0 20px;
+		text-align: left;		
+	}
+	#check_conn_tip, #reboot_pro_tip_text{
+		margin: 20px 0;
+		text-align: center;
+	}
+	div.progressbar-container.check-conn-pro{
+		margin: 0 20px;
+	}
+	div.progressbar-container.check-conn-pro div.progressbar-text{
+		display: none;
+	}
+	#check_conn_icon_net, #check_conn_icon_router{
+		display: inline-block;
+		width: 60px;
+		height: 60px;
+	}
+	#check_conn_icon_net{
+		background: url(./themes/blue/img/icon-network.png) no-repeat center;
+	}
+	#check_conn_icon_router{
+		background: url(./themes/blue/img/icon-router.png) no-repeat center;
+	}
+	#conflict_lan_edit_msg{
+		width: 650px;
+	}
+	.edit-lan-block {
+		margin-top: 20px;
+	}
+	.edit-lan-block .title{
+		margin-bottom: 10px;
+		padding: 10px 0;
+		font-size: 14px;
+		color: #8A8B8D;
+		border-bottom: 1px solid #ccc;
+	}
+
+</style>
+</head>
+
+<body>
+<div class="func-container">
+
+	<div id="step_start" class="">
+		<h3 id="step_start_title"></h3>
+		<p id="step_start_instruction"></p>
+
+		<button id="start_btn"></button>
+		<button id="exit_btn"></button>
+	</div>
+
+	
+	<div id="step_config" class="step-block hidden">
+		<h3 id="step_config_title"></h3>
+		<p id="step_config_instruction"></p>
+		<p id="step_config_note">
+			<span id="step_config_note_note"></span>
+			<span id="step_config_note_text"></span>
+		</p>
+
+		<div class="step-config-block"> 
+			<p id="enable_wan_label"></p>
+			<div id="wan_port_wrap"></div>
+		</div>
+
+		<div id="config_wan_wrap"></div>
+
+		<button id="step_config_next" class=""></button>
+
+	</div>
+
+	
+	<div id="step_finish" class="step-block hidden">
+		<h3 id="step_finish_title"></h3>
+		<p id="step_finish_tip_success"></p>
+		<p id="step_finish_tip_fail"></p>
+
+		<div id="step_finish_show" class="">
+			<p id="step_finish_th" class="">
+				<span id="step_finish_th_port" class="step-finish-th-port"></span>
+				<span id="step_finish_th_conn" class="step-finish-th-conn"></span>
+				<span id="step_finish_th_result" class="step-finish-th-result"></span>
+			</p>
+			<div id="step_finish_wan_wrap"></div>
+		</div>
+		
+		<button id="step_finish_back" class=""></button>
+		<button id="step_finish_next" class=""></button>
+	</div>
+
+	<div id="conflict_lan_edit_msg" class="">
+		<p id="conflict_lan_edit_text"></p>
+		<div id="conflict_lan_wrap"></div>
+	</div>
+
+	<div id="check_conn_msg" class="">
+		<p id="check_conn_tip"></p>
+		<div id="">
+			<span id="check_conn_icon_net"></span>
+			<input id="check_conn_pro" name=""/>
+			<span id="check_conn_icon_router"></span>
+		</div>
+	</div>
+
+	<!-- <div id="conflict_tip_msg" class="">
+		<p id="conflict_tip_text"></p>
+	</div> -->
+	<div id="reboot_tip_msg" class="">
+		<p id="reboot_tip_text"></p>
+	</div>
+	
+	<div id="reboot_pro_msg" class="">
+		<p id="reboot_pro_tip_text"></p>
+		<input id="reboot_device_pro" name=""/>
+	</div>
+
+	<div id="conflict_manage_ip_msg" class="">
+		<p id="conflict_manage_ip_text"></p>
+	</div>
+
+	<div id="not_select_tip_msg" class="">
+		<p id="not_select_tip_text"></p>
+	</div>
+	<!-- <div id="alg_help"></div> -->
+	
+</div>
+<script type="text/javascript">
+//<![CDATA[
+try{
+    $
+}catch(e){
+    location.href = "/";
+};
+
+$(document).ready(function(e){
+
+	var URL_QUICK_SETUP = $.su.url("/admin/quick_setup?form=wanconfig");
+	var URL_QUICK_STATUS = $.su.url("/admin/quick_setup?form=status");
+	var URL_ALL_CONFIG = $.su.url("/admin/interface?form=status3");
+	var URL_LAN_CONFIG = $.su.url("/admin/dhcps?form=lan");
+	var URL_QS_LAN_CONFIG = $.su.url("/admin/quick_setup?form=lanconfig");
+
+	var qsDataProxy = new $.su.Proxy({
+		url: URL_QUICK_SETUP,
+		autoLoad: false,
+		timeout: 90*1000
+		// async: false
+	});
+
+	var qsStatusProxy = new $.su.Proxy({
+		url: URL_QUICK_STATUS,
+		autoLoad:false
+		// async: false
+	});
+	
+	var allConfigProxy = new $.su.Proxy({
+		url: URL_ALL_CONFIG,
+		autoLoad:false
+		// async: false
+	});
+
+	var lanConfigProxy = new $.su.Proxy({
+		url: URL_LAN_CONFIG,
+		autoLoad:false
+		// async: false
+	});
+
+	var lanConfigSubmitProxy = new $.su.Proxy({
+		url: URL_QS_LAN_CONFIG,
+		autoLoad:false
+		// async: false
+	});
+
+	var connTypeList = {
+		static: 'static',
+		dhcp: 'dhcp',
+		pppoe: 'pppoe',
+		l2tp: 'l2tp',
+		pptp: 'pptp'
+	}
+
+	var usbModemType = {
+		auto: 'auto',
+		manual: 'manual'
+	}
+
+	var qs = {
+		formParam: {},
+		wanMaxNum: 4,
+		wanNumInit: [],
+		wanNum: [],
+		allDataList: [],
+		lanDataList: {},
+		getResultInterval: null,
+		getResultEnd: null,
+		conflictLanStack: [],
+		localIpRedirect: ''
+	};
+	var lanSubmitData = [];
+
+	////////// get all wan&&lan data
+	allConfigProxy.read({}, function(data){
+		qs.allDataList = data.normal;
+	});
+
+	lanConfigProxy.read({}, function(data){
+		if( data.length == undefined ){
+			qs.lanDataList[data.vlanid] = data;
+			return;
+		}
+		for(var i=0; i<data.length; i++){
+			qs.lanDataList[data[i].vlanid] = data[i];
+		}
+	});
+	
+
+	$("#step_start_title").html($.su.CHAR.QUICK_SETUP.QUICK_SETUP);
+	$("#step_start_instruction").html($.su.CHAR.QUICK_SETUP.INSTRUCTION);
+
+	$("#step_config_title").html($.su.CHAR.QUICK_SETUP.CONFIG_INET);
+	$("#step_config_instruction").html($.su.CHAR.QUICK_SETUP.CONFIG_INET_TIP);
+	$("#step_config_note_note").html($.su.CHAR.QUICK_SETUP.NOTE + ':');
+	$("#step_config_note_text").html($.su.CHAR.QUICK_SETUP.CONFIG_NOTE);
+
+	$("#enable_wan_label").html($.su.CHAR.QUICK_SETUP.ENABLE_WAN+':');
+	$("#wan_1 .text").html($.su.CHAR.QUICK_SETUP.WAN);
+	$("#wan_2 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN1);
+	$("#wan_3 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN2);
+	$("#wan_4 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN3);
+
+	$("#finish_wan_1 .text").html($.su.CHAR.QUICK_SETUP.WAN);
+	$("#finish_wan_2 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN1);
+	$("#finish_wan_3 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN2);
+	$("#finish_wan_4 .text").html($.su.CHAR.QUICK_SETUP.WAN_LAN3);
+
+	$("#edit_title_wan").html($.su.CHAR.QUICK_SETUP.WAN);
+	// $("#edit_title_wan_lan1").html($.su.CHAR.QUICK_SETUP.WAN_LAN1);
+	// $("#edit_title_wan_lan2").html($.su.CHAR.QUICK_SETUP.WAN_LAN2);
+	// $("#edit_title_wan_lan3").html($.su.CHAR.QUICK_SETUP.WAN_LAN3);
+
+	$("#step_finish_title").html($.su.CHAR.QUICK_SETUP.FINISH);
+	$("#step_finish_tip_success").html($.su.CHAR.QUICK_SETUP.FINISH_TIP_SUCC);
+	$("#step_finish_tip_fail").html($.su.CHAR.QUICK_SETUP.FINISH_TIP_FAIL);
+	$("#step_finish_th_port").html($.su.CHAR.QUICK_SETUP.WAN_PORT);
+	$("#step_finish_th_conn").html($.su.CHAR.QUICK_SETUP.CONN_TYPE);
+	$("#step_finish_th_result").html($.su.CHAR.QUICK_SETUP.CHECK_RESULT);
+
+	$("#conflict_tip_text").html($.su.CHAR.QUICK_SETUP.CONFLICT_TEXT);
+
+	$("#check_conn_tip").html($.su.CHAR.QUICK_SETUP.CHECK_CONN);
+	$("#reboot_tip_text").html($.su.CHAR.QUICK_SETUP.MULTI_WAN_REBOOT);
+	$("#not_select_tip_text").html($.su.CHAR.QUICK_SETUP.NOT_SELECT_TIP_TEXT);
+
+	$("#reboot_pro_tip_text").html($.su.CHAR.QUICK_SETUP.REBOOTING);
+	
+	$("#conflict_manage_ip_text").html($.su.CHAR.QUICK_SETUP.MANAGE_LAN_TIP);
+
+	var connOptions = [
+		{name: $.su.CHAR.QUICK_SETUP.STATIC_IP, value: connTypeList.static},
+		{name: $.su.CHAR.QUICK_SETUP.DYNAMIC_IP, value: connTypeList.dhcp},
+		{name: $.su.CHAR.QUICK_SETUP.PPPOE, value: connTypeList.pppoe},
+		{name: $.su.CHAR.QUICK_SETUP.L2TP, value: connTypeList.l2tp},
+		{name: $.su.CHAR.QUICK_SETUP.PPTP, value: connTypeList.pptp},
+	];
+
+	function createWanPort(data){
+		//wan_port_wrap append
+		var wanNumList = data.wanNum;
+		var wanNames = data.wan_names;
+		var innerHTML = '';
+		for(var i=0; i<wanNames.length; i++){			
+			if( wanNames[i].type == '2' ){
+				continue;
+			}
+			var isUsb = wanNames[i].type=='4'?' usb-wan ':'';
+			var isSelected = $.inArray(wanNames[i].index, wanNumList)>0?'':' unselected';
+
+			innerHTML += '<div id="wan_' + wanNames[i].index + '" class="wan-block '+ isUsb + isSelected +'">';
+			innerHTML += '<span class="icon"></span><span class="text">'+ wanNames[i].name +'</span></div>';
+
+		}
+		$('div#wan_port_wrap').html(innerHTML);
+		
+		// createWanModule(wanNames);
+	}
+
+	function createWanForm(data){
+		var wanNames = data.wan_names;
+		var innerHTML = '';
+		for(var i=0; i<wanNames.length; i++){		
+			if( wanNames[i].type == '2' ){
+				continue;
+			}
+			
+			innerHTML += '<div id="config_wan_'+wanNames[i].index+'" class="step-config-block hidden">';
+			innerHTML += 	'<form id="config_form_wan_'+wanNames[i].index+'">';
+			innerHTML += 		'<p id="edit_title_wan_lan'+wanNames[i].index+'" class="title">'+wanNames[i].name+'</p>';
+			
+			if(wanNames[i].type=='4'){
+				innerHTML += 	'<input id="edit_conn_wan_'+wanNames[i].index+'" name="setisp" value=""/>';
+				innerHTML += 	'<div id="edit_conn_wan_'+wanNames[i].index+'_auto" class="common-content hidden">';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_locindex" name="locindex" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_ispindex" name="ispindex" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_dial_num_hidden" name="dial_num_hidden" type="hidden" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_apn_hidden" name="apn_hidden" type="hidden" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_username_hidden" name="username_hidden" type="hidden" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_password_hidden" name="password_hidden" type="hidden" value=""/>';
+				innerHTML += 	'</div>';
+				innerHTML += 	'<div id="edit_conn_wan_'+wanNames[i].index+'_manual" class="common-content hidden">';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_dial_num" name="dial_num" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_apn" name="apn" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_username" name="username" value=""/>';
+				innerHTML += 		'<input id="edit_conn_wan_'+wanNames[i].index+'_password" name="password" value=""/>';
+				innerHTML += 	'</div>';
+			}else{
+				innerHTML += 	'<input id="edit_conn_wan_'+wanNames[i].index+'" name="proto" value=""/>';
+				innerHTML += 	'<div id="static_content_wan_'+wanNames[i].index+'" class="static-content common-content hidden">';
+				innerHTML += 		'<input id="static_ip_wan_'+wanNames[i].index+'" name="ipaddr" />';
+				innerHTML += 		'<input id="static_mask_wan_'+wanNames[i].index+'" name="netmask" />';
+				innerHTML += 		'<input id="static_mask_gateway_wan_'+wanNames[i].index+'" name="gateway" />';
+				innerHTML += 	'</div>';
+				innerHTML += 	'<div id="pppoe_content_wan_'+wanNames[i].index+'" class="user-content common-content hidden">';
+				innerHTML += 		'<input id="pppoe_username_wan_'+wanNames[i].index+'" name="username" />';
+				innerHTML += 		'<input id="pppoe_password_wan_'+wanNames[i].index+'" name="password" />';
+				innerHTML += 	'</div>';
+				innerHTML += 	'<div id="server_content_wan_'+wanNames[i].index+'" class="server-domain-content common-content hidden">';
+				innerHTML += 		'<input id="server_domain_wan_'+wanNames[i].index+'" name="server" />';
+				innerHTML += 	'</div>';
+			}
+			innerHTML += 	'</form>';
+			innerHTML += '</div>';
+		}
+		$('div#config_wan_wrap').html(innerHTML);
+	}
+
+	function delValInArr(value,array){
+		var pos = $.inArray(value, array);
+		array.splice(pos,1);
+	} 
+
+	function clickSingleWanPortIcon(wanId, isEnable, wanNamesData){
+		var isSelected = true;
+		$('#wan_'+wanId).hasClass('unselected')?isSelected=true:isSelected=false;
+		var firstWan_Lan_index;
+		var endWan_Lan_index;
+		if(wanNamesData !== undefined){
+			for(var i=0; i<wanNamesData.length; i++)
+			{
+				if(wanNamesData[i].type == '1')
+				{
+					endWan_Lan_index = wanNamesData[i].index;
+				}
+			}
+			for(var i=wanNamesData.length-1; i>=0; i--)
+			{
+				if(wanNamesData[i].type == '1')
+				{
+					firstWan_Lan_index = wanNamesData[i].index;
+				}
+			}
+		}
+	
+		// if wan3 is not selected, wan4 is not allowed to be select
+		if( (isSelected==true || isEnable==true) && wanId <= endWan_Lan_index && wanId > firstWan_Lan_index ){
+			if( $('#wan_'+(parseInt(wanId)-1)).hasClass('unselected') ){
+				$('#wan_'+wanId).addClass('not-allowed');
+				return;
+			}
+		}
+		if(isSelected==true || isEnable==true){
+			if($.inArray(wanId, qs.wanNum) < 0){
+				qs.wanNum.push(wanId);
+			}
+			$('#wan_'+wanId).removeClass('unselected');
+			$('#config_wan_'+wanId).removeClass('hidden');
+			// qs.formParam['configFormWan_'+wanId].form('show');
+			qs.formParam['configFormWan_'+wanId].form('enable');
+			
+			connTypeBlockStatus(wanId, $('#edit_conn_wan_'+wanId).combobox('getValue')[0]);
+
+			// if wan3 is not selected, wan4 is not allowed to be select
+			if( wanId < endWan_Lan_index && wanId >= firstWan_Lan_index ){
+				$('#wan_'+(parseInt(wanId)+1)).removeClass('not-allowed');
+			}
+		}else{
+			delValInArr( wanId, qs.wanNum);
+			$('#wan_'+wanId).addClass('unselected');
+			$('#config_wan_'+wanId).addClass('hidden');
+			// qs.formParam['configFormWan_'+wanId].form('hide');
+			qs.formParam['configFormWan_'+wanId].form('disable');
+			
+			// if wan3 is not selected, wan4 is not allowed to be select
+			if( wanId < endWan_Lan_index && wanId >= firstWan_Lan_index ){
+				clickSingleWanPortIcon((parseInt(wanId)+1).toString(), false, wanNamesData);
+				$('#wan_'+(parseInt(wanId)+1)).addClass('not-allowed');
+			}
+		}
+	}
+
+	function connTypeBlockStatus(wanId, value){
+		$('#config_wan_'+wanId).find('.common-content').addClass('hidden');
+		var connTypeVal = $('#edit_conn_wan_'+wanId).combobox('getValue')[0];
+
+		if(value == usbModemType.auto || value == usbModemType.manual){
+			ispOptionChange(connTypeVal, wanId);
+			return;
+		}
+
+		$('#static_ip_wan_'+wanId).textbox('disable');
+		$('#static_mask_wan_'+wanId).textbox('disable');
+		$('#static_mask_gateway_wan_'+wanId).textbox('disable');
+		$('#pppoe_username_wan_'+wanId).textbox('disable');
+		$('#pppoe_password_wan_'+wanId).textbox('disable');
+		$('#server_domain_wan_'+wanId).textbox('disable');
+		
+		switch(value){
+			case connTypeList.static:
+				$('#static_content_wan_'+wanId).removeClass('hidden');
+				$('#static_ip_wan_'+wanId).textbox('enable');
+				$('#static_mask_wan_'+wanId).textbox('enable');
+				$('#static_mask_gateway_wan_'+wanId).textbox('enable');
+				break;
+			case connTypeList.dhcp:
+				break;
+			case connTypeList.pppoe:
+				$('#pppoe_content_wan_'+wanId).removeClass('hidden');
+				$('#pppoe_username_wan_'+wanId).textbox('enable');
+				$('#pppoe_password_wan_'+wanId).textbox('enable');
+				break;
+			case connTypeList.l2tp:
+			case connTypeList.pptp:
+				$('#pppoe_content_wan_'+wanId).removeClass('hidden');
+				$('#server_content_wan_'+wanId).removeClass('hidden');
+				$('#pppoe_username_wan_'+wanId).textbox('enable');
+				$('#pppoe_password_wan_'+wanId).textbox('enable');
+				$('#server_domain_wan_'+wanId).textbox('enable');
+				break;
+		}
+	}
+
+	function ispOptionChange(value, id){
+		if(value == usbModemType.auto){
+			$('#edit_conn_wan_'+ id +'_auto').removeClass('hidden');
+			$('#edit_conn_wan_'+ id +'_manual').addClass('hidden');
+
+			$("input#edit_conn_wan_"+ id +"_locindex").combobox('enable');
+			$("input#edit_conn_wan_"+ id +"_ispindex").combobox('enable');
+			$("#edit_conn_wan_"+ id +"_dial_num_hidden").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_apn_hidden").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_username_hidden").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_password_hidden").textbox('enable');
+
+			$("#edit_conn_wan_"+ id +"_dial_num").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_apn").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_username").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_password").textbox('disable');
+		}else if(value == usbModemType.manual){
+			$('#edit_conn_wan_'+ id +'_auto').addClass('hidden');
+			$('#edit_conn_wan_'+ id +'_manual').removeClass('hidden');
+			
+			$("#edit_conn_wan_"+ id +"_dial_num").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_apn").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_username").textbox('enable');
+			$("#edit_conn_wan_"+ id +"_password").textbox('enable');
+
+			$("input#edit_conn_wan_"+ id +"_locindex").combobox('disable');
+			$("input#edit_conn_wan_"+ id +"_ispindex").combobox('disable');
+			$("#edit_conn_wan_"+ id +"_dial_num_hidden").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_apn_hidden").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_username_hidden").textbox('disable');
+			$("#edit_conn_wan_"+ id +"_password_hidden").textbox('disable');
+		}
+	}
+
+	function showWanInfo(result){
+		var innerHTML = '';
+		for(var i=0; i<qs.wanNum.length; i++){
+			innerHTML += '<div id="step_finish_wan_'+ qs.wanNum[i] +'" class="step-finish-column-port">';
+			innerHTML += 	$('#wan_'+qs.wanNum[i]).prop("outerHTML");
+			// innerHTML += 	'<div id="finish_wan_'+ qs.wanNum[i] +'" class="wan-block selected step-finish-column-port">';
+			// innerHTML += 		'<span class="icon"></span>';
+			// innerHTML += 		'<span class="text"></span>';
+			// innerHTML += 	'</div>';
+			innerHTML += 	'<span id="step_finish_conn_wan_'+ qs.wanNum[i] +'" class="step-finish-column-conn">';
+			innerHTML += 		$('#edit_conn_wan_'+qs.wanNum[i]).combobox('getSelectedText');
+			innerHTML += 	'</span>';
+			innerHTML += 	'<div id="step_finish_result_wan_'+ qs.wanNum[i] +'" class="step-finish-column-result">';
+			innerHTML += 		'<span class="icon"></span>';
+			innerHTML += 		'<span class="text"></span>';
+			innerHTML += 	'</div>';
+			innerHTML += '</div>';
+
+			// $('#step_finish_wan_' + qs.wanNum[i]).removeClass('hidden');
+			// $('#step_finish_conn_wan_' + qs.wanNum[i]).html( $('#edit_conn_wan_'+qs.wanNum[i]).combobox('getSelectedText') );
+		}
+		$('#step_finish_wan_wrap').html(innerHTML);
+	}
+
+	function ipConflictValidate(ip, lanData, portStr, nameStr){
+		for(var i=0; i<lanData.length; i++){	
+			if( lanData[i][nameStr] != portStr 
+			&& lanData[i].ipaddr != undefined
+			&& $.su.func.isSameNet(ip, lanData[i].ipaddr, lanData[i].netmask)){				
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function showWanError(data){
+		$("#step_finish_tip_success").show();
+		$("#step_finish_tip_fail").hide();
+		for(var i=0; i<data.length; i++){
+			switch(data[i].errcode){
+				case 0:
+					$('#step_finish_result_wan_'+data[i].wan_id).addClass('conn-normal');
+					$('#step_finish_result_wan_'+data[i].wan_id + ' .text').html($.su.CHAR.QUICK_SETUP.CONN_NORMAL);
+					break;
+				case 1:
+					$('#step_finish_result_wan_'+data[i].wan_id).addClass('conn-unplugged');
+					if(data[i].wan_type == 0)
+					{
+						$('#step_finish_result_wan_'+data[i].wan_id + ' .text').html($.su.CHAR.QUICK_SETUP.CONN_UNPLUGGED);
+					}
+					else if(data[i].wan_type == 4)
+					{
+						$('#step_finish_result_wan_'+data[i].wan_id + ' .text').html($.su.CHAR.QUICK_SETUP.USB_CONN_UNPLUGGED);
+					}
+					$("#step_finish_tip_success").hide();
+					$("#step_finish_tip_fail").show();
+					break;
+				case 2:
+					// $("#conflict_tip_msg").msg('show');
+					$('#step_finish_result_wan_'+data[i].wan_id).addClass('conn-ip-conflict');
+					$('#step_finish_result_wan_'+data[i].wan_id + ' .text').html($.su.CHAR.QUICK_SETUP.CONN_IP_CONFLICT);
+					$("#step_finish_tip_success").hide();
+					$("#step_finish_tip_fail").show();
+					break;
+				case 3:
+					$('#step_finish_result_wan_'+data[i].wan_id).addClass('conn-fail');
+					$('#step_finish_result_wan_'+data[i].wan_id + ' .text').html($.su.CHAR.QUICK_SETUP.CONN_FAIL);
+					$("#step_finish_tip_success").hide();
+					$("#step_finish_tip_fail").show();
+					break;
+			}
+		}
+	}
+
+	function checkResultConn(data){
+		for(var i=0; i<data.length; i++){
+			if(data[i].errcode ==3){
+				return true;
+			}
+			if(data[i].errcode ==2 && $.inArray(data[i].lan_id, qs.conflictLanStack)<0){
+				qs.conflictLanStack.push(data[i].lan_id);				
+			}
+		}
+
+		checkConnPro.progressbar('stop');
+		checkConnMsg.msg('close');
+		clearInterval(qs.getResultInterval);
+		clearTimeout(qs.getResultEnd);
+
+		if( qs.conflictLanStack.length > 0){
+			// re-get all wan&lan data
+			allConfigProxy.read({}, function(data){
+				qs.allDataList = data.normal;
+			});
+			createLanModule(qs.conflictLanStack);
+
+			editLanMsg.msg('show');
+		}else{
+			$('#step_config').hide();
+			$('#step_finish').show();
+		}
+
+		return false;
+	}
+
+	function getConnStatusData(){
+		qsStatusProxy.read({status_times: 'first'}, function(data){
+			showWanInfo(data);
+			showWanError(data);
+			checkResultConn(data);
+		
+		});
+		qs.getResultInterval = setInterval(function(){
+			qsStatusProxy.read({}, function(data){
+				showWanInfo();
+				showWanError(data);
+				checkResultConn(data);
+			});
+		}, 5000);
+		qs.getResultEnd = setTimeout(function(){
+			checkConnMsg.msg('close');
+			clearInterval(qs.getResultInterval);
+			$('#step_config').hide();
+			$('#step_finish').show();
+		}, 60*1000);
+	}
+
+	function getSubmitData(){
+		var data = {
+			wanNum: qs.wanNum,
+			wanmode: qs.wanNum[qs.wanNum.length-1],
+			settings: []
+		};
+		for( var i=0; i<qs.wanNum.length; i++ ){
+			var connTypeVal = $('#edit_conn_wan_'+qs.wanNum[i]).combobox('getValue')[0];
+			var result = {};		
+			switch(connTypeVal){
+				case connTypeList.static:
+					// $('#static_content_wan_'+qs.wanNum[i]).removeClass('hidden');
+					result = {
+						wan_id: qs.wanNum[i],
+						proto: connTypeVal,
+						ipaddr: $('#static_ip_wan_'+qs.wanNum[i]).textbox('getValue'),
+						netmask: $('#static_mask_wan_'+qs.wanNum[i]).textbox('getValue'),
+						gateway: $('#static_mask_gateway_wan_'+qs.wanNum[i]).textbox('getValue')
+					}
+					break;
+				case connTypeList.dhcp:
+					result = {
+						wan_id: qs.wanNum[i],
+						proto: connTypeVal
+					}
+					break;
+				case connTypeList.pppoe:
+					// $('#pppoe_content_wan_'+qs.wanNum[i]).removeClass('hidden');
+					result = {
+						wan_id: qs.wanNum[i],
+						proto: connTypeVal,
+						username: $('#pppoe_username_wan_'+qs.wanNum[i]).textbox('getValue'),
+						password: $('#pppoe_password_wan_'+qs.wanNum[i]).textbox('getValue')
+					}
+					break;
+				case connTypeList.l2tp:
+				case connTypeList.pptp:
+					// $('#pppoe_content_wan_'+qs.wanNum[i]).removeClass('hidden');
+					// $('#server_content_wan_'+qs.wanNum[i]).removeClass('hidden');
+					result = {
+						wan_id: qs.wanNum[i],
+						proto: connTypeVal,
+						username: $('#pppoe_username_wan_'+qs.wanNum[i]).textbox('getValue'),
+						password: $('#pppoe_password_wan_'+qs.wanNum[i]).textbox('getValue'),
+						server: $('#server_domain_wan_'+qs.wanNum[i]).textbox('getValue')
+					}
+					break;
+				case usbModemType.auto:
+					result = {
+						wan_id: qs.wanNum[i],
+						setisp: connTypeVal,
+						locindex: $("input#edit_conn_wan_"+qs.wanNum[i]+"_locindex").combobox('getValue')[0],
+						ispindex: $("input#edit_conn_wan_"+qs.wanNum[i]+"_ispindex").combobox('getValue')[0],
+						dial_num: $("input#edit_conn_wan_"+qs.wanNum[i]+"_dial_num_hidden").textbox('getValue'),
+						apn: $("input#edit_conn_wan_"+qs.wanNum[i]+"_apn_hidden").textbox('getValue'),
+						username: $("input#edit_conn_wan_"+qs.wanNum[i]+"_username_hidden").textbox('getValue'),
+						password: $("input#edit_conn_wan_"+qs.wanNum[i]+"_password_hidden").textbox('getValue')
+					}
+					break;
+				case usbModemType.manual:
+					result = {
+						wan_id: qs.wanNum[i],
+						setisp: connTypeVal,
+						dial_num: $("input#edit_conn_wan_"+qs.wanNum[i]+"_dial_num").textbox('getValue'),
+						apn: $("input#edit_conn_wan_"+qs.wanNum[i]+"_apn").textbox('getValue'),
+						username: $("input#edit_conn_wan_"+qs.wanNum[i]+"_username").textbox('getValue'),
+						password: $("input#edit_conn_wan_"+qs.wanNum[i]+"_password").textbox('getValue')
+					}
+					break;
+			}
+			data.settings.push(result);
+		}
+		return data;
+	}
+
+	///////////////////////////////// lan edit msg
+	var editLanMsg = $('#conflict_lan_edit_msg').msg({
+        okHandler:function(){
+			lanSubmitData = [];
+			for(var i=0; i< qs.conflictLanStack.length; i++){
+				//form validate
+				if( $('#edit_form_lan_' + qs.conflictLanStack[i]).form('validate') != true ){
+					return false;
+				}
+
+				var dhcpIp = $('#lan_edit_ip_lan_' + qs.conflictLanStack[i]).textbox('getValue');
+				var dhcpMask = $('#lan_edit_netmask_lan_' + qs.conflictLanStack[i]).textbox('getValue');
+
+				if( $('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('getValue') == 'dhcp_server' ){
+					// var intIp = $.su.func.ipToInt( dhcpIp );
+					var dhcpStartIp = $('#lan_edit_ipstart_lan_' + qs.conflictLanStack[i]).textbox('getValue');
+					var dhcpEndIp = $('#lan_edit_ipend_lan_' + qs.conflictLanStack[i]).textbox('getValue');
+					if( !$.su.func.isSameNet( dhcpStartIp, dhcpIp, dhcpMask) ){
+						$('#lan_edit_ipstart_lan_' + qs.conflictLanStack[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.LAN_RANGE_ERROR);
+						return false;
+					}
+					if( !$.su.func.isSameNet( dhcpEndIp, dhcpIp, dhcpMask) ){
+						$('#lan_edit_ipend_lan_' + qs.conflictLanStack[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.LAN_RANGE_ERROR);
+						return false;
+					}
+				}
+				
+				// all wan&&lan data validate
+				if( ipConflictValidate( dhcpIp, qs.allDataList, qs.conflictLanStack[i].name, 't_label' ) ===true ){
+					$('#lan_edit_ip_lan_' + qs.conflictLanStack[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+					return false;
+				}
+				// validate between lan form
+				for(var m=0; m<qs.conflictLanStack.length; m++){
+					var lanIpTemp = $("#lan_edit_ip_lan_" + qs.conflictLanStack[m]).textbox('getValue');
+					var lanMaskTemp = $("#lan_edit_netmask_lan_" + qs.conflictLanStack[m]).textbox('getValue');
+
+					if( qs.conflictLanStack[i] != qs.conflictLanStack[m] 
+						&& $.su.func.isSameNet(dhcpIp, lanIpTemp, lanMaskTemp) ){
+						$("#lan_edit_ip_lan_" + qs.conflictLanStack[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+						$("#lan_edit_ip_lan_" + qs.conflictLanStack[m]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+
+						return false;
+					}
+				}
+
+			}
+
+			for(var i=0; i< qs.conflictLanStack.length; i++){
+
+				if($('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('getValue') == 'dhcp_server'){
+					lanSubmitData.push({
+						vlanid: qs.conflictLanStack[i],
+						dhcp_mode: $('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('getValue'),
+						ipaddr: $("#lan_edit_ip_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+						netmask: $("#lan_edit_netmask_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+						ipaddr_start: $("#lan_edit_ipstart_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+						ipaddr_end: $("#lan_edit_ipend_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+					});
+				}else{
+					lanSubmitData.push({
+						vlanid: qs.conflictLanStack[i],
+						dhcp_mode: $('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('getValue'),
+						ipaddr: $("#lan_edit_ip_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+						netmask: $("#lan_edit_netmask_lan_" + qs.conflictLanStack[i]).textbox('getValue'),
+						relay_server_ipaddr: $("#lan_edit_relay_ip_lan_" + qs.conflictLanStack[i]).textbox('getValue')
+					});
+				}
+				var dhcpIp = $('#lan_edit_ip_lan_' + qs.conflictLanStack[i]).textbox('getValue');
+				var localIp = location.href.split('//')[1].split('/')[0];
+				if(localIp == qs.lanDataList[qs.conflictLanStack[i]].ipaddr){
+					qs.localIpRedirect = dhcpIp;
+					conflictManageIpMsg.msg('show');
+					return false;
+				}
+			//reset radio in case reload won't trigger lan mode change
+				$('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('setValue', '');
+			}
+			// validate pass and submit lan data
+			lanConfigSubmitProxy.write({
+				settings: lanSubmitData
+			}, function(){ });
+
+			// validate pass and clear invalid stack
+			qs.conflictLanStack = [];
+			$('.edit-lan-block').addClass('hidden');
+
+        },
+        noHandler:function(){
+			// clear invalid stack
+			for(var i=0; i< qs.conflictLanStack.length; i++){
+				$('#lan_edit_mode_lan_' + qs.conflictLanStack[i]).radio('setValue', '');
+			}
+			qs.conflictLanStack = [];
+			$('#step_config').hide();
+			$('#step_finish').show();
+		},
+        cls: 'warning',
+        closeBtn: false,
+		type: "confirm",
+		title: $.su.CHAR.QUICK_SETUP.LAN_CONFLICT_TITLE,
+		yesText: $.su.CHAR.QUICK_SETUP.APPLY,
+		noText: $.su.CHAR.OPERATION.CANCEL
+	});
+
+	function createLanModule(){
+		var innerHTML = '';
+		for(var i=0; i<qs.conflictLanStack.length; i++){
+			innerHTML += '<div id="lan_edit_block_lan_'+ qs.conflictLanStack[i] +'" class="edit-lan-block">';
+			innerHTML += 	'<form id="edit_form_lan_'+ qs.conflictLanStack[i] +'">';
+			innerHTML += 		'<p id="lan_edit_text_lan_'+ qs.conflictLanStack[i] +'" class="title"></p>';
+			innerHTML += 		'<input id="lan_edit_ip_lan_'+ qs.conflictLanStack[i] +'" name="ipaddr" value=""/>';
+			innerHTML += 		'<input id="lan_edit_netmask_lan_'+ qs.conflictLanStack[i] +'" name="netmask" value=""/>';
+			innerHTML += 		'<input id="lan_edit_mode_lan_'+ qs.conflictLanStack[i] +'" name="dhcp_mode" value=""/>';
+			innerHTML += 		'<input id="lan_edit_relay_ip_lan_'+ qs.conflictLanStack[i] +'" name="relay_server_ipaddr" value=""/>';
+			innerHTML += 		'<div id="lan_edit_server_lan_'+ qs.conflictLanStack[i] +'" class="hidden">';
+			innerHTML += 			'<input id="lan_edit_ipstart_lan_'+ qs.conflictLanStack[i] +'" name="ipaddr_start" value=""/>';
+			innerHTML += 			'<input id="lan_edit_ipend_lan_'+ qs.conflictLanStack[i] +'" name="ipaddr_end" value=""/>';
+			innerHTML += 		'</div>';
+			innerHTML += 	'</form>';
+			innerHTML += '</div>';
+		}
+		$('#conflict_lan_wrap').html(innerHTML);
+			
+		for(var i=0; i<qs.conflictLanStack.length; i++){
+
+			$("#lan_edit_mode_lan_" + qs.conflictLanStack[i]).radio({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.DHCP_MODE,
+				columns: 2,
+				items:[
+					{boxlabel: $.su.CHAR.QUICK_SETUP.DHCP_SERVER, name:'dhcp_mode', inputValue:'dhcp_server'},
+					{boxlabel: $.su.CHAR.QUICK_SETUP.DHCP_RELAY, name:'dhcp_mode', inputValue:'dhcp_relay'}
+				]
+			}).on('ev_change', function(e, oldVal, newVal){
+				// connTypeBlockStatus( this.id.slice(14), newVal[0]);
+				var lanId = this.id.slice(18);
+				if(newVal == 'dhcp_server'){
+					$("#lan_edit_relay_ip_lan_" + lanId).textbox('hide');
+					$("#lan_edit_relay_ip_lan_" + lanId).textbox('disable');
+
+					$('#lan_edit_server_lan_' + lanId).removeClass('hidden');
+					$("#lan_edit_ipstart_lan_" + lanId).textbox('enable');
+					$("#lan_edit_ipend_lan_" + lanId).textbox('enable');
+				}else{
+					$("#lan_edit_relay_ip_lan_" + lanId).textbox('show');
+					$("#lan_edit_relay_ip_lan_" + lanId).textbox('enable');
+
+					$('#lan_edit_server_lan_' + lanId).addClass('hidden');
+					$("#lan_edit_ipstart_lan_" + lanId).textbox('disable');
+					$("#lan_edit_ipend_lan_" + lanId).textbox('disable');
+				}
+			});
+			
+			$("#lan_edit_relay_ip_lan_" + qs.conflictLanStack[i]).textbox({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.IP_ADDR_SERVER,
+				inputCls:'xl',
+				allowBlank:false,
+				vtype: "ip"
+			});
+			
+			$("#lan_edit_ip_lan_" + qs.conflictLanStack[i]).textbox({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.IP_ADDR,
+				inputCls:'xl',
+				allowBlank:false,
+				vtype: "ip"
+			});
+	
+			$("#lan_edit_netmask_lan_" + qs.conflictLanStack[i]).textbox({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.SUBNET_MASK,
+				inputCls:'xl',
+				allowBlank:false,
+				vtype: "netmask"
+			});	
+
+			$("#lan_edit_ipstart_lan_" + qs.conflictLanStack[i]).textbox({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.IP_START,
+				inputCls:'xl',
+				allowBlank:false,
+				vtype: "ip"
+			});
+
+			$("#lan_edit_ipend_lan_" + qs.conflictLanStack[i]).textbox({
+				fieldLabel: $.su.CHAR.QUICK_SETUP.IP_END,
+				inputCls:'xl',
+				allowBlank:false,
+				vtype: "ip"
+			});
+			//edit_form_lan_4
+			
+			qs.formParam['editFormLan_' + qs.conflictLanStack[i]] = $("form#edit_form_lan_" + qs.conflictLanStack[i]).form({
+				fields: [
+					{name: "dhcp_mode"},
+					{name: "relay_server_ipaddr"},
+					{name: "ipaddr"},
+					{name: "netmask"},
+					{name: "ipaddr_start"},
+					{name: "ipaddr_end"}
+				],
+				submitBtn: null
+			}).form('disable');
+
+			
+			$('#lan_edit_text_lan_' + qs.conflictLanStack[i]).html(qs.lanDataList[qs.conflictLanStack[i]].name);
+			$('#lan_edit_block_lan_' + qs.conflictLanStack[i]).removeClass('hidden');
+			qs.formParam['editFormLan_' + qs.conflictLanStack[i]].form('enable');
+			qs.formParam['editFormLan_' + qs.conflictLanStack[i]].form('loadData', qs.lanDataList[qs.conflictLanStack[i]]);
+		}
+	}
+	// createLanModule();
+	/////////////////////////////////////// wan edit block
+	
+	function createWanModule(wanArray){
+		// var wanArray = [1, 3, 4];
+
+		for(var i=0; i<wanArray.length; i++){
+			if( wanArray[i].type == '2' ){
+				continue;
+			}
+			if( wanArray[i].type == '4' ){
+
+				$('input#edit_conn_wan_'+ wanArray[i].index + '').combobox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.CONFIG_TYPE,
+					labelCls: "l",
+					inputCls:'xl',
+					// items: connOptions,
+					allowBlank: false,
+					items:[
+						{name:$.su.CHAR.QUICK_SETUP.AUTO, value: usbModemType.auto, selected:true},
+						{name:$.su.CHAR.QUICK_SETUP.MANUALLY, value: usbModemType.manual}
+					]
+				}).on('ev_change', function(e, oldVal, newVal){
+					var id = this.id.slice(14, 15);
+					ispOptionChange(newVal[0], id);
+				});
+
+				////auto options
+				$('input#edit_conn_wan_'+ wanArray[i].index + '_locindex').combobox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.LOCATION,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank: false,
+					items: localCombo
+				}).on('ev_change', function(e, oldVal, newVal){
+					var id = this.id.slice(14, 15);
+					$('input#edit_conn_wan_'+ id + '_ispindex').combobox( 'loadData', locationStack[$('input#edit_conn_wan_'+ id + '_locindex').combobox('getValue')].ispList );
+				});
+
+				$('input#edit_conn_wan_'+ wanArray[i].index + '_ispindex').combobox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.MOBILE_ISP,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank: false
+				}).on('ev_change', function(e, oldVal, newVal){
+					var id = this.id.slice(14, 15);
+					var connTypeVal = $('input#edit_conn_wan_'+ id + '_locindex').combobox('getValue');
+					$('input#edit_conn_wan_'+ id + '_dial_num').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].dial_num );
+					$('input#edit_conn_wan_'+ id + '_apn').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].apn );
+					$('input#edit_conn_wan_'+ id + '_username').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].username );
+					$('input#edit_conn_wan_'+ id + '_password').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].password );	
+					//$("input#g_select_isp').textbox( 'setValue', "select" );		
+					$('input#edit_conn_wan_'+ id + '_dial_num_hidden').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].dial_num );
+					$('input#edit_conn_wan_'+ id + '_apn_hidden').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].apn );
+					$('input#edit_conn_wan_'+ id + '_username_hidden').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].username );
+					$('input#edit_conn_wan_'+ id + '_password_hidden').textbox( 'setValue', locationStack[connTypeVal]['isp'+newVal].password );
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_dial_num_hidden').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.DIAL_NUM,
+					labelCls: "l",
+					inputCls:'xl',
+					cls: 'hidden'
+					// allowBlank:false,
+					// maxLength: 63,
+					// vtype: 'sim_dialnum'
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_apn_hidden').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.APN,
+					labelCls: "l",
+					inputCls:'xl',
+					cls: 'hidden'
+					// allowBlank:false,
+					// maxLength: 63
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_username_hidden').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.USERNAME,
+					labelCls: "l",
+					inputCls:'xl',
+					cls: 'hidden'
+					// allowBlank:false,
+					// maxLength: 255
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_password_hidden').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.PASSWORD,
+					labelCls: "l",
+					inputCls:'xl',
+					cls: 'hidden'
+					// allowBlank:false,
+					// maxLength: 255
+				});
+
+				// manual options
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_dial_num').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.DIAL_NUM,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 63,
+					vtype: 'sim_dialnum'
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_apn').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.APN,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 63
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_username').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.USERNAME,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 255
+				});
+				
+				$('#edit_conn_wan_'+ wanArray[i].index + '_password').textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.PASSWORD,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 255
+				});
+
+
+				qs.formParam[ 'configFormWan_'+ wanArray[i].index] = $('form#config_form_wan_'+ wanArray[i].index + '').form({
+					fields: [
+						{name: "setisp"},
+						{name: "locindex"},
+						{name: "ispindex"},
+						{name: "dial_num"},
+						{name: "apn"},
+						{name: "username"},
+						{name: "password"},
+						{name: "dial_num_hidden", mapping: "dial_num"},
+						{name: "apn_hidden", mapping: "apn"},
+						{name: "username_hidden", mapping: "username"},
+						{name: "password_hidden", mapping: "password"}
+					],
+					submitBtn: null
+				});
+				qs.formParam['configFormWan_'+ wanArray[i].index].form('disable');
+			}else{				
+				$("input#edit_conn_wan_" + wanArray[i].index).combobox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.CONN_TYPE,
+					labelCls: "l",
+					inputCls:'xl',
+					items: connOptions,
+					allowBlank: false
+				}).on('ev_change', function(e, oldVal, newVal){
+					connTypeBlockStatus( this.id.slice(14), newVal[0]);
+				});
+				
+				$("#static_ip_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.IP_ADDR,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					vtype: "ip"
+				});
+				
+				$("#static_mask_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.SUBNET_MASK,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					vtype: "netmask"
+				});
+				
+				$("#static_mask_gateway_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.DEFAULT_GATEWAY,
+					tips: $.su.CHAR.QUICK_SETUP.OPTIONAL,
+					labelCls: "l",
+					inputCls:'xl',
+					tipsCls: 's',
+					allowBlank: true,
+					vtype: "ip"
+				});
+				
+				$("#pppoe_username_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.USERNAME,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 255
+				});
+				
+				$("#pppoe_password_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.PASSWORD,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					maxLength: 255
+				});
+				
+				$("#server_domain_wan_" + wanArray[i].index).textbox({
+					fieldLabel: $.su.CHAR.QUICK_SETUP.IP_DOMAIN,
+					labelCls: "l",
+					inputCls:'xl',
+					allowBlank:false,
+					vtype: "ip_domain",
+					maxLength: 253
+				});
+
+				qs.formParam['configFormWan_' + wanArray[i].index] = $("form#config_form_wan_" + wanArray[i].index).form({
+					// proxy: natAlgProxy,
+					fields: [
+						{name: "proto"},
+						{name: "ipaddr"},
+						{name: "netmask"},
+						{name: "gateway"},
+						{name: "username"},
+						{name: "password"},
+						{name: "server"}
+					],
+					submitBtn: null
+				}).form('disable');
+			}
+			
+			// qs.formParam.configFormWan_1.form('disable');
+		}
+	}
+	function loadWanFormData(data){		
+		for( var i=0; i<data.length; i++){
+			qs.formParam['configFormWan_' + data[i].wan_id].form('loadData', data[i]);
+		}
+	}
+
+	////////////////////////////////////isp list
+
+	var dataProxy = new $.su.Proxy({
+		url: $.su.url('/admin/usbmodem?form=isplist')
+	});
+
+	var locationObj = {};
+
+	var locationStack = {};
+
+	var localCombo = new Array();
+	
+	var firstLoad = true;
+	
+	var modemInterval;
+
+	dataProxy.read({}, function(data){
+		locationObj = data;
+
+		for (var localName in data)
+		{
+			var regionNum = localName.slice(8);
+			locationStack[regionNum] = {};
+			locationStack[regionNum]['regionCode'] = regionNum;
+			locationStack[regionNum]['regionName'] = data[localName]['location_name'];
+
+			for(var index = 0; index < localCombo.length; index++){
+				if(regionNum-0 < localCombo[index].value-0){
+					break;
+				}
+			}
+			localCombo.splice(index, 0, {name:$.su.CHAR.REGION[data[localName]['location_name'].toUpperCase()], value:regionNum});
+
+			locationStack[regionNum]['ispList'] = [];
+
+			for(var ispName in data[localName]){
+
+				if(ispName.slice(0,3)=='isp'){
+					var ispNum = ispName.slice(3);
+					
+					locationStack[regionNum]['ispList'].splice(ispNum, 0, {name:$.su.CHAR.MODEM_ISP[data[localName][ispName]['isp_name'].toUpperCase()], value:ispName.slice(3)});
+					locationStack[regionNum][ispName] = data[localName][ispName];
+				}
+
+			}
+		}
+		// console.log(locationStack)
+		
+		// $("input#edit_conn_wan_2_locindex").combobox('loadData', localCombo);
+
+		qsDataProxy.read({}, function(data){
+			createWanPort(data);
+			createWanForm(data);
+			createWanModule(data.wan_names);
+			loadWanFormData(data.settings);
+
+			// var settings = data.settings;
+			qs.wanMaxNum = data.wanMaxNum;
+			qs.wanNumInit = qs.wanNumInit.concat(data.wanNum);
+			qs.wanNum = qs.wanNum.concat(data.wanNum);
+			// qs.lanDataList = data.lan_data;
+
+			for( var i=1; i<=qs.wanMaxNum; i++){
+				$('#wan_'+i).bind('click', function(){
+					clickSingleWanPortIcon(this.id.match(/\d+/g)[0], false, data.wan_names);
+				});
+			}
+
+			for( var i=0; i<data.wanNum.length; i++){
+				clickSingleWanPortIcon(data.wanNum[i], true, data.wan_names);
+			}
+
+			// clickWanPortIcon(wanNum);
+		});
+	
+	});
+
+	///////////////////////////////////////////
+
+	$("button#start_btn").button({
+		text: $.su.CHAR.QUICK_SETUP.GET_START,
+		cls: "inline-block start-btn",
+		handler: function(){
+			$('#step_start').hide();
+			$('#step_config').show();
+		}
+	});
+	
+	$("button#exit_btn").button({
+		text: $.su.CHAR.QUICK_SETUP.EXIT,
+		cls: "exit-btn",
+		handler: function(){
+			$("[name='running-status']")[0].click();
+			$("[name='status']")[0].click();
+		}
+	});
+
+//////////////////////////////
+
+	var checkConnMsg = $("#check_conn_msg").msg({
+        cls: 'warning reboot-confirm-size qs-check-conn-size',
+        closeBtn: false,
+		type: "window"
+    });
+
+	var checkConnPro = $('input#check_conn_pro').progressbar({
+        fieldLabel: null,
+        cls: 'inline check-conn-pro',
+        width: 360,
+        height: 6,
+		value: 0,
+		showPercentage: false
+    });
+	
+	var rebootTipMsg = $("#reboot_tip_msg").msg({
+		okHandler:function(){
+			var rebootBool = true;
+			qsDataProxy.write(getSubmitData(), function(data){ }, function(){
+				rebootBool = false;
+				rebootProMsg.msg('close');
+				rebootPro.progressbar("reset");
+			});
+			setTimeout(function() {
+					var isRebootFinish = false;
+                    var rebootInterval = setInterval(function(){
+                        $.ajax({
+                            url: "/",
+                            async: true,
+                            dataType: "html",
+
+                            success: function(data){
+                                isRebootFinish = true;
+                            },
+                            error: function(){
+                                isRebootFinish = false;
+                            }
+                        });
+                              
+                        if(isRebootFinish){
+                            clearInterval(rebootInterval);
+                            location.href= "/";
+                        }
+                    }, 5000);
+              }, 120*1000);
+			rebootProMsg.msg('show');
+			rebootPro.progressbar("reset").progressbar('animate',  0, 1, 240*1000, function(){
+				//if(rebootBool) location.href = "/";
+			});
+        },
+        cls: 'warning reboot-confirm-size',
+        closeBtn: false,
+		type: "confirm",
+		yesText: $.su.CHAR.QUICK_SETUP.CONFIRM,
+		noText: $.su.CHAR.OPERATION.CANCEL
+    });
+	
+	var notSelectTipMsg = $("#not_select_tip_msg").msg({
+        cls: 'warning reboot-confirm-size',
+        closeBtn: false,
+		type: "alert",
+		yesText: $.su.CHAR.QUICK_SETUP.OK
+    });
+	
+	var rebootProMsg = $("#reboot_pro_msg").msg({
+        cls: 'warning reboot-confirm-size qs-check-conn-size',
+        closeBtn: false,
+		type: "window"
+	});
+
+	var conflictManageIpMsg = $("#conflict_manage_ip_msg").msg({
+        okHandler:function(){
+			lanConfigSubmitProxy.write({
+				settings: lanSubmitData
+			},function(){location.href = 'http://'+ qs.localIpRedirect;},function(error){
+				return false;
+			}).on("ev_load", function(e,data,others){})
+		 },
+        // cls: "m warning",
+        // cancelHandler:function(){
+        //     return true;
+        // },
+        cancelHandler:function(){
+			return false;
+		},	
+        cls: 'warning reboot-confirm-size',
+        closeBtn: false,
+		type: "confirm",
+		yesText: $.su.CHAR.QUICK_SETUP.OK,
+		noText: $.su.CHAR.OPERATION.CANCEL
+    });
+	
+	var rebootPro = $('input#reboot_device_pro').progressbar({
+        fieldLabel: null,
+        cls: 'inline check-conn-pro',
+        width: 480,
+        height: 6,
+		value: 0
+    });
+
+
+	$("button#step_config_next").button({
+		text: $.su.CHAR.OPERATION.NEXT,
+		cls: "qs-config-btn-finish-done",
+		// cls: "qs-config-btn",
+		handler: function(){
+			if(qs.wanNum.length==0){
+				notSelectTipMsg.msg('show');
+				return;
+			}
+			for( var i=0; i<qs.wanNum.length; i++){
+				if( $("form#config_form_wan_"+qs.wanNum[i]).form('validate') !==true ){
+					return false;
+				}
+				if( $("#edit_conn_wan_"+qs.wanNum[i]).combobox('getValue')[0] == connTypeList.static ){
+					// validate with wan&&lan data
+					var staticIp = $("#static_ip_wan_"+qs.wanNum[i]).textbox('getValue');
+
+					if( ipConflictValidate( staticIp, qs.allDataList, 'WAN'+qs.wanNum[i], 't_name' ) ===true ){
+						$("#static_ip_wan_"+qs.wanNum[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+						return false;
+					}
+
+					// validate between form data
+					for(var m=0; m<qs.wanNum.length; m++){
+						var connTypeTemp = $("#edit_conn_wan_"+qs.wanNum[m]).combobox('getValue')[0];
+						var staticIpTemp = $("#static_ip_wan_"+qs.wanNum[m]).textbox('getValue');
+						var staticMaskTemp = $("#static_mask_wan_"+qs.wanNum[m]).textbox('getValue');					
+						if( qs.wanNum[i] != qs.wanNum[m] 
+							&& connTypeTemp==connTypeList.static 
+							&& $.su.func.isSameNet(staticIp, staticIpTemp, staticMaskTemp) ){
+							$("#static_ip_wan_"+qs.wanNum[i]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+							$("#static_ip_wan_"+qs.wanNum[m]).textbox('setError', $.su.CHAR.QUICK_SETUP.STATIC_IP_CONFLICT);
+							return false;
+						}
+					}
+				}
+			}
+			
+			if(qs.wanNumInit.sort().toString() != qs.wanNum.sort().toString()){
+				rebootTipMsg.msg('show');
+			}else{
+				checkConnMsg.msg('show');
+				checkConnPro.progressbar("reset").progressbar('animate',  0, 1, 60*1000);
+
+				// var startLoop = setTimeout(getConnStatusData, 5000);
+				qsDataProxy.write(getSubmitData(), function(data){ 
+					setTimeout(getConnStatusData, 5000);
+				}, function(){
+					// clearTimeout(startLoop);
+					checkConnPro.progressbar('stop');
+					checkConnMsg.msg('close');
+					// clearInterval(qs.getResultInterval);
+					// clearTimeout(qs.getResultEnd);
+
+				});
+				// setTimeout(getConnStatusData, 5000);
+			}				
+		}
+	});
+
+	$("button#step_finish_back").button({
+		text: $.su.CHAR.OPERATION.BACK,
+		cls: "qs-config-btn-finish-back",
+		handler: function(){
+			$('#step_finish').hide();
+			$('#step_config').show();
+		}
+	});
+
+	$("button#step_finish_next").button({
+		text: $.su.CHAR.QUICK_SETUP.DONE,
+		cls: "qs-config-btn-finish-done",
+		handler: function(){
+			$("[name='running-status']")[0].click();
+			$("[name='status']")[0].click();
+		}
+	});
+
+
+	/* var helpNAT = new $.su.Help({
+		container: "div#alg_help",
+		content: "ALG"
+	}); */
+
+});
+</script>
+</body>
+</html>

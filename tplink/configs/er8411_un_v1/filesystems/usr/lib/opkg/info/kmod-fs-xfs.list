@@ -1,0 +1,3 @@
+/lib/modules/4.14.76/xfs.ko
+/etc/modules-boot.d/30-fs-xfs
+/etc/modules.d/30-fs-xfs

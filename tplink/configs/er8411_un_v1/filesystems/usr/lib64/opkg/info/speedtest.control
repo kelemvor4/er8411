@@ -1,0 +1,8 @@
+Package: speedtest
+Version: 1-0.1
+Depends: libc, librt, libopenssl, libcurl
+Source: package/tplink/speedtest
+Section: net
+Architecture: cn913x
+Installed-Size: 1027335
+Description:  User layer speedtest binary, for ECS

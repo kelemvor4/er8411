@@ -1,0 +1,4 @@
+/etc/config/sharecfg
+/etc/init.d/usbshare
+/etc/config/usbshare
+/usr/sbin/usbshare

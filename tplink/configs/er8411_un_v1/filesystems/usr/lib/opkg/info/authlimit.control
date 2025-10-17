@@ -1,0 +1,8 @@
+Package: authlimit
+Version: 1
+Depends: libc, iptables
+Source: package/tplink/authlimit
+Section: net
+Architecture: all
+Installed-Size: 7251
+Description:  TPLINK ratelimit extention for authorize

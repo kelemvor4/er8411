@@ -1,0 +1,7 @@
+/etc/hotplug.d/iface/89-remote_mngt.sh
+/etc/config/remote_mngt
+/etc/hotplug.d/wanhook/89-remote_mngt.sh
+/etc/hotplug.d/vpnhook/89-remote_mngt.sh
+/etc/init.d/remote_mngt
+/lib/remote_mngt/remote_mngt.sh
+/etc/hotplug.d/vnet/40-remote_mngt

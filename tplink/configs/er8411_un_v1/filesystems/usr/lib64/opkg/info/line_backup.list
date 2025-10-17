@@ -1,0 +1,8 @@
+/etc/hotplug.d/wanhook/97-line_backup.sh
+/etc/hotplug.d/balance/70-backup
+/lib/backup/time.sh
+/lib/backup/backup.sh
+/usr/sbin/line_backup
+/etc/tmngtd.d/line_backup
+/etc/config/line_backup
+/etc/init.d/backup

@@ -1,0 +1,11 @@
+/etc/portal_mgmt/client.key
+/usr/sbin/portal_mgmt
+/etc/config/portal_mgmt
+/usr/lib/portal_mgmt/portal_mgmt_monitor.sh
+/etc/init.d/portal_mgmt
+/usr/lib/portal_mgmt/rewrite.lua
+/etc/hotplug.d/vnet/90-portal_mgmt
+/usr/lib/portal_mgmt/portal_mgmt_monitor.lua
+/lib/upgrade/keep.d/portal-mgmt
+/etc/portal_mgmt/nginx.conf
+/etc/portal_mgmt/client.crt

@@ -1,0 +1,8 @@
+Package: libdnsq
+Version: 1
+Depends: libc
+Source: package/tplink/libdnsq
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 4635
+Description:  Public lib for apps

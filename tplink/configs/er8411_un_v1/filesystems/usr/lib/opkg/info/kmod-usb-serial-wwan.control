@@ -1,0 +1,10 @@
+Package: kmod-usb-serial-wwan
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-usb-serial
+Source: package/kernel/linux
+License: GPLv2
+Section: kernel
+Status: unknown hold not-installed
+Architecture: cn913x
+Installed-Size: 5136
+Description:  Kernel support for USB GSM and CDMA modems

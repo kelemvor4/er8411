@@ -1,0 +1,11 @@
+--- a/drivers/net/mvpp2/mrvl_ethdev.c	2021-10-13 01:06:41.271703951 -0400
++++ b/drivers/net/mvpp2/mrvl_ethdev.c	2021-10-13 01:07:56.130827078 -0400
+@@ -2744,6 +2744,8 @@
+ 		mbuf->l3_len = l4_offset - l3_offset;
+ 
+ 		mbuf->udata64 = q->port_id;
++
++		mbuf->hash.rss = pp2_ppio_inq_desc_get_key_hash(&descs[i]);
+ 		if (likely(q->cksum_enabled))
+ 			mbuf->ol_flags =
+ 				mrvl_desc_to_ol_flags(&descs[i],

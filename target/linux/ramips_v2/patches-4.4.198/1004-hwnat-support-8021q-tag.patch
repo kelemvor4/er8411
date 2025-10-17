@@ -1,0 +1,32 @@
+--- a/include/net/netfilter/nf_hnat.h	2021-12-23 06:10:06.345731532 -0500
++++ b/include/net/netfilter/nf_hnat.h	2021-12-23 06:13:52.886373900 -0500
+@@ -9,6 +9,7 @@
+ struct hnat_hw_path {
+         const struct net_device *virt_dev;
+         const struct net_device *real_dev;
++        struct net_device *vlan_dev;
+         u32 flags;
+ 
+         u8 eth_src[ETH_ALEN];
+--- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-23 06:10:21.141124662 -0500
++++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c	2021-12-23 06:13:36.656942668 -0500
+@@ -1144,6 +1144,9 @@
+ 					entry.ipv4_hnapt.iblk2.mibf = 1;
+ 
+ 				entry.ipv4_hnapt.vlan1 = hw_path->vlan_id;
++				if (hw_path->vlan_id && hw_path->vlan_dev && (hw_path->virt_dev == hw_path->vlan_dev)) {
++					entry.ipv4_hnapt.vlan1 |= vlan_dev_get_egress_qos_mask(hw_path->vlan_dev, skb->priority);
++				}
+ 
+ 				if (skb->vlan_tci && FROM_GE_WAN(skb) && IS_LAN(dev)) {
+ 					entry.bfib1.vlan_layer += 1;
+--- a/net/8021q/vlan_dev.c	2021-12-23 06:10:12.558896622 -0500
++++ b/net/8021q/vlan_dev.c	2021-12-23 06:12:52.082758279 -0500
+@@ -799,6 +799,7 @@
+ 	path->vlan_id = vlan->vlan_id;
+ 	path->virt_dev = dev;
+ 	path->real_dev = vlan->real_dev;
++	path->vlan_dev = dev;
+ 
+ 	if (vlan->real_dev->netdev_ops->ndo_hnat_check)
+ 		return vlan->real_dev->netdev_ops->ndo_hnat_check(path);

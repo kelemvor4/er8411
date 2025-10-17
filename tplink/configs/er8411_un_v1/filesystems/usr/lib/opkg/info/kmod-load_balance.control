@@ -1,0 +1,8 @@
+Package: kmod-load_balance
+Version: 4.14.76+0.1-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipt-core
+Source: package/tplink/load_balance
+Section: kernel
+Architecture: cn913x
+Installed-Size: 2869
+Description:  load balance round-robin and bandwith optimization algorithm.

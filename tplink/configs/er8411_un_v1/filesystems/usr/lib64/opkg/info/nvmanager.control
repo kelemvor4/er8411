@@ -1,0 +1,8 @@
+Package: nvmanager
+Version: 1.1
+Depends: libc, libpthread, libubus, libubox
+Source: package/tplink/nvmanager
+Section: TP-LINK
+Architecture: cn913x
+Installed-Size: 19698
+Description:  NVRAM MANAGER for firmare upgrade

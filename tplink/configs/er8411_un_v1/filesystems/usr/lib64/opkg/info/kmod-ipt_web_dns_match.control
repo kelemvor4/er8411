@@ -1,0 +1,8 @@
+Package: kmod-ipt_web_dns_match
+Version: 4.14.76-1
+Depends: kernel (=4.14.76-1-10ab59fb68658659358f45b37bd83391), kmod-ipt-core
+Source: package/tplink/ipt_web_dns_match
+Section: kernel
+Architecture: cn913x
+Installed-Size: 1940
+Description:  This is a tplink customize kernel module,match part for urlset.

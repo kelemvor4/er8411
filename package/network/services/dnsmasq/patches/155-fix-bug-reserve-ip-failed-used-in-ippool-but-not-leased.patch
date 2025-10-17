@@ -1,0 +1,30 @@
+--- a/src/dhcp.c
++++ b/src/dhcp.c
+@@ -829,12 +829,24 @@ int check_config_addr_in_ippool(struct dhcp_context *context, struct in_addr add
+ 				ret = ip_hook.get_hook(c->ippool_name,addr.s_addr,"dhcp",2);
+ 				if(!ret)
+ 				{
+-					return 1;
++					my_syslog(MS_DHCP | LOG_WARNING, _("trying to free configured address %s in ippool if it is not leased to any client"),inet_ntoa(addr));
++          ip_hook.free_hook(c->ippool_name,addr.s_addr,"dhcp");
++          ret = ip_hook.get_hook(c->ippool_name,addr.s_addr,"dhcp",2);
++          if (!ret)
++          {
++          	my_syslog(MS_DHCP | LOG_WARNING, _("still can't get configured address %s in ippool because it is used in other pool"),inet_ntoa(addr));
++          	return 1;
++          }
++          else if((unsigned int)-1 != ret)
++					{
++				  		ip_hook.free_hook(c->ippool_name,addr.s_addr,"dhcp");
++					}
+ 				}
+-				else if((unsigned int)-1 != ret)
++        else if((unsigned int)-1 != ret)
+ 				{
+-					ip_hook.free_hook(c->ippool_name,addr.s_addr,"dhcp");
++			  		ip_hook.free_hook(c->ippool_name,addr.s_addr,"dhcp");
+ 				}
++				
+ 			}
+ 		}
+ 	}

@@ -1,0 +1,7 @@
+/usr/sbin/build-ovpn-crt
+/etc/hotplug.d/iface/90-vpn
+/sbin/loadopenvpncert
+/etc/openvpn/crt.sed
+/etc/easy-rsa/vars
+/lib/upgrade/keep.d/openvpn-mgmt
+/usr/sbin/openvpn_mgmt
